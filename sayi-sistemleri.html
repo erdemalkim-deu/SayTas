@@ -1,0 +1,645 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sayı sistemleri — Sayısal Tasarım</title>
+
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/reveal.js/5.1.0/reveal.min.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Source+Code+Pro:wght@400;500&family=Source+Sans+3:wght@400;600&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
+
+<link rel="stylesheet" href="assets/css/ders.css">
+<link rel="stylesheet" href="assets/css/ardisil.css">
+<style>
+  .vo-t td { font-size: 0.95em; }
+  .vo-t td input.ard-num { text-align: center; }
+  .hesap.sag td { text-align: right; }
+  .hesap td.elde { color: var(--muted); font-size: 0.8em; }
+
+  /* çalışma soruları: cevaplar tıklayınca açılır */
+  ol.calisma { font-size: 0.98em; line-height: 1.5; margin: 0; padding-left: 1.6em; max-width: 78ch; columns: 1; }
+  ol.calisma li { margin-bottom: 0.55em; }
+  ol.calisma details { display: inline; margin-left: 0.4em; }
+  ol.calisma summary { display: inline; cursor: pointer; color: var(--accent); font-weight: 700; font-size: 0.9em; list-style: none; }
+  ol.calisma summary::-webkit-details-marker { display: none; }
+  ol.calisma summary::before { content: "▸ "; }
+  ol.calisma details[open] summary::before { content: "▾ "; }
+  ol.calisma details[open] { display: block; margin: 0.25em 0 0.2em 0.6em; padding: 0.3em 0.7em; border-left: 4px solid var(--ok); background: var(--ok-bg); color: var(--ink); }
+</style>
+<meta name="yayin" content="2026-11-20T12:17:30">
+</head>
+<body>
+<div class="ders-ust"><a href="index.html">← Ders ana sayfası</a></div>
+<div class="reveal">
+<div class="slides">
+
+<section class="cover">
+  <div class="slide-body">
+    <div class="course">Sayısal tasarım · 1. hafta</div>
+    <h1>Sayı sistemleri</h1>
+    <p>Sayısal sistemler bilgiyi iki değerli sinyallerle, yani bitlerle işler. Bu hafta sayıların farklı tabanlarda nasıl yazıldığını, tabanlar arası dönüşümü ve negatif sayıların tümleyenlerle nasıl gösterildiğini görüyoruz.</p>
+    <ol class="icindekiler">
+      <li>Sayısal sistemler</li>
+      <li>Konumsal sayı sistemleri; $r$ tabanından onluğa</li>
+      <li>İkili, sekizli, onaltılı sayılar</li>
+      <li>Onluktan $r$ tabanına: tamsayı ve kesir</li>
+      <li>Sonlanmayan kesirler ve hassasiyet</li>
+      <li>İki keyfi taban arasında dönüşüm</li>
+      <li>İkili ↔ sekizli ↔ onaltılı</li>
+      <li>İkili, onaltılı ve sekizli aritmetik; çarpma ve bölme</li>
+      <li>Tümleyenler ve tümleyenle çıkarma</li>
+      <li>İşaretli sayılar: üç gösterim</li>
+      <li>İşaretli toplama ve taşma</li>
+      <li>Çalışma soruları</li>
+      <li>Alıştırmalar: taban dönüşümü, tümleyenler</li>
+    </ol>
+    <p class="keys">Adım adım çözümler için <kbd>→</kbd> ya da <kbd>Boşluk</kbd>. Konu sırası: M. Morris Mano, <em>Digital Design</em>, Bölüm 1.1–1.6.</p>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Sayısal sistemler</h2><span class="ctx">Giriş</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">Sayısal (dijital) sistem nedir, neden ikili?</li>
+      <li class="fragment">Sayısal sistem, <b>sonlu sayıda</b> ayrık değer alan bilgiyi işler: harfler, rakamlar, komutlar. Analog sistemlerde ise sinyal sürekli bir aralıkta herhangi bir değeri alabilir.</li>
+      <li class="fragment">Elektronik devrelerde en güvenilir ayrım iki düzey arasındadır: yüksek gerilim (1) ve alçak gerilim (0). Bu yüzden sayısal sistemler <b>ikili</b> sinyallerle çalışır.</li>
+      <li class="fragment">Bir ikili basamak bir <b>bit</b>tir. $n$ bit ile $2^n$ farklı değer gösterilebilir: 8 bit (bir bayt) ile 256 değer.</li>
+      <li class="fragment">Ayrık bilgi, ikili <b>kod</b>larla bitlere dönüştürülür: sayılar ikili sayı olarak, harfler ASCII gibi kodlarla.</li>
+      <li class="fragment sonuc">Dersin ilk yarısı: bitler üzerinde işlem yapan kombinasyonel devreler; ikinci yarısı: bitleri saklayan ardışıl devreler.</li>
+    </ol>
+    <div class="gorsel">
+      <table class="ard-t">
+        <tr><th>Bit sayısı $n$</th><th class="sep">Farklı değer $2^n$</th><th class="sep">Örnek</th></tr>
+        <tr><td>1</td><td class="sep">2</td><td class="sep dim">açık / kapalı</td></tr>
+        <tr><td>4</td><td class="sep">16</td><td class="sep dim">bir onaltılı basamak</td></tr>
+        <tr><td>7</td><td class="sep">128</td><td class="sep dim">ASCII karakter</td></tr>
+        <tr><td>8</td><td class="sep">256</td><td class="sep dim">bayt</td></tr>
+        <tr><td>10</td><td class="sep">1024</td><td class="sep dim">$2^{10}$ = K (kilo)</td></tr>
+        <tr><td>20</td><td class="sep">1 048 576</td><td class="sep dim">$2^{20}$ = M (mega)</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Konumsal sayı sistemleri</h2><span class="ctx">Sayı sistemleri</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">$r$ tabanında bir sayının değeri nasıl hesaplanır?</li>
+      <li class="fragment">Onluk sistemde $7392 = 7 \cdot 10^3 + 3 \cdot 10^2 + 9 \cdot 10^1 + 2 \cdot 10^0$. Her basamağın değeri, konumunun ağırlığıyla çarpılır.</li>
+      <li class="fragment">Genel olarak $r$ tabanında: $(a_n \ldots a_1 a_0 . a_{-1} a_{-2} \ldots)_r = \sum a_i\, r^i$. Basamaklar $0 \ldots r-1$ arasıdır.</li>
+      <li class="fragment">Örnek: $(4021.2)_5 = 4 \cdot 5^3 + 0 \cdot 5^2 + 2 \cdot 5 + 1 + 2 \cdot 5^{-1} = 500 + 10 + 1 + 0.4 = (511.4)_{10}$.</li>
+      <li class="fragment">Örnek: $(127.4)_8 = 1 \cdot 64 + 2 \cdot 8 + 7 + 4 \cdot 8^{-1} = (87.5)_{10}$.</li>
+      <li class="fragment">Onaltılı tabanda 10–15 için A–F harfleri kullanılır: $(B65F)_{16} = 11 \cdot 4096 + 6 \cdot 256 + 5 \cdot 16 + 15 = (46687)_{10}$.</li>
+      <li class="fragment sonuc">İkili sayı onluğa, 1 olan bitlerin ağırlıkları toplanarak çevrilir: $(110101)_2 = 32 + 16 + 4 + 1 = (53)_{10}$.</li>
+    </ol>
+    <div class="gorsel">
+      <table class="ard-t">
+        <tr><th>Konum $i$</th><th class="sep">5</th><th>4</th><th>3</th><th>2</th><th>1</th><th>0</th></tr>
+        <tr><th>Ağırlık $2^i$</th><td class="sep">32</td><td>16</td><td>8</td><td>4</td><td>2</td><td>1</td></tr>
+        <tr><th>Bit</th><td class="sep">1</td><td>1</td><td>0</td><td>1</td><td>0</td><td>1</td></tr>
+        <tr><th>Katkı</th><td class="sep">32</td><td>16</td><td>0</td><td>4</td><td>0</td><td>1</td></tr>
+      </table>
+      <p class="not">Toplam: $32 + 16 + 4 + 1 = 53$. Alıştırma slaytındaki “onluğa çevirme” sorularında aynı tablo doldurulur.</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Tahtada çözelim: $r$ tabanından onluğa</h2><span class="ctx">Taban dönüşümleri</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">Üç sayıyı onluğa çevirin: $(2C7.8)_{16}$, $(1203.2)_4$, $(110101.011)_2$.</li>
+      <li class="fragment">Her basamak, tabanın konumuna karşılık gelen kuvvetiyle çarpılıp toplanır; noktanın sağındaki basamaklar negatif kuvvetlerdir.</li>
+      <li class="fragment">$(2C7.8)_{16} = 2 \cdot 16^2 + 12 \cdot 16 + 7 + 8 \cdot 16^{-1} = 512 + 192 + 7 + 0.5 = 711.5$</li>
+      <li class="fragment">$(1203.2)_4 = 1 \cdot 64 + 2 \cdot 16 + 0 \cdot 4 + 3 + 2 \cdot 4^{-1} = 64 + 32 + 3 + 0.5 = 99.5$</li>
+      <li class="fragment">$(110101.011)_2 = 32 + 16 + 4 + 1 + 0.25 + 0.125 = 53.375$</li>
+      <li class="fragment sonuc">Onaltılıkta harfler 10–15'tir: $C = 12$. Dördüncü basamağı unutmamak için kuvvetleri basamakların üstüne yazmak işe yarar.</li>
+    </ol>
+    <div class="gorsel">
+      <table class="ard-t">
+        <tr><th>Basamak</th><th>2</th><th>C</th><th>7</th><th class="sep">.8</th></tr>
+        <tr><td>Ağırlık</td><td>256</td><td>16</td><td>1</td><td class="sep">1/16</td></tr>
+        <tr><td>Katkı</td><td>512</td><td>192</td><td>7</td><td class="sep">0.5</td></tr>
+      </table>
+      <table class="ard-t">
+        <tr><th>Basamak</th><th>1</th><th>1</th><th>0</th><th>1</th><th>0</th><th>1</th><th class="sep">.0</th><th>1</th><th>1</th></tr>
+        <tr><td>Ağırlık</td><td>32</td><td>16</td><td>8</td><td>4</td><td>2</td><td>1</td><td class="sep">½</td><td>¼</td><td>⅛</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>İkili, sekizli, onaltılı sayılar</h2><span class="ctx">Sayı sistemleri</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">Neden sekizli ve onaltılı tabanlar kullanılır?</li>
+      <li class="fragment">$8 = 2^3$ ve $16 = 2^4$: bir sekizli basamak tam olarak 3 bite, bir onaltılı basamak tam olarak 4 bite karşılık gelir.</li>
+      <li class="fragment">Uzun bit dizilerini insanlar için kısaltmanın yolu budur: 16 bitlik bir kelime 4 onaltılı basamakla yazılır.</li>
+      <li class="fragment">Tablodaki ilk 16 sayıyı ezberlemek dönüşümleri çok hızlandırır.</li>
+      <li class="fragment sonuc">Bilgisayar belleğindeki her şey ikilidir; sekizli ve onaltılı yalnızca <i>yazma</i> kolaylığıdır.</li>
+    </ol>
+    <div class="gorsel">
+      <table class="ard-t">
+        <tr><th>Onluk</th><th class="sep">İkili</th><th class="sep">Sekizli</th><th class="sep">Onaltılı</th><th class="sep">Onluk</th><th class="sep">İkili</th><th class="sep">Sekizli</th><th class="sep">Onaltılı</th></tr>
+        <tr><td>0</td><td class="sep">0000</td><td class="sep">00</td><td class="sep">0</td><td class="sep">8</td><td class="sep">1000</td><td class="sep">10</td><td class="sep">8</td></tr>
+        <tr><td>1</td><td class="sep">0001</td><td class="sep">01</td><td class="sep">1</td><td class="sep">9</td><td class="sep">1001</td><td class="sep">11</td><td class="sep">9</td></tr>
+        <tr><td>2</td><td class="sep">0010</td><td class="sep">02</td><td class="sep">2</td><td class="sep">10</td><td class="sep">1010</td><td class="sep">12</td><td class="sep">A</td></tr>
+        <tr><td>3</td><td class="sep">0011</td><td class="sep">03</td><td class="sep">3</td><td class="sep">11</td><td class="sep">1011</td><td class="sep">13</td><td class="sep">B</td></tr>
+        <tr><td>4</td><td class="sep">0100</td><td class="sep">04</td><td class="sep">4</td><td class="sep">12</td><td class="sep">1100</td><td class="sep">14</td><td class="sep">C</td></tr>
+        <tr><td>5</td><td class="sep">0101</td><td class="sep">05</td><td class="sep">5</td><td class="sep">13</td><td class="sep">1101</td><td class="sep">15</td><td class="sep">D</td></tr>
+        <tr><td>6</td><td class="sep">0110</td><td class="sep">06</td><td class="sep">6</td><td class="sep">14</td><td class="sep">1110</td><td class="sep">16</td><td class="sep">E</td></tr>
+        <tr><td>7</td><td class="sep">0111</td><td class="sep">07</td><td class="sep">7</td><td class="sep">15</td><td class="sep">1111</td><td class="sep">17</td><td class="sep">F</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Onluktan $r$ tabanına: tamsayı</h2><span class="ctx">Taban dönüşümleri</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">$(41)_{10}$ sayısını ikiliye çevirin.</li>
+      <li class="fragment">Sayı art arda tabana bölünür; her bölmenin <b>kalanı</b> bir basamaktır.</li>
+      <li class="fragment">$41 / 2 = 20$, kalan 1 ($a_0$). $20 / 2 = 10$, kalan 0. $10 / 2 = 5$, kalan 0.</li>
+      <li class="fragment">$5 / 2 = 2$, kalan 1. $2 / 2 = 1$, kalan 0. $1 / 2 = 0$, kalan 1 ($a_5$). Bölüm 0 olunca durulur.</li>
+      <li class="fragment">İlk kalan en <i>az</i> anlamlı basamaktır; kalanlar aşağıdan yukarıya okunur: $(41)_{10} = (101001)_2$.</li>
+      <li class="fragment">Aynı yöntem her tabanda: $153 / 8 = 19$ k 1, $19 / 8 = 2$ k 3, $2 / 8 = 0$ k 2, yani $(153)_{10} = (231)_8$.</li>
+      <li class="fragment sonuc">Sağlama: $(231)_8 = 2 \cdot 64 + 3 \cdot 8 + 1 = 153$.</li>
+    </ol>
+    <div class="gorsel">
+      <table class="ard-t">
+        <tr><th>Bölünen</th><th>÷ 2</th><th class="sep">Bölüm</th><th class="sep">Kalan</th></tr>
+        <tr><td>41</td><td>2</td><td class="sep">20</td><td class="sep">1 &nbsp;$a_0$</td></tr>
+        <tr><td>20</td><td>2</td><td class="sep">10</td><td class="sep">0 &nbsp;$a_1$</td></tr>
+        <tr><td>10</td><td>2</td><td class="sep">5</td><td class="sep">0 &nbsp;$a_2$</td></tr>
+        <tr><td>5</td><td>2</td><td class="sep">2</td><td class="sep">1 &nbsp;$a_3$</td></tr>
+        <tr><td>2</td><td>2</td><td class="sep">1</td><td class="sep">0 &nbsp;$a_4$</td></tr>
+        <tr><td>1</td><td>2</td><td class="sep">0</td><td class="sep">1 &nbsp;$a_5$</td></tr>
+      </table>
+      <p class="not">Sonuç, kalan sütununun aşağıdan yukarıya okunmasıdır: $101001$.</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Tahtada çözelim: onluktan sekizli ve onaltılı tabana</h2><span class="ctx">Taban dönüşümleri</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">$(2026)_{10}$ sayısını sekizli ve onaltılı tabana çevirin.</li>
+      <li class="fragment">Art arda tabana bölünür; kalanlar en düşük basamaktan başlayarak sayının basamaklarıdır.</li>
+      <li class="fragment">Sekizli: $2026 / 8 = 253$ kalan 2; $253 / 8 = 31$ kalan 5; $31 / 8 = 3$ kalan 7; $3 / 8 = 0$ kalan 3.</li>
+      <li class="fragment">Kalanlar aşağıdan yukarı okunur: $(2026)_{10} = (3752)_8$.</li>
+      <li class="fragment">Onaltılı: $2026 / 16 = 126$ kalan 10 (A); $126 / 16 = 7$ kalan 14 (E); $7 / 16 = 0$ kalan 7. Sonuç $(7EA)_{16}$.</li>
+      <li class="fragment sonuc">Sağlama ikili üzerinden: $(3752)_8 = 011\,111\,101\,010$, $(7EA)_{16} = 0111\,1110\,1010$; ikisi de aynı ikili sayıdır.</li>
+    </ol>
+    <div class="gorsel">
+      <div class="yan">
+      <table class="ard-t">
+        <tr><th>Bölünen</th><th>÷ 8</th><th class="sep">Kalan</th></tr>
+        <tr><td>2026</td><td>253</td><td class="sep">2</td></tr>
+        <tr><td>253</td><td>31</td><td class="sep">5</td></tr>
+        <tr><td>31</td><td>3</td><td class="sep">7</td></tr>
+        <tr><td>3</td><td>0</td><td class="sep">3</td></tr>
+      </table>
+      <table class="ard-t">
+        <tr><th>Bölünen</th><th>÷ 16</th><th class="sep">Kalan</th></tr>
+        <tr><td>2026</td><td>126</td><td class="sep">10 = A</td></tr>
+        <tr><td>126</td><td>7</td><td class="sep">14 = E</td></tr>
+        <tr><td>7</td><td>0</td><td class="sep">7</td></tr>
+      </table>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Onluktan $r$ tabanına: kesir</h2><span class="ctx">Taban dönüşümleri</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">$(0.6875)_{10}$ sayısını ikiliye çevirin.</li>
+      <li class="fragment">Kesir art arda tabanla <b>çarpılır</b>; her çarpımın tam kısmı bir basamak, kesir kısmı bir sonraki çarpımın girdisidir.</li>
+      <li class="fragment">$0.6875 \times 2 = 1.375$ → $a_{-1} = 1$; &nbsp; $0.375 \times 2 = 0.75$ → $a_{-2} = 0$.</li>
+      <li class="fragment">$0.75 \times 2 = 1.5$ → $a_{-3} = 1$; &nbsp; $0.5 \times 2 = 1.0$ → $a_{-4} = 1$. Kesir 0 oldu, dur.</li>
+      <li class="fragment">Basamaklar yukarıdan aşağıya okunur: $(0.6875)_{10} = (0.1011)_2$.</li>
+      <li class="fragment">Tamsayı ve kesir kısımları ayrı çevrilip birleştirilir: $(41.6875)_{10} = (101001.1011)_2$.</li>
+      <li class="fragment sonuc">Her kesir sonlu sayıda basamakla yazılamaz: $(0.1)_{10}$ ikilide sonsuz tekrarlıdır. Bu durumda istenen sayıda basamakta durulur.</li>
+    </ol>
+    <div class="gorsel">
+      <table class="ard-t">
+        <tr><th>Kesir</th><th>× 2</th><th class="sep">Çarpım</th><th class="sep">Tam kısım</th></tr>
+        <tr><td>0,6875</td><td>2</td><td class="sep">1,375</td><td class="sep">1 &nbsp;$a_{-1}$</td></tr>
+        <tr><td>0,375</td><td>2</td><td class="sep">0,75</td><td class="sep">0 &nbsp;$a_{-2}$</td></tr>
+        <tr><td>0,75</td><td>2</td><td class="sep">1,5</td><td class="sep">1 &nbsp;$a_{-3}$</td></tr>
+        <tr><td>0,5</td><td>2</td><td class="sep">1,0</td><td class="sep">1 &nbsp;$a_{-4}$</td></tr>
+      </table>
+      <p class="not">Sağlama: $0.1011_2 = 0.5 + 0.125 + 0.0625 = 0.6875$.</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Sonlanmayan kesirler ve hassasiyet</h2><span class="ctx">Taban dönüşümleri</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">$(0.1)_{10}$ ikilide sonlu bir sayı mıdır?</li>
+      <li class="fragment">Çarpma yöntemini uygulayalım: $0.1 \to 0.2 \to 0.4 \to 0.8 \to 1.6 \to 1.2 \to 0.4 \to \ldots$</li>
+      <li class="fragment">Elde edilen basamaklar: $0.0\,0011\,0011\,0011\ldots$ — $0011$ deseni sonsuza dek tekrar eder.</li>
+      <li class="fragment">Bir kesir, paydası (en sade hâlinde) yalnızca 2'nin kuvvetleri içeriyorsa ikilide sonludur. $0.1 = 1/10$ ve $10 = 2 \cdot 5$ olduğu için sonlanmaz.</li>
+      <li class="fragment">8 kesir bitinde durulursa: $(0.00011001)_2 = 0.09765625$. Hata yaklaşık $0.0023$.</li>
+      <li class="fragment sonuc">Bilgisayarlar bu yüzden 0.1 gibi sayıları tam saklayamaz; hesaplar küçük yuvarlama hataları taşır. Kesirli dönüşüm sorularında “virgülden sonra n basamak” istenir.</li>
+    </ol>
+    <div class="gorsel">
+      <table class="ard-t">
+        <tr><th>Kesir</th><th>× 2</th><th class="sep">Tam kısım</th></tr>
+        <tr><td>0.1</td><td>0.2</td><td class="sep">0</td></tr>
+        <tr><td>0.2</td><td>0.4</td><td class="sep">0</td></tr>
+        <tr><td>0.4</td><td>0.8</td><td class="sep">0</td></tr>
+        <tr><td>0.8</td><td>1.6</td><td class="sep">1</td></tr>
+        <tr><td>0.6</td><td>1.2</td><td class="sep">1</td></tr>
+        <tr><td>0.2</td><td>0.4</td><td class="sep">0 (tekrar başlar)</td></tr>
+      </table>
+      <p class="not">Hangi kesirler sonludur? Onluda $1/3$ sonsuzdur çünkü 3, 10'u bölmez; ikilide de 5'i içeren paydalar sonsuzdur.</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Tahtada çözelim: kesirli sayıyı sekizli tabana</h2><span class="ctx">Taban dönüşümleri</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">$(175.40625)_{10}$ sayısını sekizli tabana çevirin.</li>
+      <li class="fragment">Tamsayı kısmı bölme ile: $175 / 8 = 21$ kalan 7; $21 / 8 = 2$ kalan 5; $2 / 8 = 0$ kalan 2 → $(257)_8$.</li>
+      <li class="fragment">Kesir kısmı çarpma ile: $0.40625 \times 8 = 3.25$ → 3; $0.25 \times 8 = 2.0$ → 2. Kesir 0 oldu, dur.</li>
+      <li class="fragment">Birleştir: $(175.40625)_{10} = (257.32)_8$.</li>
+      <li class="fragment">Sağlama: $2 \cdot 64 + 5 \cdot 8 + 7 + 3/8 + 2/64 = 175 + 0.375 + 0.03125 = 175.40625$.</li>
+      <li class="fragment sonuc">İkiliye geçmek artık kolay: her sekizli basamak 3 bittir: $(257.32)_8 = (010\,101\,111.011\,010)_2$.</li>
+    </ol>
+    <div class="gorsel">
+      <div class="yan">
+      <table class="ard-t">
+        <tr><th>Bölünen</th><th>÷ 8</th><th class="sep">Kalan</th></tr>
+        <tr><td>175</td><td>21</td><td class="sep">7</td></tr>
+        <tr><td>21</td><td>2</td><td class="sep">5</td></tr>
+        <tr><td>2</td><td>0</td><td class="sep">2</td></tr>
+      </table>
+      <table class="ard-t">
+        <tr><th>Kesir</th><th>× 8</th><th class="sep">Tam kısım</th></tr>
+        <tr><td>0.40625</td><td>3.25</td><td class="sep">3</td></tr>
+        <tr><td>0.25</td><td>2.0</td><td class="sep">2</td></tr>
+      </table>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>İkili ↔ sekizli ↔ onaltılı</h2><span class="ctx">Taban dönüşümleri</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">$(10110001101011.11110000011)_2$ sayısını sekizli ve onaltılı tabana çevirin.</li>
+      <li class="fragment">Ondalık noktadan başlayarak bitler sola ve sağa doğru 3'erli gruplanır; eksik gruplar sıfırla tamamlanır.</li>
+      <li class="fragment">$10\;110\;001\;101\;011\,.\,111\;100\;000\;110 = (26153.7406)_8$</li>
+      <li class="fragment">Onaltılı için 4'erli gruplar: $10\;1100\;0110\;1011\,.\,1111\;0000\;0110 = (2C6B.F06)_{16}$</li>
+      <li class="fragment">Ters yön: her basamak 3 (ya da 4) bitlik karşılığıyla yazılır: $(673.124)_8 = (110\;111\;011\,.\,001\;010\;100)_2$.</li>
+      <li class="fragment sonuc">Sekizliden onaltılıya geçerken ikili ara adım kullanılır: önce bitlere aç, sonra yeniden grupla.</li>
+    </ol>
+    <div class="gorsel">
+      <table class="ard-t">
+        <tr><th>3'lü grup</th><td class="sep">010</td><td>110</td><td>001</td><td>101</td><td>011</td><td class="sep">111</td><td>100</td><td>000</td><td>110</td></tr>
+        <tr><th>Sekizli</th><td class="sep">2</td><td>6</td><td>1</td><td>5</td><td>3</td><td class="sep">7</td><td>4</td><td>0</td><td>6</td></tr>
+      </table>
+      <table class="ard-t">
+        <tr><th>4'lü grup</th><td class="sep">0010</td><td>1100</td><td>0110</td><td>1011</td><td class="sep">1111</td><td>0000</td><td>0110</td></tr>
+        <tr><th>Onaltılı</th><td class="sep">2</td><td>C</td><td>6</td><td>B</td><td class="sep">F</td><td>0</td><td>6</td></tr>
+      </table>
+      <p class="not">Dikey çizgi ondalık noktadır. Kesir kısmında eksik bitler <i>sağa</i> sıfır eklenerek tamamlanır.</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>İki keyfi taban arasında dönüşüm</h2><span class="ctx">Taban dönüşümleri</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">$(352)_6$ sayısını 5 tabanına çevirin.</li>
+      <li class="fragment">İki taban arasında doğrudan bir kısa yol yoksa onluk taban aracı olarak kullanılır.</li>
+      <li class="fragment">Önce onluğa: $3 \cdot 36 + 5 \cdot 6 + 2 = 108 + 30 + 2 = 140$.</li>
+      <li class="fragment">Sonra 5 tabanına: $140 / 5 = 28$ kalan 0; $28 / 5 = 5$ kalan 3; $5 / 5 = 1$ kalan 0; $1 / 5 = 0$ kalan 1 → $(1030)_5$.</li>
+      <li class="fragment">Sağlama: $1 \cdot 125 + 0 + 3 \cdot 5 + 0 = 140$.</li>
+      <li class="fragment sonuc">Kısa yol yalnızca biri diğerinin kuvveti olan tabanlarda vardır: 2 ↔ 4 ↔ 8 ↔ 16 (basamak gruplama). 6 ile 5 arasında böyle bir ilişki yoktur.</li>
+    </ol>
+    <div class="gorsel">
+      <table class="ard-t">
+        <tr><th>Bölünen</th><th>÷ 5</th><th class="sep">Kalan</th></tr>
+        <tr><td>140</td><td>28</td><td class="sep">0</td></tr>
+        <tr><td>28</td><td>5</td><td class="sep">3</td></tr>
+        <tr><td>5</td><td>1</td><td class="sep">0</td></tr>
+        <tr><td>1</td><td>0</td><td class="sep">1</td></tr>
+      </table>
+      <p class="not">Sonuç aşağıdan yukarı: $(1030)_5$. İkili karşılığı da istenirse: $140 = (10001100)_2$.</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>İkili aritmetik</h2><span class="ctx">Aritmetik</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">İkili toplama, çıkarma ve çarpma onluktakiyle aynı kurallarla yapılır; yalnızca basamaklar 0 ve 1'dir.</li>
+      <li class="fragment">Toplama: $0+0=0$, $0+1=1$, $1+1=10$ (sonuç 0, elde 1), $1+1+1=11$.</li>
+      <li class="fragment">$101101 + 100111 = 1010100$ &nbsp; ($45 + 39 = 84$).</li>
+      <li class="fragment">Çıkarma: $0-1$ için soldan 1 ödünç alınır, $10-1 = 1$. &nbsp; $101101 - 100111 = 000110$ &nbsp; ($45 - 39 = 6$).</li>
+      <li class="fragment">Çarpma: çarpanın her biti için çarpılan kaydırılarak yazılır (bit 1 ise) ve kısmi çarpımlar toplanır: $1011 \times 101 = 110111$ &nbsp; ($11 \times 5 = 55$).</li>
+      <li class="fragment sonuc">Sayısal devrelerde çıkarma ayrı bir devreyle değil, <b>tümleyen</b> ve toplama ile yapılır (sonraki slaytlar).</li>
+    </ol>
+    <div class="gorsel">
+      <div class="yan">
+        <table class="hesap sag">
+          <tr><td class="elde">elde</td><td class="elde">1</td><td class="elde"></td><td class="elde">1</td><td class="elde">1</td><td class="elde">1</td><td class="elde">1</td><td></td></tr>
+          <tr><td></td><td></td><td>1</td><td>0</td><td>1</td><td>1</td><td>0</td><td>1</td></tr>
+          <tr><td>+</td><td></td><td>1</td><td>0</td><td>0</td><td>1</td><td>1</td><td>1</td></tr>
+          <tr class="ust vurgu"><td></td><td>1</td><td>0</td><td>1</td><td>0</td><td>1</td><td>0</td><td>0</td></tr>
+        </table>
+        <table class="hesap sag">
+          <tr><td></td><td></td><td></td><td>1</td><td>0</td><td>1</td><td>1</td></tr>
+          <tr><td>×</td><td></td><td></td><td></td><td>1</td><td>0</td><td>1</td></tr>
+          <tr class="ust"><td></td><td></td><td></td><td>1</td><td>0</td><td>1</td><td>1</td></tr>
+          <tr><td></td><td></td><td>0</td><td>0</td><td>0</td><td>0</td><td></td></tr>
+          <tr><td></td><td>1</td><td>0</td><td>1</td><td>1</td><td></td><td></td></tr>
+          <tr class="ust vurgu"><td></td><td>1</td><td>1</td><td>0</td><td>1</td><td>1</td><td>1</td></tr>
+        </table>
+      </div>
+      <p class="not">Elde satırı her sütundan bir sonrakine giden eldedir. Toplama devresi (tam toplayıcı) tam olarak bu işlemi bir sütun için yapar.</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Onaltılı ve sekizli aritmetik</h2><span class="ctx">İkili aritmetik</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">$(3A7)_{16} + (1F9)_{16}$ ve $(457)_8 + (326)_8$ toplamlarını kendi tabanlarında yapın.</li>
+      <li class="fragment">Kural onluktakiyle aynı: basamak toplamı tabana eşit ya da büyükse tabanı çıkar, bir sonraki basamağa 1 elde aktar.</li>
+      <li class="fragment">Onaltılı, sağdan: $7 + 9 = 16$ → 0, elde 1. &nbsp; $A + F + 1 = 10 + 15 + 1 = 26 = 16 + 10$ → A, elde 1. &nbsp; $3 + 1 + 1 = 5$.</li>
+      <li class="fragment">Sonuç $(5A0)_{16}$. Sağlama: $935 + 505 = 1440 = (5A0)_{16}$.</li>
+      <li class="fragment">Sekizli, sağdan: $7 + 6 = 13 = 8 + 5$ → 5, elde 1. &nbsp; $5 + 2 + 1 = 8$ → 0, elde 1. &nbsp; $4 + 3 + 1 = 8$ → 0, elde 1. Sonuç $(1005)_8$.</li>
+      <li class="fragment sonuc">Sağlama: $303 + 214 = 517 = 512 + 5 = (1005)_8$. Çıkarmada da aynı yol: $(5A0)_{16} - (1F9)_{16} = (3A7)_{16}$; ödünç alınan 1, tabanın kendisidir (16).</li>
+    </ol>
+    <div class="gorsel">
+      <table class="hesap">
+        <tr><th>Elde</th><td>1</td><td>1</td><td></td></tr>
+        <tr><th></th><td>3</td><td>A</td><td>7</td></tr>
+        <tr><th>+</th><td>1</td><td>F</td><td>9</td></tr>
+        <tr class="ust vurgu"><th>Toplam</th><td>5</td><td>A</td><td>0</td></tr>
+      </table>
+      <table class="hesap">
+        <tr><th>Elde</th><td>1</td><td>1</td><td>1</td><td></td></tr>
+        <tr><th></th><td></td><td>4</td><td>5</td><td>7</td></tr>
+        <tr><th>+</th><td></td><td>3</td><td>2</td><td>6</td></tr>
+        <tr class="ust vurgu"><th>Toplam</th><td>1</td><td>0</td><td>0</td><td>5</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>İkili çarpma ve bölme</h2><span class="ctx">İkili aritmetik</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">$(1011)_2 \times (101)_2$ çarpımını ve sonucun $(101)_2$'ye bölümünü bulun.</li>
+      <li class="fragment">İkili çarpma kâğıt üstündeki gibidir, ama her kısmi çarpım ya 0'dır ya da çarpılanın kendisidir (sola kaydırılmış).</li>
+      <li class="fragment">$1011 \times 1 = 1011$; $1011 \times 0 = 0000$ (bir basamak sola); $1011 \times 1 = 1011$ (iki basamak sola).</li>
+      <li class="fragment">Kısmi çarpımlar toplanır: $1011 + 101100 = 110111$. Sağlama: $11 \times 5 = 55 = (110111)_2$.</li>
+      <li class="fragment">Bölme de onluktaki uzun bölmedir: her adımda bölen sığarsa bölüm biti 1, sığmazsa 0. $110111 \div 101 = 1011$, kalan 0.</li>
+      <li class="fragment sonuc">Donanımda çarpma “kaydır ve topla” ile yapılır: 12. haftadaki sıralı ikili çarpıcı tam olarak bu yöntemi bir devre olarak uygular.</li>
+    </ol>
+    <div class="gorsel">
+      <table class="hesap carpim">
+        <tr><td></td><td></td><td>1</td><td>0</td><td>1</td><td>1</td></tr>
+        <tr><td></td><td>×</td><td></td><td>1</td><td>0</td><td>1</td></tr>
+        <tr class="ust"><td></td><td></td><td>1</td><td>0</td><td>1</td><td>1</td></tr>
+        <tr><td></td><td>0</td><td>0</td><td>0</td><td>0</td><td></td></tr>
+        <tr><td>1</td><td>0</td><td>1</td><td>1</td><td></td><td></td></tr>
+        <tr class="ust vurgu"><td>1</td><td>1</td><td>0</td><td>1</td><td>1</td><td>1</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Tümleyenler</h2><span class="ctx">Tümleyenler</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">$r$ tabanında $n$ basamaklı bir $N$ sayısı için iki tür tümleyen tanımlanır.</li>
+      <li class="fragment"><b>$(r-1)$ tümleyeni:</b> $(r^n - 1) - N$. Her basamak $r-1$'den çıkarılır. Onlukta 9'a tümleyen, ikilide 1'e tümleyen.</li>
+      <li class="fragment">9'a tümleyen: $546700 \to 453299$. &nbsp; 1'e tümleyen: $1011000 \to 0100111$ (bitler tersine çevrilir).</li>
+      <li class="fragment"><b>$r$ tümleyeni:</b> $r^n - N$ (N ≠ 0), yani $(r-1)$ tümleyeni + 1.</li>
+      <li class="fragment">10'a tümleyen: $546700 \to 453300$. &nbsp; 2'ye tümleyen: $1011000 \to 0101000$.</li>
+      <li class="fragment">Kısa yol (2'ye tümleyen): sağdan ilk 1'e kadar (o dahil) bitler aynen kalır, solundakiler tersine çevrilir.</li>
+      <li class="fragment sonuc">Tümleyenin tümleyeni sayının kendisidir: $r^n - (r^n - N) = N$.</li>
+    </ol>
+    <div class="gorsel">
+      <table class="ard-t">
+        <tr><th>$N$</th><th class="sep">$(r-1)$ tümleyeni</th><th class="sep">$r$ tümleyeni</th></tr>
+        <tr><td>$(546700)_{10}$</td><td class="sep">453299</td><td class="sep">453300</td></tr>
+        <tr><td>$(012398)_{10}$</td><td class="sep">987601</td><td class="sep">987602</td></tr>
+        <tr><td>$(1011000)_2$</td><td class="sep">0100111</td><td class="sep">0101000</td></tr>
+        <tr><td>$(0101101)_2$</td><td class="sep">1010010</td><td class="sep">1010011</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Tümleyenle çıkarma</h2><span class="ctx">Tümleyenler</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">$M - N$ (işaretsiz, $n$ basamaklı) işlemini yalnızca toplamayla yapın.</li>
+      <li class="fragment">$M$'ye $N$'nin $r$ tümleyeni eklenir: $M + (r^n - N) = M - N + r^n$.</li>
+      <li class="fragment">$M \ge N$ ise toplam bir <b>son elde</b> üretir ($r^n$); elde atılır, kalan $M - N$'dir.</li>
+      <li class="fragment">$M \lt N$ ise elde oluşmaz; toplam $r^n - (N - M)$, yani $(N - M)$'nin $r$ tümleyenidir. Sonuç: $-$(toplamın $r$ tümleyeni).</li>
+      <li class="fragment">Örnek: $X = 1010100$ (84), $Y = 1000011$ (67). $X - Y$: $1010100 + 0111101 = 1\,0010001$ → elde atılır, sonuç $0010001 = 17$.</li>
+      <li class="fragment">$Y - X$: $1000011 + 0101100 = 1101111$, elde yok → sonuç $-(0010001) = -17$.</li>
+      <li class="fragment sonuc">Onlukta da aynı: $72532 - 3250$: $72532 + 96750 = 1\,69282$ → $69282$.</li>
+    </ol>
+    <div class="gorsel">
+      <table class="hesap sag">
+        <tr><td></td><td></td><td>1</td><td>0</td><td>1</td><td>0</td><td>1</td><td>0</td><td>0</td><td class="elde">&nbsp;X</td></tr>
+        <tr><td>+</td><td></td><td>0</td><td>1</td><td>1</td><td>1</td><td>1</td><td>0</td><td>1</td><td class="elde">&nbsp;Y'nin 2'ye tümleyeni</td></tr>
+        <tr class="ust vurgu"><td></td><td>1</td><td>0</td><td>0</td><td>1</td><td>0</td><td>0</td><td>0</td><td>1</td><td class="elde">&nbsp;son elde atılır</td></tr>
+      </table>
+      <p class="not">1'e tümleyenle de çıkarma yapılabilir; o zaman son elde atılmaz, sonuca eklenir (“uçtan uca elde”).</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Tahtada çözelim: tümleyenle çıkarma</h2><span class="ctx">Tümleyenler</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">10'a tümleyenle $5250 - 3721$ ve $3721 - 5250$; 1'e tümleyenle $1010100 - 1000011$ işlemlerini yapın.</li>
+      <li class="fragment">$5250 - 3721$: 3721'in 10'a tümleyeni $10000 - 3721 = 6279$. $5250 + 6279 = 11529$; elde var → atılır, sonuç $1529$.</li>
+      <li class="fragment">$3721 - 5250$: 5250'nin 10'a tümleyeni $4750$. $3721 + 4750 = 8471$; elde yok → sonuç negatiftir: $-(10000 - 8471) = -1529$.</li>
+      <li class="fragment">İkili, 1'e tümleyenle: $X = 1010100$ (84), $Y = 1000011$ (67). $Y$'nin 1'e tümleyeni $0111100$.</li>
+      <li class="fragment">$X + \overline{Y} = 1010100 + 0111100 = 1\,0010000$. Elde var: 1'e tümleyende <b>uçtan uca elde</b> en düşük bite eklenir: $0010000 + 1 = 0010001 = 17$.</li>
+      <li class="fragment sonuc">Ters yönde $Y - X$: $1000011 + 0101011 = 1101110$, elde yok → sonuç $-(\text{1'e tümleyen}) = -0010001 = -17$. Kural: elde varsa sonuç pozitif, yoksa sonucun tümleyeni alınıp eksi işareti konur.</li>
+    </ol>
+    <div class="gorsel">
+      <table class="ard-t">
+        <tr><th>İşlem</th><th class="sep">Toplam</th><th class="sep">Elde</th><th class="sep">Sonuç</th></tr>
+        <tr><td>5250 + 6279</td><td class="sep">1 1529</td><td class="sep">var</td><td class="sep">+1529</td></tr>
+        <tr><td>3721 + 4750</td><td class="sep">8471</td><td class="sep">yok</td><td class="sep">−1529</td></tr>
+        <tr><td>1010100 + 0111100</td><td class="sep">1 0010000</td><td class="sep">var (+1)</td><td class="sep">+0010001</td></tr>
+        <tr><td>1000011 + 0101011</td><td class="sep">1101110</td><td class="sep">yok</td><td class="sep">−0010001</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>İşaretli ikili sayılar</h2><span class="ctx">İşaretli sayılar</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">Negatif sayılar bitlerle nasıl gösterilir?</li>
+      <li class="fragment">En soldaki bit <b>işaret biti</b>dir: 0 pozitif, 1 negatif. Pozitif sayılar üç gösterimde de aynıdır: $+9 = 00001001$.</li>
+      <li class="fragment"><b>İşaret-büyüklük:</b> yalnızca işaret biti değişir: $-9 = 10001001$.</li>
+      <li class="fragment"><b>İşaretli 1'e tümleyen:</b> tüm bitler tersine çevrilir: $-9 = 11110110$.</li>
+      <li class="fragment"><b>İşaretli 2'ye tümleyen:</b> 1'e tümleyen + 1: $-9 = 11110111$.</li>
+      <li class="fragment">İlk ikisinde sıfırın iki gösterimi vardır ($+0$ ve $-0$). 2'ye tümleyende sıfır tektir; $n$ bitle $-2^{n-1} \ldots 2^{n-1}-1$ aralığı gösterilir (8 bitte $-128 \ldots +127$).</li>
+      <li class="fragment sonuc">Bilgisayarlarda işaretli tamsayılar neredeyse her zaman 2'ye tümleyen gösterimiyle saklanır.</li>
+    </ol>
+    <div class="gorsel">
+      <table class="ard-t">
+        <tr><th>Onluk</th><th class="sep">2'ye tümleyen</th><th class="sep">1'e tümleyen</th><th class="sep">İşaret-büyüklük</th></tr>
+        <tr><td>+3</td><td class="sep">0011</td><td class="sep">0011</td><td class="sep">0011</td></tr>
+        <tr><td>+1</td><td class="sep">0001</td><td class="sep">0001</td><td class="sep">0001</td></tr>
+        <tr><td>+0</td><td class="sep">0000</td><td class="sep">0000</td><td class="sep">0000</td></tr>
+        <tr><td>−0</td><td class="sep dim">—</td><td class="sep">1111</td><td class="sep">1000</td></tr>
+        <tr><td>−1</td><td class="sep">1111</td><td class="sep">1110</td><td class="sep">1001</td></tr>
+        <tr><td>−3</td><td class="sep">1101</td><td class="sep">1100</td><td class="sep">1011</td></tr>
+        <tr><td>−7</td><td class="sep">1001</td><td class="sep">1000</td><td class="sep">1111</td></tr>
+        <tr><td>−8</td><td class="sep">1000</td><td class="sep dim">—</td><td class="sep dim">—</td></tr>
+      </table>
+      <p class="not">4 bitlik gösterimler (Mano, Tablo 1.3'ün bir kısmı).</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Üç işaretli gösterimin karşılaştırılması</h2><span class="ctx">İşaretli sayılar</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">4 bitle −8…+7 aralığındaki sayılar üç gösterimde nasıl yazılır?</li>
+      <li class="fragment">Pozitif sayılar üçünde de aynıdır: işaret biti 0, kalan bitler büyüklük.</li>
+      <li class="fragment"><b>İşaret-büyüklük:</b> negatifte yalnızca işaret biti 1 olur: $-3 = 1011$.</li>
+      <li class="fragment"><b>1'e tümleyen:</b> bütün bitler tümlenir: $-3 = 1100$. <b>2'ye tümleyen:</b> 1'e tümleyene 1 eklenir: $-3 = 1101$.</li>
+      <li class="fragment">İlk ikisinde iki tane sıfır vardır ($0000$ ve $1000$ ya da $1111$); 2'ye tümleyende sıfır tektir ve bir fazla negatif sayı ($-8 = 1000$) sığar.</li>
+      <li class="fragment sonuc">Toplama devresi en basit 2'ye tümleyende olur: işaret biti de sıradan bir bit gibi toplanır. Bu yüzden bütün bilgisayarlar 2'ye tümleyen kullanır.</li>
+    </ol>
+    <div class="gorsel">
+      <table class="ard-t">
+        <tr><th>Onluk</th><th class="sep">İşaret-büyüklük</th><th class="sep">1'e tümleyen</th><th class="sep">2'ye tümleyen</th></tr>
+        <tr><td>+7</td><td class="sep">0111</td><td class="sep">0111</td><td class="sep">0111</td></tr>
+        <tr><td>+3</td><td class="sep">0011</td><td class="sep">0011</td><td class="sep">0011</td></tr>
+        <tr><td>+0</td><td class="sep">0000</td><td class="sep">0000</td><td class="sep">0000</td></tr>
+        <tr><td>−0</td><td class="sep">1000</td><td class="sep">1111</td><td class="sep">—</td></tr>
+        <tr><td>−1</td><td class="sep">1001</td><td class="sep">1110</td><td class="sep">1111</td></tr>
+        <tr><td>−3</td><td class="sep">1011</td><td class="sep">1100</td><td class="sep">1101</td></tr>
+        <tr><td>−7</td><td class="sep">1111</td><td class="sep">1000</td><td class="sep">1001</td></tr>
+        <tr><td>−8</td><td class="sep">—</td><td class="sep">—</td><td class="sep">1000</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>İşaretli toplama ve taşma</h2><span class="ctx">İşaretli sayılar</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">2'ye tümleyen gösteriminde toplama, işaretlere bakmadan yapılır.</li>
+      <li class="fragment">İşaret biti dahil bütün bitler toplanır, işaret bitinden çıkan elde atılır.</li>
+      <li class="fragment">$(+6) + (-13)$: $00000110 + 11110011 = 11111001 = -7$.</li>
+      <li class="fragment">$(-6) + (-13)$: $11111010 + 11110011 = 1\,11101101$ → elde atılır: $11101101 = -19$.</li>
+      <li class="fragment">Çıkarma: çıkanın 2'ye tümleyeni alınıp eklenir: $(\pm A) - (+B) = (\pm A) + (-B)$.</li>
+      <li class="fragment"><b>Taşma:</b> sonuç $n$ bite sığmazsa olur. $(+70) + (+80)$: $01000110 + 01010000 = 10010110$, yani $-106$ gibi görünür!</li>
+      <li class="fragment sonuc">Taşma, işaret bitine giren elde ile işaret bitinden çıkan elde farklıysa vardır: $V = C_n \oplus C_{n-1}$. Aynı işaretli iki sayının toplamının işareti farklı çıkıyorsa taşma vardır.</li>
+    </ol>
+    <div class="gorsel">
+      <table class="ard-t">
+        <tr><th>İşlem</th><th class="sep">$C_8$</th><th>$C_7$</th><th class="sep">8 bit sonuç</th><th class="sep">$V$</th></tr>
+        <tr><td>$+70 + 80$</td><td class="sep">0</td><td>1</td><td class="sep">10010110</td><td class="sep">1</td></tr>
+        <tr><td>$-70 - 80$</td><td class="sep">1</td><td>0</td><td class="sep">01101010</td><td class="sep">1</td></tr>
+        <tr><td>$+6 - 13$</td><td class="sep">0</td><td>0</td><td class="sep">11111001</td><td class="sep">0</td></tr>
+        <tr><td>$-6 - 13$</td><td class="sep">1</td><td>1</td><td class="sep">11101101</td><td class="sep">0</td></tr>
+      </table>
+      <p class="not">8 bitlik işaretli aralık $-128 \ldots +127$; $150$ ve $-150$ bu aralığın dışındadır. 6. haftadaki toplayıcı-çıkarıcı devresi $V$ çıkışını tam olarak böyle üretir.</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Tahtada çözelim: işaretli toplama ve taşma</h2><span class="ctx">İşaretli sayılar</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">8 bit 2'ye tümleyenle dört toplama: $(+45) + (-78)$, $(-20) + (-30)$, $(+90) + (+40)$, $(-100) + (-50)$. Hangilerinde taşma var?</li>
+      <li class="fragment">$+45 = 00101101$, $-78 = 10110010$. Toplam $11011111 = -33$; $C_7 = C_8 = 0$ → taşma yok.</li>
+      <li class="fragment">$-20 = 11101100$, $-30 = 11100010$. Toplam $1\,11001110$; elde atılır: $11001110 = -50$. $C_7 = C_8 = 1$ → taşma yok.</li>
+      <li class="fragment">$+90 = 01011010$, $+40 = 00101000$. Toplam $10000010$: iki pozitifin toplamı negatif görünüyor ($-126$). $C_7 = 1$, $C_8 = 0$ → <b>taşma</b>; gerçek sonuç 130, 8 bitlik aralığı (+127) aşar.</li>
+      <li class="fragment">$-100 = 10011100$, $-50 = 11001110$. Toplam $1\,01101010$ → $+106$ görünüyor. $C_7 = 0$, $C_8 = 1$ → <b>taşma</b>; gerçek sonuç −150.</li>
+      <li class="fragment sonuc">Kural: taşma yalnızca aynı işaretli iki sayı toplanınca olabilir ve $V = C_8 \oplus C_7$ ile bulunur. Farklı işaretlilerin toplamında hiç taşma olmaz.</li>
+    </ol>
+    <div class="gorsel">
+      <table class="ard-t">
+        <tr><th>İşlem</th><th class="sep">Toplam (8 bit)</th><th class="sep">$C_8$</th><th>$C_7$</th><th class="sep">$V$</th><th class="sep">Okunan</th></tr>
+        <tr><td>+45 + (−78)</td><td class="sep">11011111</td><td class="sep">0</td><td>0</td><td class="sep">0</td><td class="sep">−33</td></tr>
+        <tr><td>−20 + (−30)</td><td class="sep">11001110</td><td class="sep">1</td><td>1</td><td class="sep">0</td><td class="sep">−50</td></tr>
+        <tr><td>+90 + 40</td><td class="sep">10000010</td><td class="sep">0</td><td>1</td><td class="sep">1</td><td class="sep">taşma</td></tr>
+        <tr><td>−100 + (−50)</td><td class="sep">01101010</td><td class="sep">1</td><td>0</td><td class="sep">1</td><td class="sep">taşma</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Çalışma soruları</h2><span class="ctx">Cevaplar tıklayınca açılır</span></div>
+  <ol class="calisma">
+    <li>$(1A3.C)_{16}$ sayısını onluğa çevirin. <span class="sifreli" data-kayit="{&quot;s&quot;:&quot;0847a9078a0156fcadcde76137162f4c&quot;,&quot;i&quot;:6000,&quot;pi&quot;:1500,&quot;c&quot;:&quot;6c6dcb9bbddf285f6f9e6f3d917717ece7828fe6e36ba334fa4f6f7b071462&quot;,&quot;t&quot;:&quot;3989c58994cb5c0160785ef70f092ced&quot;,&quot;p&quot;:[{&quot;e&quot;:&quot;&quot;,&quot;v&quot;:&quot;e23513849e93d4c9&quot;}]}"><label>Cevap <input class="sf-girdi" type="text" autocomplete="off" spellcheck="false" aria-label="Cevap"></label><button type="button" class="sf-dugme">Kontrol et</button><span class="sf-mesaj" aria-live="polite"></span><span class="sf-cozum" hidden></span></span></li>
+    <li>$(500)_{10}$ sayısını ikili, sekizli ve onaltılıya çevirin. <span class="sifreli" data-kayit="{&quot;s&quot;:&quot;2dd32dbe43689deac39052bf9d059fcf&quot;,&quot;i&quot;:6000,&quot;pi&quot;:1500,&quot;c&quot;:&quot;92d26ace5b013f2ba09f713817a5fbcc5d1ac157496d5677a8ac7aab101b022651eab9c9255d&quot;,&quot;t&quot;:&quot;e18af0e2ba0230094fa4305c759386b1&quot;,&quot;p&quot;:[{&quot;e&quot;:&quot;ikili&quot;,&quot;v&quot;:&quot;fd2cc919aa98a612&quot;},{&quot;e&quot;:&quot;sekizli&quot;,&quot;v&quot;:&quot;c1ef3d3e0477fa6e&quot;},{&quot;e&quot;:&quot;onalt\u0131l\u0131&quot;,&quot;v&quot;:&quot;94294bcf80f45ed4&quot;}]}"><label>ikili <input class="sf-girdi" type="text" autocomplete="off" spellcheck="false" aria-label="ikili"></label><label>sekizli <input class="sf-girdi" type="text" autocomplete="off" spellcheck="false" aria-label="sekizli"></label><label>onaltılı <input class="sf-girdi" type="text" autocomplete="off" spellcheck="false" aria-label="onaltılı"></label><button type="button" class="sf-dugme">Kontrol et</button><span class="sf-mesaj" aria-live="polite"></span><span class="sf-cozum" hidden></span></span></li>
+    <li>$(0.3)_{10}$ sayısını virgülden sonra 6 ikili basamakla yazın. <span class="sifreli" data-kayit="{&quot;s&quot;:&quot;b86f33ae043843dc401c4b08c79f3ec7&quot;,&quot;i&quot;:6000,&quot;pi&quot;:1500,&quot;c&quot;:&quot;adc5ccdd91f942fde08a49b2a01943789ff90a6ef01140eb5a8bdc7ce40314f3b3c18d41b64d6e0b2cceb7af3a13108d73ba8d5b80c55d1f2fcb9da736ae0c4c71b8ab086a63743894c1fb5e3f2b130acf&quot;,&quot;t&quot;:&quot;ef961c56dd52f8a1830d5bc89ff5ef09&quot;,&quot;p&quot;:[{&quot;e&quot;:&quot;&quot;,&quot;v&quot;:&quot;725fce8d93c3ca7c&quot;}]}"><label>Cevap <input class="sf-girdi" type="text" autocomplete="off" spellcheck="false" aria-label="Cevap"></label><button type="button" class="sf-dugme">Kontrol et</button><span class="sf-mesaj" aria-live="polite"></span><span class="sf-cozum" hidden></span></span></li>
+    <li>$(B6)_{16} + (5C)_{16}$ toplamını onaltılıda yapın. <span class="sifreli" data-kayit="{&quot;s&quot;:&quot;25c85fbc22c65b184fd8c227a20a7189&quot;,&quot;i&quot;:6000,&quot;pi&quot;:1500,&quot;c&quot;:&quot;c3e53d93a3300fd42a41bff97286ad61148a7047aecaaa3180e70997951b178472dc0dcd17d9e9f9325e7198638cf0f314b95de60a544124f4421349148e94a1f4fac262a75180331f7a653359b9ec677664050e35d8cdb2e8da102c43381922baadfefa28ac305bb80e95&quot;,&quot;t&quot;:&quot;b2e53b3d53b40e14d64fc05f197a546f&quot;,&quot;p&quot;:[{&quot;e&quot;:&quot;&quot;,&quot;v&quot;:&quot;32e361bcce47a416&quot;}]}"><label>Cevap <input class="sf-girdi" type="text" autocomplete="off" spellcheck="false" aria-label="Cevap"></label><button type="button" class="sf-dugme">Kontrol et</button><span class="sf-mesaj" aria-live="polite"></span><span class="sf-cozum" hidden></span></span></li>
+    <li>$(01101100)_2$ sayısının 1'e ve 2'ye tümleyenini bulun. <span class="sifreli" data-kayit="{&quot;s&quot;:&quot;0648b0e87e6f3a897ed53059d4b79370&quot;,&quot;i&quot;:6000,&quot;pi&quot;:1500,&quot;c&quot;:&quot;f5b4a4d26e1c98fa96397dbf28c6729fd3a6fda1add7ecbb891e9f91b87bc86978&quot;,&quot;t&quot;:&quot;c1f1a493c08559677eeeb4fa7992e73a&quot;,&quot;p&quot;:[{&quot;e&quot;:&quot;1&#x27;e t\u00fcmleyen&quot;,&quot;v&quot;:&quot;003ac4891a2cfcf9&quot;},{&quot;e&quot;:&quot;2&#x27;ye t\u00fcmleyen&quot;,&quot;v&quot;:&quot;cbb0db19624906e1&quot;}]}"><label>1&#x27;e tümleyen <input class="sf-girdi" type="text" autocomplete="off" spellcheck="false" aria-label="1&#x27;e tümleyen"></label><label>2&#x27;ye tümleyen <input class="sf-girdi" type="text" autocomplete="off" spellcheck="false" aria-label="2&#x27;ye tümleyen"></label><button type="button" class="sf-dugme">Kontrol et</button><span class="sf-mesaj" aria-live="polite"></span><span class="sf-cozum" hidden></span></span></li>
+    <li>10'a tümleyenle $(2048) - (6390)$ işlemini yapın. <span class="sifreli" data-kayit="{&quot;s&quot;:&quot;c639c17f255f31983d377e65902287bb&quot;,&quot;i&quot;:6000,&quot;pi&quot;:1500,&quot;c&quot;:&quot;06f80cf856091428906a6798489d1be8ba5be57141e40eb8b220e08f75f0b59cc767661436fbb82551b3d767fa77b983abfeabc0f25758730de64213&quot;,&quot;t&quot;:&quot;d3bf60b61b82741869866af796327f75&quot;,&quot;p&quot;:[{&quot;e&quot;:&quot;&quot;,&quot;v&quot;:&quot;dce3a91f68bcb7c2&quot;}]}"><label>Cevap <input class="sf-girdi" type="text" autocomplete="off" spellcheck="false" aria-label="Cevap"></label><button type="button" class="sf-dugme">Kontrol et</button><span class="sf-mesaj" aria-live="polite"></span><span class="sf-cozum" hidden></span></span></li>
+    <li>8 bit 2'ye tümleyenle $-128$ ve $+127$ nasıl yazılır? $-128$'in 2'ye tümleyeni nedir? <span class="sifreli" data-kayit="{&quot;s&quot;:&quot;dbba5e0ac6f951f642151a3affcdfe2a&quot;,&quot;i&quot;:6000,&quot;pi&quot;:1500,&quot;c&quot;:&quot;abce8f80d3e29d7cd609134e4d124b66c9618f6ec44c4188acb037ec135cf14c1076181eb6e4ac0f5ae2081836230ac337a3b3080cbb0d3ff8759f683b18b274913c3f24b9f7e793aee482b154b36892310e381703d4151264cc29d863453b7a1d982cfd60a602ae3aa510&quot;,&quot;t&quot;:&quot;df9cdca54ad832de2772484edf299295&quot;,&quot;p&quot;:[{&quot;e&quot;:&quot;\u2212128&quot;,&quot;v&quot;:&quot;b03b4a8f26964c0b&quot;},{&quot;e&quot;:&quot;+127&quot;,&quot;v&quot;:&quot;6a5d6f6500814226&quot;},{&quot;e&quot;:&quot;\u2212128&#x27;in 2&#x27;ye t\u00fcmleyeni&quot;,&quot;v&quot;:&quot;edb666c925cba2c9&quot;}]}"><label>−128 <input class="sf-girdi" type="text" autocomplete="off" spellcheck="false" aria-label="−128"></label><label>+127 <input class="sf-girdi" type="text" autocomplete="off" spellcheck="false" aria-label="+127"></label><label>−128&#x27;in 2&#x27;ye tümleyeni <input class="sf-girdi" type="text" autocomplete="off" spellcheck="false" aria-label="−128&#x27;in 2&#x27;ye tümleyeni"></label><button type="button" class="sf-dugme">Kontrol et</button><span class="sf-mesaj" aria-live="polite"></span><span class="sf-cozum" hidden></span></span></li>
+    <li>$(+100) + (+50)$ 8 bitte taşar mı? $C_8$ ve $C_7$ nedir? <span class="sifreli" data-kayit="{&quot;s&quot;:&quot;608dba74893729c56b5a34343dbe198d&quot;,&quot;i&quot;:6000,&quot;pi&quot;:1500,&quot;c&quot;:&quot;012e8f7edca05b11b2efeaa4987e635ed5242d668abbafbf25edc448bb0056ee82538dfa30a8a54c5b24fa8c986eb8ee00b7999414e021f3ab560f639e141f9cacaf85cfd79c4720a7d68ff5f70382c14e38878619c6b7&quot;,&quot;t&quot;:&quot;a9aebf4f4855bb2741598b8bbccd4b2b&quot;,&quot;p&quot;:[{&quot;e&quot;:&quot;ta\u015fma (evet/hay\u0131r)&quot;,&quot;v&quot;:&quot;29fa0cf92495fdf1&quot;},{&quot;e&quot;:&quot;C\u2088&quot;,&quot;v&quot;:&quot;ac3394e8a3eb4a10&quot;},{&quot;e&quot;:&quot;C\u2087&quot;,&quot;v&quot;:&quot;32fc1692dfe396d0&quot;}]}"><label>taşma (evet/hayır) <input class="sf-girdi" type="text" autocomplete="off" spellcheck="false" aria-label="taşma (evet/hayır)"></label><label>C₈ <input class="sf-girdi" type="text" autocomplete="off" spellcheck="false" aria-label="C₈"></label><label>C₇ <input class="sf-girdi" type="text" autocomplete="off" spellcheck="false" aria-label="C₇"></label><button type="button" class="sf-dugme">Kontrol et</button><span class="sf-mesaj" aria-live="polite"></span><span class="sf-cozum" hidden></span></span></li>
+  </ol>
+</section>
+
+<section>
+  <div class="head"><h2>Alıştırma: taban dönüşümü</h2><span class="ctx">Yeni soru'ya basın</span></div>
+  <div class="ard" data-tur="vo-taban"></div>
+</section>
+
+<section>
+  <div class="head"><h2>Alıştırma: tümleyenler ve taşma</h2><span class="ctx">Yeni soru'ya basın</span></div>
+  <div class="ard" data-tur="vo-tumleyen"></div>
+</section>
+
+</div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/reveal.js/5.1.0/reveal.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+
+<script src="assets/js/ders.js"></script>
+<script src="assets/js/ardisil.js"></script>
+<script src="assets/js/vo-sayi.js"></script>
+<script src="assets/js/sifreli-cevap.js"></script>
+</body>
+</html>

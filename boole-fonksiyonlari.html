@@ -1,0 +1,585 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Boole fonksiyonları — Sayısal Tasarım</title>
+
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/reveal.js/5.1.0/reveal.min.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Source+Code+Pro:wght@400;500&family=Source+Sans+3:wght@400;600&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
+
+<link rel="stylesheet" href="assets/css/ders.css">
+<link rel="stylesheet" href="assets/css/ardisil.css">
+<style>
+  .vo-chips button.bad { box-shadow: inset 0 0 0 2px var(--err); background: var(--err-bg); }
+  .vo-lbl { margin: 0.3em 0 0; font-size: 0.82em; color: var(--muted); }
+  .vo-trow { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3em 0.9em; }
+  .vo-term { min-width: 4em; font-size: 0.95em; }
+  .vo-miss { font-size: 0.75em; color: var(--muted); min-width: 12em; }
+  table.vo-map td.vo-cell { position: relative; width: 2.2em; height: 2.2em; border: 1px solid var(--rule); font-size: 1.05em; }
+  table.vo-map td.vo-cell.one { color: var(--accent); font-weight: 600; }
+  table.vo-map td.vo-cell.hi { background: var(--sel); }
+  table.vo-map .vo-mi { position: absolute; left: 0.2em; top: 0.05em; font-size: 0.5em; color: var(--muted); font-weight: 400; }
+  table.vo-map th.vo-corner { font-size: 0.75em; }
+  .vo-name { font-family: "Source Sans 3", system-ui, sans-serif; text-align: left; }
+  table.ard-t td.one { color: var(--accent); font-weight: 600; }
+
+  /* çalışma soruları: cevaplar tıklayınca açılır */
+  ol.calisma { font-size: 0.98em; line-height: 1.5; margin: 0; padding-left: 1.6em; max-width: 78ch; columns: 1; }
+  ol.calisma li { margin-bottom: 0.55em; }
+  ol.calisma details { display: inline; margin-left: 0.4em; }
+  ol.calisma summary { display: inline; cursor: pointer; color: var(--accent); font-weight: 700; font-size: 0.9em; list-style: none; }
+  ol.calisma summary::-webkit-details-marker { display: none; }
+  ol.calisma summary::before { content: "▸ "; }
+  ol.calisma details[open] summary::before { content: "▾ "; }
+  ol.calisma details[open] { display: block; margin: 0.25em 0 0.2em 0.6em; padding: 0.3em 0.7em; border-left: 4px solid var(--ok); background: var(--ok-bg); color: var(--ink); }
+
+  /* sabit haritalar: projeksiyonda seçilebilsin */
+  html table.vo-map td.vo-cell { border: 2px solid var(--ink); font-weight: 700; }
+  html table.vo-map .vo-mi { color: var(--muted); font-weight: 600; }
+</style>
+<meta name="yayin" content="2026-11-20T12:17:30">
+</head>
+<body>
+<div class="ders-ust"><a href="index.html">← Ders ana sayfası</a></div>
+<div class="reveal">
+<div class="slides">
+
+<section class="cover">
+  <div class="slide-body">
+    <div class="course">Sayısal tasarım · 3. hafta</div>
+    <h1>Boole fonksiyonları ve mantık kapıları</h1>
+    <p>Bir Boole fonksiyonu ikili değişkenleri, sabitleri ve işlemleri içeren bir ifadedir. Aynı fonksiyon bir doğruluk tablosuyla, cebirsel ifadelerle ya da kapı devresiyle gösterilebilir.</p>
+    <ol class="icindekiler">
+      <li>Boole fonksiyonu ve doğruluk tablosu; ifadeden devreye</li>
+      <li>Cebirsel sadeleştirme ve örnekler</li>
+      <li>Literal sayısı ve kapı maliyeti</li>
+      <li>Fonksiyonun tümleyeni</li>
+      <li>Mintermler ve maxtermler</li>
+      <li>Mintermlerin toplamı, maxtermlerin çarpımı</li>
+      <li>Kanonik biçime genişletme; bir fonksiyonun dört yazılışı</li>
+      <li>Standart biçimler; iki ve çok seviyeli gerçekleme</li>
+      <li>Diğer mantık işlemleri; XOR ve XNOR'un özellikleri</li>
+      <li>Sayısal mantık kapıları, çok girişli kapılar</li>
+      <li>Pozitif ve negatif mantık</li>
+      <li>Çalışma soruları</li>
+      <li>Alıştırmalar: doğruluk tablosu, kanonik biçim</li>
+    </ol>
+    <p class="keys">Adım adım çözümler için <kbd>→</kbd> ya da <kbd>Boşluk</kbd>. Konu sırası: M. Morris Mano, <em>Digital Design</em>, Bölüm 2.5–2.8.</p>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Boole fonksiyonu ve doğruluk tablosu</h2><span class="ctx">Boole fonksiyonları</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">$F_1 = x + \overline{y}z$ fonksiyonunun doğruluk tablosunu kurun.</li>
+      <li class="fragment">$n$ değişkenli bir fonksiyonun doğruluk tablosunda $2^n$ satır vardır: 3 değişken için 8.</li>
+      <li class="fragment">$F_1 = 1$ olur: $x = 1$ ise (dört satır) ya da $y = 0$ ve $z = 1$ ise.</li>
+      <li class="fragment">$F_1$ yalnızca 001, 100, 101, 110, 111 satırlarında 1'dir.</li>
+      <li class="fragment">Doğruluk tablosu bir fonksiyonu tek biçimde gösterir; cebirsel ifade ise pek çok biçimde yazılabilir.</li>
+      <li class="fragment sonuc">Örnek: $F_2 = \overline{x}\,\overline{y}z + \overline{x}yz + x\overline{y}$ ifadesi, sadeleştirilince $F_2 = \overline{x}z + x\overline{y}$ olur. İki ifade aynı tabloyu verir, ama ikincisi daha az kapı ister.</li>
+    </ol>
+    <div class="gorsel">
+      <div class="yan">
+        <table class="dt" data-sim="vo_f1"></table>
+        <div class="sim" data-sim="vo_f1"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Tahtada çözelim: ifadeden doğruluk tablosuna ve devreye</h2><span class="ctx">Boole fonksiyonları</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">$F = xy' + x'z + yz'$ fonksiyonunun doğruluk tablosunu kurun ve iki seviyeli devresinin maliyetini bulun.</li>
+      <li class="fragment">Her terimin 1 olduğu satırları ayrı ayrı bulun: $xy'$ → $x = 1, y = 0$: satır 4, 5. &nbsp; $x'z$ → satır 1, 3. &nbsp; $yz'$ → satır 2, 6.</li>
+      <li class="fragment">Bu satırların birleşimi: $F = 1$ olan satırlar 1, 2, 3, 4, 5, 6. Yalnızca $000$ ve $111$'de $F = 0$.</li>
+      <li class="fragment">Yorum: $F$, “üç bit hepsi aynı değilse 1” fonksiyonudur.</li>
+      <li class="fragment">Devre: üç tane 2 girişli VE, bir tane 3 girişli VEYA ve $x', y', z'$ için üç DEĞİL. Literal (kapı girişi) sayısı: $2 + 2 + 2 + 3 = 9$.</li>
+      <li class="fragment sonuc">Aynı fonksiyon başka üç terimle de yazılabilir: $F = y'z + xz' + x'y$. Hangisi daha sade? 4. haftada harita gösterecek: ikisi de aynı maliyette, ikisi de en sadedir.</li>
+    </ol>
+    <div class="gorsel">
+      <table class="dt elle">
+        <tr><th>x</th><th>y</th><th>z</th><th class="o">xy'</th><th class="o">x'z</th><th class="o">yz'</th><th class="o">F</th></tr>
+        <tr><td>0</td><td>0</td><td>0</td><td class="o">0</td><td class="o">0</td><td class="o">0</td><td class="o">0</td></tr>
+        <tr><td>0</td><td>0</td><td>1</td><td class="o">0</td><td class="o one">1</td><td class="o">0</td><td class="o one">1</td></tr>
+        <tr><td>0</td><td>1</td><td>0</td><td class="o">0</td><td class="o">0</td><td class="o one">1</td><td class="o one">1</td></tr>
+        <tr><td>0</td><td>1</td><td>1</td><td class="o">0</td><td class="o one">1</td><td class="o">0</td><td class="o one">1</td></tr>
+        <tr><td>1</td><td>0</td><td>0</td><td class="o one">1</td><td class="o">0</td><td class="o">0</td><td class="o one">1</td></tr>
+        <tr><td>1</td><td>0</td><td>1</td><td class="o one">1</td><td class="o">0</td><td class="o">0</td><td class="o one">1</td></tr>
+        <tr><td>1</td><td>1</td><td>0</td><td class="o">0</td><td class="o">0</td><td class="o one">1</td><td class="o one">1</td></tr>
+        <tr><td>1</td><td>1</td><td>1</td><td class="o">0</td><td class="o">0</td><td class="o">0</td><td class="o">0</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Cebirsel sadeleştirme</h2><span class="ctx">Boole fonksiyonları</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">Aşağıdaki ifadeleri en az sayıda değişkene indirin (Mano, Örnek 2.1).</li>
+      <li class="fragment">$x(\overline{x} + y) = x\overline{x} + xy = 0 + xy = xy$</li>
+      <li class="fragment">$x + \overline{x}y = (x + \overline{x})(x + y) = 1 \cdot (x + y) = x + y$</li>
+      <li class="fragment">$(x + y)(x + \overline{y}) = x + xy + x\overline{y} + y\overline{y} = x(1 + y + \overline{y}) = x$</li>
+      <li class="fragment">$xy + \overline{x}z + yz = xy + \overline{x}z + yz(x + \overline{x}) = xy(1 + z) + \overline{x}z(1 + y) = xy + \overline{x}z$</li>
+      <li class="fragment">Son örnek <b>uzlaşı (consensus) teoremidir</b>: $yz$ terimi gereksizdir. Eşleniği: $(x + y)(\overline{x} + z)(y + z) = (x + y)(\overline{x} + z)$.</li>
+      <li class="fragment sonuc">Cebirsel sadeleştirmenin belirli bir yolu yoktur; bir sonraki hafta Karnaugh haritası bunu sistematik hâle getirir.</li>
+    </ol>
+    <div class="gorsel">
+      <table class="ard-t">
+        <tr><th>Teorem</th><th class="sep">a</th><th class="sep">b (eşlenik)</th></tr>
+        <tr><td class="vo-name">Özdeşlik</td><td class="sep">x + 0 = x</td><td class="sep">x · 1 = x</td></tr>
+        <tr><td class="vo-name">Tümleme</td><td class="sep">x + x' = 1</td><td class="sep">x · x' = 0</td></tr>
+        <tr><td class="vo-name">Sabit</td><td class="sep">x + 1 = 1</td><td class="sep">x · 0 = 0</td></tr>
+        <tr><td class="vo-name">Tek kuvvetlilik</td><td class="sep">x + x = x</td><td class="sep">x · x = x</td></tr>
+        <tr><td class="vo-name">Dağılma</td><td class="sep">x(y + z) = xy + xz</td><td class="sep">x + yz = (x + y)(x + z)</td></tr>
+        <tr><td class="vo-name">Yutma</td><td class="sep">x + xy = x</td><td class="sep">x(x + y) = x</td></tr>
+        <tr><td class="vo-name">De Morgan</td><td class="sep">(x + y)' = x'y'</td><td class="sep">(xy)' = x' + y'</td></tr>
+        <tr><td class="vo-name">Çift tümleme</td><td class="sep" colspan="2">(x')' = x</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Tahtada çözelim: cebirsel sadeleştirme (2)</h2><span class="ctx">Boole fonksiyonları</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">Sadeleştirin: (a) $x'y'z + x'yz + xy'$ &nbsp; (b) $xyz + x'y + xyz'$ &nbsp; (c) $x'y + xy' + xy$</li>
+      <li class="fragment">(a) İlk iki terimde $x'z$ ortak: $x'z(y' + y) + xy' = x'z + xy'$.</li>
+      <li class="fragment">(b) Birinci ve üçüncü terimde $xy$ ortak: $xy(z + z') + x'y = xy + x'y = y(x + x') = y$.</li>
+      <li class="fragment">(c) $xy$ terimini iki kez kullanmak serbesttir ($xy = xy + xy$): $(x'y + xy) + (xy' + xy) = y + x$.</li>
+      <li class="fragment">İpucu: $a + a = a$ olduğu için bir terimi birden fazla gruplamada kullanabilirsiniz. Haritada bu, bir hücrenin iki gruba girmesidir.</li>
+      <li class="fragment sonuc">Her sonucu doğruluk tablosuyla sağlayın: (a) satır 1, 3, 4, 5; (b) satır 2, 3, 6, 7 (yani $y$); (c) $x$ ya da $y$ 1 olan üç satır.</li>
+    </ol>
+    <div class="gorsel">
+      <table class="ard-t">
+        <tr><th></th><th class="sep">Başlangıç</th><th class="sep">Sonuç</th><th class="sep">Literal</th></tr>
+        <tr><td>(a)</td><td class="sep">$x'y'z + x'yz + xy'$</td><td class="sep">$x'z + xy'$</td><td class="sep">8 → 4</td></tr>
+        <tr><td>(b)</td><td class="sep">$xyz + x'y + xyz'$</td><td class="sep">$y$</td><td class="sep">8 → 1</td></tr>
+        <tr><td>(c)</td><td class="sep">$x'y + xy' + xy$</td><td class="sep">$x + y$</td><td class="sep">6 → 2</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Literal sayısı ve kapı maliyeti</h2><span class="ctx">Boole fonksiyonları</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">Sadeleştirme devreyi ne kadar ucuzlatır? (a) şıkkındaki fonksiyonun iki gerçeklemesini karşılaştırın.</li>
+      <li class="fragment">Sadeleştirmenin ölçütü: <b>terim sayısı</b> (VE kapısı sayısı) ve <b>literal sayısı</b> (kapı girişleri, yani kablo sayısı).</li>
+      <li class="fragment">$x'y'z + x'yz + xy'$: üç VE kapısı (3, 3, 2 giriş), bir 3 girişli VEYA, DEĞİL kapıları. Toplam kapı girişi $3 + 3 + 2 + 3 = 11$.</li>
+      <li class="fragment">$x'z + xy'$: iki tane 2 girişli VE, bir 2 girişli VEYA. Toplam kapı girişi $2 + 2 + 2 = 6$.</li>
+      <li class="fragment">İki devre aynı doğruluk tablosunu verir; ikincisi daha az kapı, daha az kablo, daha az gecikme ve güç demektir.</li>
+      <li class="fragment sonuc">Cebirle sadeleştirmenin zorluğu: hangi teoremi ne zaman uygulayacağımızın belli bir yolu yok. 4. haftanın Karnaugh haritası bunu sistemli hâle getirir.</li>
+    </ol>
+    <div class="gorsel">
+      <table class="ard-t">
+        <tr><th>Gerçekleme</th><th class="sep">VE</th><th class="sep">VEYA</th><th class="sep">Kapı girişi</th></tr>
+        <tr><td>$x'y'z + x'yz + xy'$</td><td class="sep">3</td><td class="sep">1 (3 giriş)</td><td class="sep">11</td></tr>
+        <tr><td>$x'z + xy'$</td><td class="sep">2</td><td class="sep">1 (2 giriş)</td><td class="sep">6</td></tr>
+      </table>
+      <p class="not">DEĞİL kapıları iki gerçeklemede de gerekir; tümlenmiş girişler hazır verilirse sayılmaz.</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Fonksiyonun tümleyeni</h2><span class="ctx">Boole fonksiyonları</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">$F_1 = \overline{x}y\overline{z} + \overline{x}\,\overline{y}z$ fonksiyonunun tümleyenini bulun (Mano, Örnek 2.2).</li>
+      <li class="fragment">Genelleştirilmiş De Morgan: $\overline{A + B + C + \cdots} = \overline{A}\,\overline{B}\,\overline{C}\cdots$ ve $\overline{ABC\cdots} = \overline{A} + \overline{B} + \overline{C} + \cdots$</li>
+      <li class="fragment">$\overline{F_1} = \overline{(\overline{x}y\overline{z})} \cdot \overline{(\overline{x}\,\overline{y}z)} = (x + \overline{y} + z)(x + y + \overline{z})$</li>
+      <li class="fragment">Kısa yol: ifadenin <b>eşleniğini</b> alın (VE ↔ VEYA, 0 ↔ 1) ve her değişkeni tümleyin.</li>
+      <li class="fragment">$F_2 = x(\overline{y}\,\overline{z} + yz)$: eşlenik $x + (\overline{y} + \overline{z})(y + z)$, tümlenince $\overline{F_2} = \overline{x} + (y + z)(\overline{y} + \overline{z})$.</li>
+      <li class="fragment sonuc">Doğruluk tablosunda tümleyen, $F$ sütunundaki her 0'ı 1, her 1'i 0 yapar. Sağdaki tablodan kontrol edin.</li>
+    </ol>
+    <div class="gorsel">
+      <div class="yan">
+        <table class="dt" data-sim="vo_tum"></table>
+        <div class="sim" data-sim="vo_tum"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Tahtada çözelim: tümleyen</h2><span class="ctx">Boole fonksiyonları</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">$F = (x' + y)(y'z + xz')$ fonksiyonunun tümleyenini bulun.</li>
+      <li class="fragment">De Morgan, dıştan içe: çarpımın tümleyeni, tümleyenlerin toplamıdır: $F' = (x' + y)' + (y'z + xz')'$.</li>
+      <li class="fragment">$(x' + y)' = xy'$.</li>
+      <li class="fragment">$(y'z + xz')' = (y'z)' \cdot (xz')' = (y + z')(x' + z)$.</li>
+      <li class="fragment">Sonuç: $F' = xy' + (y + z')(x' + z)$.</li>
+      <li class="fragment sonuc">Sağlama: $F$ yalnızca satır 1 ve 6'da 1; $F'$ diğer altı satırda (0, 2, 3, 4, 5, 7) 1. Kısa yol olarak ikiliyi alıp literalleri tümlemek de aynı sonucu verir.</li>
+    </ol>
+    <div class="gorsel">
+      <table class="dt elle">
+        <tr><th>x</th><th>y</th><th>z</th><th class="o">F</th><th class="o">F'</th></tr>
+        <tr><td>0</td><td>0</td><td>0</td><td class="o">0</td><td class="o one">1</td></tr>
+        <tr><td>0</td><td>0</td><td>1</td><td class="o one">1</td><td class="o">0</td></tr>
+        <tr><td>0</td><td>1</td><td>0</td><td class="o">0</td><td class="o one">1</td></tr>
+        <tr><td>0</td><td>1</td><td>1</td><td class="o">0</td><td class="o one">1</td></tr>
+        <tr><td>1</td><td>0</td><td>0</td><td class="o">0</td><td class="o one">1</td></tr>
+        <tr><td>1</td><td>0</td><td>1</td><td class="o">0</td><td class="o one">1</td></tr>
+        <tr><td>1</td><td>1</td><td>0</td><td class="o one">1</td><td class="o">0</td></tr>
+        <tr><td>1</td><td>1</td><td>1</td><td class="o">0</td><td class="o one">1</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Mintermler ve maxtermler</h2><span class="ctx">Kanonik biçimler</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">$n$ değişkenin her birinin bir kez (tümlenmiş ya da tümlenmemiş) geçtiği çarpım ve toplam terimleri.</li>
+      <li class="fragment"><b>Minterm</b> (standart çarpım) $m_j$: doğruluk tablosunun $j$. satırında 1, diğer bütün satırlarda 0 olan çarpım terimi.</li>
+      <li class="fragment">Mintermi yazmak için: satırda 0 olan değişken tümlenmiş, 1 olan tümlenmemiş yazılır. 101 → $x\overline{y}z = m_5$.</li>
+      <li class="fragment"><b>Maxterm</b> (standart toplam) $M_j$: yalnızca $j$. satırda 0 olan toplam terimi. 0 olan değişken tümlenmemiş, 1 olan tümlenmiş: 101 → $\overline{x} + y + \overline{z} = M_5$.</li>
+      <li class="fragment">Her maxterm, aynı numaralı mintermin tümleyenidir: $M_j = \overline{m_j}$.</li>
+      <li class="fragment sonuc">$n$ değişken için $2^n$ minterm ve $2^n$ maxterm vardır.</li>
+    </ol>
+    <div class="gorsel">
+      <table class="ard-t" data-vo-tablo="minmax"></table>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Mintermlerin toplamı</h2><span class="ctx">Kanonik biçimler</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">$F = A + \overline{B}C$ fonksiyonunu mintermlerin toplamı olarak yazın (Mano, Örnek 2.4).</li>
+      <li class="fragment">Her Boole fonksiyonu, 1 olduğu satırların mintermlerinin VEYA'sıdır.</li>
+      <li class="fragment">$A$ teriminde $B$ ve $C$ eksik: $A = A(B + \overline{B})(C + \overline{C}) = ABC + AB\overline{C} + A\overline{B}C + A\overline{B}\,\overline{C}$.</li>
+      <li class="fragment">$\overline{B}C$ teriminde $A$ eksik: $\overline{B}C = A\overline{B}C + \overline{A}\,\overline{B}C$.</li>
+      <li class="fragment">Tekrar eden $A\overline{B}C$ bir kez yazılır ($x + x = x$): $F = m_1 + m_4 + m_5 + m_6 + m_7$.</li>
+      <li class="fragment sonuc">Kısaca: $F(A,B,C) = \sum m(1, 4, 5, 6, 7)$. Haritada da görülüyor: $A = 1$ satırı ve $\overline{B}C$ sütunu.</li>
+    </ol>
+    <div class="gorsel">
+      <div data-vo-harita="A,B,C|1,4,5,6,7||"></div>
+      <p class="not">Hücrelerdeki küçük sayılar minterm numaralarıdır. Bir sonraki hafta bu haritayı sadeleştirmede kullanacağız.</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Maxtermlerin çarpımı</h2><span class="ctx">Kanonik biçimler</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">$F = xy + \overline{x}z$ fonksiyonunu maxtermlerin çarpımı olarak yazın (Mano, Örnek 2.5).</li>
+      <li class="fragment">Önce dağılma kuralıyla VEYA terimlerine çevirin: $F = (xy + \overline{x})(xy + z) = (x + \overline{x})(y + \overline{x})(x + z)(y + z) = (\overline{x} + y)(x + z)(y + z)$.</li>
+      <li class="fragment">Her toplam teriminde eksik değişken $x\overline{x} = 0$ ile eklenir: $\overline{x} + y = \overline{x} + y + z\overline{z} = (\overline{x} + y + z)(\overline{x} + y + \overline{z})$.</li>
+      <li class="fragment">Aynı biçimde $x + z$ ve $y + z$ genişletilir; tekrar edenler bir kez yazılır.</li>
+      <li class="fragment">$F = (x + y + z)(x + \overline{y} + z)(\overline{x} + y + z)(\overline{x} + y + \overline{z}) = M_0 M_2 M_4 M_5$</li>
+      <li class="fragment sonuc">$F(x,y,z) = \prod M(0, 2, 4, 5)$. Bunlar tam da $F$'nin 0 olduğu satırlardır.</li>
+    </ol>
+    <div class="gorsel">
+      <div data-vo-harita="x,y,z|1,3,6,7||0,2,4,5"></div>
+      <p class="not">Vurgulu hücreler $F = 0$ olan satırlar, yani maxtermler.</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Kanonik biçimler arası dönüşüm</h2><span class="ctx">Kanonik biçimler</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">$F(A,B,C) = \sum m(1, 4, 5, 6, 7)$ fonksiyonunu maxtermlerin çarpımına çevirin.</li>
+      <li class="fragment">Tümleyen, $F$'nin listede olmayan mintermleridir: $\overline{F} = \sum m(0, 2, 3) = m_0 + m_2 + m_3$.</li>
+      <li class="fragment">De Morgan ile tümlenir: $F = \overline{m_0 + m_2 + m_3} = \overline{m_0}\cdot\overline{m_2}\cdot\overline{m_3} = M_0 M_2 M_3$.</li>
+      <li class="fragment">Kural: $\sum$ ile $\prod$ arasında geçerken listede <b>olmayan</b> numaralar alınır.</li>
+      <li class="fragment">$F = \sum m(1,4,5,6,7) = \prod M(0,2,3)$ &nbsp; ve &nbsp; $\overline{F} = \sum m(0,2,3) = \prod M(1,4,5,6,7)$</li>
+      <li class="fragment sonuc">Doğruluk tablosundan doğrudan: 1'lerin numaraları mintermleri, 0'ların numaraları maxtermleri verir.</li>
+    </ol>
+    <div class="gorsel">
+      <div data-vo-harita="A,B,C|1,4,5,6,7||0,2,3"></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Tahtada çözelim: kanonik biçime genişletme</h2><span class="ctx">Kanonik biçimler</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">$F(A, B, C) = A + B'C$ fonksiyonunu mintermlerin toplamı ve maxtermlerin çarpımı olarak yazın.</li>
+      <li class="fragment">Her terimde eksik değişken $(v + v') = 1$ ile çarpılarak eklenir.</li>
+      <li class="fragment">$A = A(B + B')(C + C') = AB'C' + AB'C + ABC' + ABC$ → $m_4, m_5, m_6, m_7$.</li>
+      <li class="fragment">$B'C = (A + A')B'C = AB'C + A'B'C$ → $m_5, m_1$.</li>
+      <li class="fragment">Tekrar edenler bir kez yazılır: $F = \sum m(1, 4, 5, 6, 7)$.</li>
+      <li class="fragment sonuc">Maxtermler, listede olmayan numaralardır: $F = \prod M(0, 2, 3)$. Sağlama: $M_0 = A + B + C$ yalnızca $000$'da 0 olur; gerçekten $A + B'C$ de orada 0'dır.</li>
+    </ol>
+    <div class="gorsel">
+      <table class="dt elle">
+        <tr><th>A</th><th>B</th><th>C</th><th class="o">A</th><th class="o">B'C</th><th class="o">F</th></tr>
+        <tr><td>0</td><td>0</td><td>0</td><td class="o">0</td><td class="o">0</td><td class="o">0</td></tr>
+        <tr><td>0</td><td>0</td><td>1</td><td class="o">0</td><td class="o one">1</td><td class="o one">1</td></tr>
+        <tr><td>0</td><td>1</td><td>0</td><td class="o">0</td><td class="o">0</td><td class="o">0</td></tr>
+        <tr><td>0</td><td>1</td><td>1</td><td class="o">0</td><td class="o">0</td><td class="o">0</td></tr>
+        <tr><td>1</td><td>0</td><td>0</td><td class="o one">1</td><td class="o">0</td><td class="o one">1</td></tr>
+        <tr><td>1</td><td>0</td><td>1</td><td class="o one">1</td><td class="o one">1</td><td class="o one">1</td></tr>
+        <tr><td>1</td><td>1</td><td>0</td><td class="o one">1</td><td class="o">0</td><td class="o one">1</td></tr>
+        <tr><td>1</td><td>1</td><td>1</td><td class="o one">1</td><td class="o">0</td><td class="o one">1</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Tahtada çözelim: bir fonksiyonun dört yazılışı</h2><span class="ctx">Kanonik biçimler</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">$F(x, y, z) = \sum m(1, 3, 6, 7)$ için $F$'yi maxtermlerle, $F'$'yi hem mintermlerle hem maxtermlerle yazın.</li>
+      <li class="fragment">$F$ maxtermlerle: listede olmayanlar → $F = \prod M(0, 2, 4, 5)$.</li>
+      <li class="fragment">$F'$, $F$'nin 0 olduğu satırlarda 1'dir: $F' = \sum m(0, 2, 4, 5)$.</li>
+      <li class="fragment">$F'$ maxtermlerle: $F$'nin mintermleri → $F' = \prod M(1, 3, 6, 7)$.</li>
+      <li class="fragment">Kural: $\sum m(\ldots)$ ve $\prod M(\ldots)$ aynı numaraları kullanıyorsa birbirinin tümleyenidir; tamamlayıcı numaraları kullanıyorsa aynı fonksiyondur.</li>
+      <li class="fragment sonuc">Sadeleştirilmiş hâl (4. haftada haritayla): $F = x'z + xy$.</li>
+    </ol>
+    <div class="gorsel">
+      <table class="ard-t">
+        <tr><th></th><th class="sep">Mintermlerle</th><th class="sep">Maxtermlerle</th></tr>
+        <tr><td>$F$</td><td class="sep">$\sum m(1, 3, 6, 7)$</td><td class="sep">$\prod M(0, 2, 4, 5)$</td></tr>
+        <tr><td>$F'$</td><td class="sep">$\sum m(0, 2, 4, 5)$</td><td class="sep">$\prod M(1, 3, 6, 7)$</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Standart biçimler</h2><span class="ctx">Kanonik biçimler</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">Kanonik biçimlerde her terim bütün değişkenleri içerir; pratikte daha kısa olan standart biçimler kullanılır.</li>
+      <li class="fragment"><b>Çarpımlar toplamı (SOP):</b> $F_1 = \overline{y} + xy + \overline{x}yz$. Terimler istenen sayıda değişken içerebilir.</li>
+      <li class="fragment"><b>Toplamlar çarpımı (POS):</b> $F_2 = x(\overline{y} + z)(\overline{x} + y + \overline{z})$.</li>
+      <li class="fragment">İki biçim de <b>iki seviyeli</b> devre verir: SOP için VE kapıları + bir VEYA kapısı; POS için VEYA kapıları + bir VE kapısı.</li>
+      <li class="fragment">Standart olmayan biçim: $F_3 = AB + C(D + E)$ üç seviyelidir. Dağılma ile $F_3 = AB + CD + CE$ iki seviyeli olur.</li>
+      <li class="fragment sonuc">Kapı gecikmesi seviye sayısıyla artar; bu yüzden iki seviyeli biçimler tercih edilir.</li>
+    </ol>
+    <div class="gorsel">
+      <table class="ard-t">
+        <tr><th>Biçim</th><th class="sep">Örnek</th><th class="sep">Devre</th></tr>
+        <tr><td class="vo-name">Kanonik SOP</td><td class="sep">Σm(1,4,5,6,7)</td><td class="sep vo-name">5 VE (3 girişli) + VEYA</td></tr>
+        <tr><td class="vo-name">Standart SOP</td><td class="sep">A + B'C</td><td class="sep vo-name">1 VE + VEYA</td></tr>
+        <tr><td class="vo-name">Kanonik POS</td><td class="sep">ΠM(0,2,3)</td><td class="sep vo-name">3 VEYA (3 girişli) + VE</td></tr>
+        <tr><td class="vo-name">Standart POS</td><td class="sep">(A + C)(A + B')</td><td class="sep vo-name">2 VEYA + VE</td></tr>
+      </table>
+      <p class="not">Dört satır da aynı fonksiyon: $F = A + \overline{B}C$.</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>İki seviyeli ve çok seviyeli gerçekleme</h2><span class="ctx">Kanonik biçimler</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">$F = AB + C(D + E)$ fonksiyonunu standart biçimde ve olduğu gibi gerçekleyin; karşılaştırın.</li>
+      <li class="fragment">Bu ifade standart değildir: ne çarpımlar toplamı ne toplamlar çarpımı. Olduğu gibi gerçeklenirse <b>üç seviyeli</b> bir devre çıkar: $D + E$ → VE → VEYA.</li>
+      <li class="fragment">Kapılar: $AB$ için VE, $D + E$ için VEYA, $C(D + E)$ için VE, son VEYA: 4 kapı, $2 + 2 + 2 + 2 = 8$ kapı girişi.</li>
+      <li class="fragment">Dağılma ile çarpımlar toplamına: $F = AB + CD + CE$. <b>İki seviyeli</b> devre: üç VE (2 giriş), bir VEYA (3 giriş): 4 kapı, 9 kapı girişi.</li>
+      <li class="fragment">İki seviyeli devre daha hızlıdır (her giriş en fazla iki kapıdan geçer) ama burada biraz daha fazla giriş ister.</li>
+      <li class="fragment sonuc">Seçim, hız ile maliyet arasındadır. Karnaugh haritası iki seviyeli (standart) biçimleri sadeleştirir; çok seviyeli gerçekleme 5. haftada VEDEĞİL devrelerinde görülecek.</li>
+    </ol>
+    <div class="gorsel">
+      <table class="ard-t">
+        <tr><th>Gerçekleme</th><th class="sep">Seviye</th><th class="sep">Kapı</th><th class="sep">Kapı girişi</th></tr>
+        <tr><td>$AB + C(D + E)$</td><td class="sep">3</td><td class="sep">4</td><td class="sep">8</td></tr>
+        <tr><td>$AB + CD + CE$</td><td class="sep">2</td><td class="sep">4</td><td class="sep">9</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Diğer mantık işlemleri</h2><span class="ctx">Mantık işlemleri</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">İki değişkenli kaç farklı Boole fonksiyonu vardır?</li>
+      <li class="fragment">Doğruluk tablosunda 4 satır, her satırda çıkış 0 ya da 1: $2^4 = 16$ fonksiyon. $n$ değişken için $2^{2^n}$.</li>
+      <li class="fragment">İkisi sabittir ($F_0$, $F_{15}$), dördü tek değişkene bağlıdır (aktarma ve tümleme).</li>
+      <li class="fragment">Geri kalanlardan sekizi sık kullanılır ve kapı olarak üretilir: VE, VEYA, XOR, XNOR, VEDEĞİL, VEYADEĞİL, tümleme ve aktarma (tampon).</li>
+      <li class="fragment">Engelleme ($x\overline{y}$) ve gerektirme ($x + \overline{y}$) kapı olarak kullanılmaz.</li>
+      <li class="fragment sonuc">Tablodaki sütunlar fonksiyon numarasının ikili yazılışıdır: $F_6 = 0110$ (XOR), $F_{14} = 1110$ (VEDEĞİL).</li>
+    </ol>
+    <div class="gorsel">
+      <table class="ard-t" data-vo-tablo="on-alti"></table>
+      <p class="not">Sütun başlıkları $xy$ değerleri.</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>XOR ve XNOR'un özellikleri</h2><span class="ctx">Mantık işlemleri</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">Özel VEYA ($x \oplus y = xy' + x'y$) ile hangi özdeşlikler geçerlidir?</li>
+      <li class="fragment">Sabitlerle: $x \oplus 0 = x$, &nbsp; $x \oplus 1 = x'$. Yani XOR, bir “kontrollü tümleyici”dir: kontrol 1 ise girişi tümler.</li>
+      <li class="fragment">Kendisiyle: $x \oplus x = 0$, &nbsp; $x \oplus x' = 1$.</li>
+      <li class="fragment">Tümleme taşınabilir: $(x \oplus y)' = x' \oplus y = x \oplus y' = x \odot y$ (XNOR, eşitlik fonksiyonu).</li>
+      <li class="fragment">Değişme ve birleşme: $x \oplus y = y \oplus x$; &nbsp; $(x \oplus y) \oplus z = x \oplus (y \oplus z)$. Bu yüzden çok girişli XOR'da ayraç gerekmez.</li>
+      <li class="fragment sonuc">Kullanım alanları: toplayıcının toplam biti, eşlik üreteci/denetleyicisi, karşılaştırıcı (eşitlik için XNOR), toplayıcı-çıkarıcıdaki kontrollü tümleyici.</li>
+    </ol>
+    <div class="gorsel">
+      <table class="dt elle">
+        <tr><th>x</th><th>y</th><th class="o">x⊕y</th><th class="o">x⊙y</th></tr>
+        <tr><td>0</td><td>0</td><td class="o">0</td><td class="o one">1</td></tr>
+        <tr><td>0</td><td>1</td><td class="o one">1</td><td class="o">0</td></tr>
+        <tr><td>1</td><td>0</td><td class="o one">1</td><td class="o">0</td></tr>
+        <tr><td>1</td><td>1</td><td class="o">0</td><td class="o one">1</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Sayısal mantık kapıları</h2><span class="ctx">Mantık kapıları</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">Sekiz temel kapının sembolleri ve davranışı.</li>
+      <li class="fragment">VE, VEYA, DEĞİL: Boole cebrinin üç temel işlemi.</li>
+      <li class="fragment">Tampon (buffer) mantık işlemi yapmaz; sinyali yükseltir (daha çok girişi sürebilmek için).</li>
+      <li class="fragment">VEDEĞİL ve VEYADEĞİL: çıkıştaki küçük daire tümlemedir. Bunlar <b>evrensel</b> kapılardır: her fonksiyon yalnızca VEDEĞİL (ya da yalnızca VEYADEĞİL) ile kurulabilir.</li>
+      <li class="fragment">XOR: girişler farklıysa 1. XNOR: girişler eşitse 1 (eşdeğerlik).</li>
+      <li class="fragment sonuc">Sağdaki panelde iki girişi değiştirip bütün kapıların çıkışını aynı anda izleyin.</li>
+    </ol>
+    <div class="gorsel">
+      <svg class="devre" data-vo-devre="kapilar" role="img" aria-label="Sekiz temel kapının sembolleri"></svg>
+      <div class="sim" data-sim="vo_kapi"></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Çok girişli kapılar ve XOR</h2><span class="ctx">Mantık kapıları</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">VE ve VEYA değişme ve birleşme özelliğine sahip olduğundan kolayca çok girişli yapılır. Ya diğerleri?</li>
+      <li class="fragment">VEDEĞİL ve VEYADEĞİL birleşmeli değildir: $(x \uparrow y) \uparrow z \ne x \uparrow (y \uparrow z)$. Sağdaki panelde $x = 1, y = 1, z = 0$ deneyin.</li>
+      <li class="fragment">Bu yüzden çok girişli VEDEĞİL tümlenmiş VE olarak tanımlanır: $x \uparrow y \uparrow z = \overline{xyz}$.</li>
+      <li class="fragment">XOR ve XNOR birleşmelidir: $(x \oplus y) \oplus z = x \oplus (y \oplus z) = x \oplus y \oplus z$.</li>
+      <li class="fragment">Çok girişli XOR bir <b>tek fonksiyon</b>dur: girişlerdeki 1 sayısı tek olduğunda 1'dir. Eşlik (parity) üretici ve denetleyicilerin temelidir.</li>
+      <li class="fragment sonuc">Üç değişkenli XOR: $x \oplus y \oplus z = \sum m(1, 2, 4, 7)$, haritada satranç tahtası deseni.</li>
+    </ol>
+    <div class="gorsel">
+      <div class="yan">
+        <table class="dt" data-sim="vo_cok"></table>
+        <div class="sim" data-sim="vo_cok"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Tahtada çözelim: üç girişli XOR</h2><span class="ctx">Mantık kapıları</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">$F = x \oplus y \oplus z$ fonksiyonunun doğruluk tablosunu ve minterm listesini bulun.</li>
+      <li class="fragment">Önce $x \oplus y$: satırlarda $x \ne y$ ise 1. Sonra sonucu $z$ ile XOR'la.</li>
+      <li class="fragment">Sonuç: $F = 1$ olan satırlar 1, 2, 4, 7 → $F = \sum m(1, 2, 4, 7)$.</li>
+      <li class="fragment">Ortak özellik: bu satırların hepsinde <b>tek sayıda</b> 1 var. Çok girişli XOR bir <b>tek fonksiyondur</b>.</li>
+      <li class="fragment">Tümleyeni $\sum m(0, 3, 5, 6)$: çift sayıda 1 içeren satırlar (çift fonksiyon).</li>
+      <li class="fragment sonuc">Çarpımlar toplamı olarak yazılırsa dört tane 3 literalli terim gerekir ve harita bunu sadeleştiremez (hiçbir 1 komşu değil). Bu yüzden XOR ayrı bir kapı olarak kullanılır.</li>
+    </ol>
+    <div class="gorsel">
+      <table class="dt elle">
+        <tr><th>x</th><th>y</th><th>z</th><th class="o">x⊕y</th><th class="o">F</th></tr>
+        <tr><td>0</td><td>0</td><td>0</td><td class="o">0</td><td class="o">0</td></tr>
+        <tr><td>0</td><td>0</td><td>1</td><td class="o">0</td><td class="o one">1</td></tr>
+        <tr><td>0</td><td>1</td><td>0</td><td class="o one">1</td><td class="o one">1</td></tr>
+        <tr><td>0</td><td>1</td><td>1</td><td class="o one">1</td><td class="o">0</td></tr>
+        <tr><td>1</td><td>0</td><td>0</td><td class="o one">1</td><td class="o one">1</td></tr>
+        <tr><td>1</td><td>0</td><td>1</td><td class="o one">1</td><td class="o">0</td></tr>
+        <tr><td>1</td><td>1</td><td>0</td><td class="o">0</td><td class="o">0</td></tr>
+        <tr><td>1</td><td>1</td><td>1</td><td class="o">0</td><td class="o one">1</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Pozitif ve negatif mantık</h2><span class="ctx">Mantık kapıları</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">Bir kapının fiziksel davranışı yüksek (H) ve düşük (L) gerilimlerle verilir. Aynı kapı hangi mantık işlemini yapar?</li>
+      <li class="fragment">Örnek kapının gerilim tablosu: yalnızca iki giriş de H iken çıkış H; diğer bütün durumlarda L.</li>
+      <li class="fragment"><b>Pozitif mantık</b> (H = 1, L = 0): yalnızca $11$ girişinde çıkış 1 → kapı <b>VE</b>'dir.</li>
+      <li class="fragment"><b>Negatif mantık</b> (H = 0, L = 1): tablo yeniden yazılınca çıkış yalnızca $00$ girişinde 0 → aynı kapı <b>VEYA</b>'dır.</li>
+      <li class="fragment">Genel kural: pozitif mantıkta VE olan kapı negatif mantıkta VEYA'dır, VEDEĞİL olan VEYADEĞİL'dir. Bu, De Morgan'ın ve ikilik ilkesinin fiziksel karşılığıdır.</li>
+      <li class="fragment sonuc">Şemalarda negatif mantıkla çalışan uçlar küçük bir üçgen (polarite göstergesi) ile işaretlenir. Bu derste aksi söylenmedikçe pozitif mantık kullanıyoruz.</li>
+    </ol>
+    <div class="gorsel">
+      <div class="yan">
+      <table class="ard-t">
+        <tr><th>x</th><th>y</th><th class="sep">F</th></tr>
+        <tr><td>L</td><td>L</td><td class="sep">L</td></tr>
+        <tr><td>L</td><td>H</td><td class="sep">L</td></tr>
+        <tr><td>H</td><td>L</td><td class="sep">L</td></tr>
+        <tr><td>H</td><td>H</td><td class="sep">H</td></tr>
+      </table>
+      <table class="ard-t">
+        <tr><th colspan="3">Pozitif (H = 1)</th></tr>
+        <tr><td>0</td><td>0</td><td class="sep">0</td></tr>
+        <tr><td>0</td><td>1</td><td class="sep">0</td></tr>
+        <tr><td>1</td><td>0</td><td class="sep">0</td></tr>
+        <tr><td>1</td><td>1</td><td class="sep">1</td></tr>
+      </table>
+      <table class="ard-t">
+        <tr><th colspan="3">Negatif (L = 1)</th></tr>
+        <tr><td>1</td><td>1</td><td class="sep">1</td></tr>
+        <tr><td>1</td><td>0</td><td class="sep">1</td></tr>
+        <tr><td>0</td><td>1</td><td class="sep">1</td></tr>
+        <tr><td>0</td><td>0</td><td class="sep">0</td></tr>
+      </table>
+      </div>
+      <p class="not">Sol: gerilim tablosu. Orta: VE. Sağ: aynı satırlar, VEYA.</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Çalışma soruları</h2><span class="ctx">Cevaplar tıklayınca açılır</span></div>
+  <ol class="calisma">
+    <li>$F = x'y + xyz'$ için mintermleri yazın. <details><summary>Cevap</summary>$\sum m(2, 3, 6)$</details></li>
+    <li>$x'yz + xz$ ifadesini sadeleştirin. <details><summary>Cevap</summary>$z(x'y + x) = z(x + y) = xz + yz$</details></li>
+    <li>$F(A,B,C) = (A + B')C$ fonksiyonunu $\sum m$ ve $\prod M$ olarak yazın. <details><summary>Cevap</summary>$\sum m(1, 5, 7) = \prod M(0, 2, 3, 4, 6)$</details></li>
+    <li>$x'yz' + xy'z$ ifadesinin tümleyenini bulun. <details><summary>Cevap</summary>$(x + y' + z)(x' + y + z')$; yani $\sum m(0, 1, 3, 4, 6, 7)$</details></li>
+    <li>$F = \sum m(0, 2, 6)$ ise $F = \prod M(?)$ <details><summary>Cevap</summary>$\prod M(1, 3, 4, 5, 7)$</details></li>
+    <li>$x \oplus y \oplus 1$ ve $x \oplus x'$ neye eşittir? <details><summary>Cevap</summary>$(x \oplus y)' = x \odot y$; &nbsp; $1$</details></li>
+    <li>3 değişkenle kaç farklı Boole fonksiyonu yazılabilir? <details><summary>Cevap</summary>Doğruluk tablosunun 8 satırı, her biri 0 ya da 1: $2^8 = 256$. Genel olarak $2^{2^n}$.</details></li>
+    <li>4 girişli VEDEĞİL kapısının çıkışı kaç satırda 0'dır? VEYADEĞİL'in çıkışı kaç satırda 1'dir? <details><summary>Cevap</summary>İkisi de yalnızca 1 satır: VEDEĞİL $1111$'de 0, VEYADEĞİL $0000$'da 1.</details></li>
+  </ol>
+</section>
+
+<section>
+  <div class="head"><h2>Alıştırma: doğruluk tablosu ve kanonik biçimler</h2><span class="ctx">Yeni soru'ya basın</span></div>
+  <div class="ard" data-tur="vo-dogruluk"></div>
+</section>
+
+<section>
+  <div class="head"><h2>Alıştırma: kanonik biçime genişletme</h2><span class="ctx">Yeni soru'ya basın</span></div>
+  <div class="ard" data-tur="vo-kanonik"></div>
+</section>
+
+</div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/reveal.js/5.1.0/reveal.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+
+<script src="assets/js/ders.js"></script>
+<script src="assets/js/ardisil.js"></script>
+<script src="assets/js/vo-boole.js"></script>
+</body>
+</html>

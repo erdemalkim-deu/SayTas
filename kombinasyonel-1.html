@@ -1,0 +1,550 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kombinasyonel devreler I — Sayısal Tasarım</title>
+
+
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/reveal.js/5.1.0/reveal.min.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Source+Code+Pro:wght@400;500&family=Source+Sans+3:wght@400;600&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
+
+<link rel="stylesheet" href="assets/css/ders.css">
+<link rel="stylesheet" href="assets/css/ardisil.css">
+<style>
+  ol.calisma { font-size: 0.82em; line-height: 1.5; margin: 0; padding-left: 1.5em; columns: 2; column-gap: 2.5em; }
+  ol.calisma li { margin-bottom: 0.7em; break-inside: avoid; }
+  ol.calisma details { margin-top: 0.25em; color: var(--ok); }
+  ol.calisma summary { cursor: pointer; color: var(--accent); font-weight: 600; }
+</style>
+<style>
+  /* 2 bitlik karşılaştırıcı: üç harita yan yana sığsın (1280×720'de taşmasın) */
+  html [data-vk="vk_karsi2"] .km-map.mini, html [data-vk="vk_karsi2"] .km-map { --cell: min(2.4em, 5.4vh); font-size: 0.82em; }
+  [data-vk="vk_karsi2"] .h-grid { gap: 0.6em 0.6em; flex-wrap: nowrap; }
+  .konu:has([data-vk="vk_karsi2"]) { grid-template-columns: minmax(0, 0.75fr) minmax(0, 1.25fr); }
+</style>
+<meta name="yayin" content="2026-11-20T12:17:30">
+</head>
+<body>
+<div class="ders-ust"><a href="index.html">← Ders ana sayfası</a></div>
+<div class="reveal">
+<div class="slides">
+
+<section class="cover">
+  <div class="slide-body">
+    <div class="course">Sayısal tasarım · 6. hafta</div>
+    <h1>Kombinasyonel devreler I</h1>
+    <p>Çıkışları yalnızca o anki girişlere bağlı olan devreler: bellek yok, geri besleme yok. Bu hafta analiz ve tasarım prosedürü ile aritmetik devreler.</p>
+    <ol class="icindekiler">
+      <li>Analiz prosedürü (iki örnek)</li>
+      <li>Tasarım prosedürü: BCD → excess-3, 2 bitlik karşılaştırıcı, 7 parçalı gösterge</li>
+      <li>Yarım ve tam toplayıcı, tam çıkarıcı</li>
+      <li>Paralel (dalgalı elde) toplayıcı</li>
+      <li>Elde öngörülü toplayıcı, gecikme hesabı</li>
+      <li>Toplayıcı-çıkarıcı ve taşma örnekleri</li>
+      <li>BCD toplayıcı, üç basamaklı BCD toplama</li>
+      <li>İkili çarpıcı, 3 × 2 bitlik çarpıcı</li>
+      <li>Alıştırmalar ve çalışma soruları</li>
+    </ol>
+    <p class="keys">Adım adım çözümler için <kbd>→</kbd> ya da <kbd>Boşluk</kbd>. Konu sırası: M. Morris Mano, <em>Digital Design</em>, Bölüm 4.1–4.7.</p>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Analiz prosedürü</h2><span class="ctx">Kombinasyonel mantık</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">Şekildeki devrenin çıkış fonksiyonlarını ve doğruluk tablosunu bulun.</li>
+      <li class="fragment">Her kapı çıkışına bir ad verin ve yalnızca girişlere bağlı kapılardan başlayın: $T_1 = A\overline{B}$, $T_2 = BC$.</li>
+      <li class="fragment">Bir sonraki seviyeye geçin: $F = T_1 + T_2 = A\overline{B} + BC$.</li>
+      <li class="fragment">NOR kapısı için De Morgan: $G = \overline{A + C} = \overline{A}\,\overline{C}$.</li>
+      <li class="fragment">Her giriş kombinasyonu için çıkışları hesaplayıp doğruluk tablosunu doldurun. Sağdaki girişleri değiştirerek satırları kontrol edin.</li>
+      <li class="fragment sonuc">$F = \sum m(3,4,5,7)$ ve $G = \sum m(0,2)$.</li>
+    </ol>
+    <div class="gorsel">
+      <div data-ifade="analiz" data-devre="analiz" data-label="Analiz edilecek devre: DEĞİL, iki VE, bir VEYA ve bir VEYADEĞİL kapısı" data-not="Soruda verilen devre. Diğer düğmeler, aynı fonksiyonların sadeleştirilmiş iki seviyeli karşılıklarını gösterir."></div>
+      <div class="yan">
+        <table class="dt" data-sim="analiz"></table>
+        <div class="sim" data-sim="analiz"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Tahtada çözelim: analizin ikinci örneği</h2><span class="ctx">Kombinasyonel mantık</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">Şekildeki devrenin çıkış fonksiyonunu bulun, sadeleştirin ve devrenin ne yaptığını tek cümleyle söyleyin.</li>
+      <li class="fragment">Kapı çıkışlarını adlandırın: $T_1 = \overline{AB}$ (VEDEĞİL), $T_2 = \overline{B + C}$ (VEYADEĞİL).</li>
+      <li class="fragment">İkinci seviye: $T_3 = T_1 C = \overline{AB}\,C$. Çıkış: $F = T_3 + T_2 = \overline{AB}\,C + \overline{B + C}$.</li>
+      <li class="fragment">De Morgan: $F = (\overline{A} + \overline{B})C + \overline{B}\,\overline{C} = \overline{A}C + \overline{B}C + \overline{B}\,\overline{C}$.</li>
+      <li class="fragment">$\overline{B}C + \overline{B}\,\overline{C} = \overline{B}$: $F = \overline{B} + \overline{A}C$.</li>
+      <li class="fragment">Doğruluk tablosu: $F = \sum m(0,1,3,4,5)$. Sağdaki tabloda $T_1$, $T_2$, $T_3$ ara değerleriyle birlikte.</li>
+      <li class="fragment sonuc">Dört kapılı devre, iki terimli $\overline{B} + \overline{A}C$ ile aynı işi yapar. Analiz, gereksiz karmaşık devreleri ortaya çıkarır.</li>
+    </ol>
+    <div class="gorsel">
+      <svg class="devre" data-vk-devre="analiz2" role="img" aria-label="VEDEĞİL, VEYADEĞİL, VE ve VEYA kapılı analiz devresi"></svg>
+      <div class="yan">
+        <table class="dt" data-sim="vk_analiz2"></table>
+        <div class="sim" data-sim="vk_analiz2"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+
+<section>
+  <div class="head"><h2>Tasarım prosedürü: BCD'den excess-3 koduna</h2><span class="ctx">Kombinasyonel mantık</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">0–9 arasındaki bir BCD rakamını 3 fazlası (excess-3) koduna çeviren devreyi tasarlayın.</li>
+      <li class="fragment">Giriş ve çıkışları adlandırın: girişler $A,B,C,D$ ($A$ en anlamlı bit), çıkışlar $w,x,y,z$.</li>
+      <li class="fragment">Doğruluk tablosunu kurun: her satırda çıkış = giriş + 3. $1010$–$1111$ girişleri BCD'de hiç oluşmadığı için önemsizdir (X).</li>
+      <li class="fragment">Her çıkışı, önemsiz terimleri de kullanarak ayrı bir Karnaugh haritasıyla sadeleştirin (sonraki slayt, dört harita).</li>
+      <li class="fragment">$z = \overline{D}$, &nbsp; $y = CD + \overline{C}\,\overline{D}$</li>
+      <li class="fragment">$x = \overline{B}C + \overline{B}D + B\overline{C}\,\overline{D}$, &nbsp; $w = A + BC + BD$</li>
+      <li class="fragment">Kapı sayısını azaltmak için ortak terimler aranır: $y = \overline{C \oplus D}$ tek bir XNOR'dur.</li>
+      <li class="fragment sonuc">Haritalar, devre çizimleri ve $x$ için bir alıştırma sonraki slaytlarda.</li>
+    </ol>
+    <div class="gorsel">
+      <div class="yan">
+        <table class="dt" data-sim="ex3"></table>
+        <div class="sim" data-sim="ex3"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Excess-3 dönüştürücü: dört çıkışın haritaları</h2><span class="ctx">Tasarım prosedürü</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">Her çıkış için ayrı bir harita. Satırlar $AB$, sütunlar $CD$; 10–15 hücreleri önemsiz (X) ve gruplara katılabilir.</li>
+      <li class="fragment">$w$: 1'ler 5–9. $A = 1$ satırları X'lerle birlikte sekizli bir grup verir: $A$. 5, 7 hücreleri 13, 15 ile $BD$ dörtlüsü; 6, 7 hücreleri 14, 15 ile $BC$ dörtlüsü. $w = A + BC + BD$.</li>
+      <li class="fragment">$x$: 1'ler 1, 2, 3, 4, 9. $\overline{B}D$ dörtlüsü (1, 3, 9, 11) ve $\overline{B}C$ dörtlüsü (2, 3, 10, 11). 4 hücresi yalnızca 12 (X) ile ikili olabilir: $B\overline{C}\,\overline{D}$.</li>
+      <li class="fragment">$y$: 1'ler 0, 3, 4, 7, 8. $CD = 11$ sütunu (3, 7, 11, 15) ve $CD = 00$ sütunu (0, 4, 8, 12) X'lerle tamamlanır: $y = CD + \overline{C}\,\overline{D}$.</li>
+      <li class="fragment">$z$: 1'ler 0, 2, 4, 6, 8. $D = 0$ olan iki sütun (kenarlar bağlı) X'lerle sekizli: $z = \overline{D}$.</li>
+      <li class="fragment sonuc">0'ları gruplamak için üstteki düğmeyi kullanın: toplamlar çarpımı biçimi VEYADEĞİL devresinin temelidir.</li>
+    </ol>
+    <div class="gorsel"><div class="haritalar" data-ifade="ex3"></div></div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Excess-3 dönüştürücü: devre</h2><span class="ctx">Tasarım prosedürü</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">Sadeleştirilmiş ifadelerden devreyi çizin. Üstteki düğmelerle kapı türünü, sağdakilerle çıkışı seçin.</li>
+      <li class="fragment"><b>VE–VEYA:</b> her çarpım terimi bir VE kapısı, çıkış bir VEYA kapısıdır. Tümlenmiş değişkenler için DEĞİL kapıları.</li>
+      <li class="fragment"><b>Yalnız VEDEĞİL:</b> çarpımlar toplamının iki kez tümleyeni alınır ve De Morgan uygulanır: $w = A + BC + BD = \overline{\overline{A}\cdot\overline{BC}\cdot\overline{BD}}$. İlk seviye VEDEĞİL, ikinci seviye de VEDEĞİL olur; tek değişkenli terim ($A$) ikinci seviyeye tümlenmiş olarak girer.</li>
+      <li class="fragment"><b>Yalnız VEYADEĞİL:</b> 0'lar gruplanır, toplamlar çarpımı bulunur ve iki kez tümlenir: $\prod (\ldots) = \overline{\sum \overline{(\ldots)}}$.</li>
+      <li class="fragment">Tümleyen gereken yerde girişleri birleştirilmiş bir VEDEĞİL (ya da VEYADEĞİL) kapısı DEĞİL kapısı gibi çalışır: $\overline{A\cdot A} = \overline{A}$.</li>
+      <li class="fragment sonuc">Her görünümün altında kapı sayısı var. Aynı çıkış için üç gerçeklemeyi karşılaştırın: $z$ için tek bir tümleyen yeter.</li>
+    </ol>
+    <div class="gorsel"><div data-ifade="ex3"></div></div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Alıştırma: excess-3 kodunun $x$ çıkışı</h2><span class="ctx">Önemsiz terimler: BCD'de kullanılmayan 10–15</span></div>
+  <div class="kmap" data-vars="A,B,C,D" data-minterms="1,2,3,4,9" data-dontcares="10,11,12,13,14,15"></div>
+</section>
+
+<section>
+  <div class="head"><h2>Tasarım örneği: 2 bitlik karşılaştırıcı</h2><span class="ctx">Tasarım prosedürü</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">İki bitlik $A = A_1A_0$ ve $B = B_1B_0$ sayılarını karşılaştıran devreyi tasarlayın. Çıkışlar: $G$ ($A > B$), $E$ ($A = B$), $L$ ($A < B$).</li>
+      <li class="fragment"><b>1. Giriş ve çıkışlar:</b> dört giriş, üç çıkış. Her giriş kombinasyonunda çıkışlardan yalnızca biri 1'dir.</li>
+      <li class="fragment"><b>2. Doğruluk tablosu:</b> satır numarası $m = 4A + B$. $G = \sum m(4,8,9,12,13,14)$, $E = \sum m(0,5,10,15)$, $L = \sum m(1,2,3,6,7,11)$.</li>
+      <li class="fragment"><b>3. Haritalar:</b> $G = A_1\overline{B_1} + A_0\overline{B_1}\,\overline{B_0} + A_1A_0\overline{B_0}$.</li>
+      <li class="fragment">$L$, $G$'nin ikizidir ($A$ ile $B$ yer değiştirir): $L = \overline{A_1}B_1 + \overline{A_0}B_1B_0 + \overline{A_1}\,\overline{A_0}B_0$.</li>
+      <li class="fragment">$E$'nin 1'leri haritada köşegen üzerinde, hiçbiri komşu değil. Ama yapı açık: bitler ikişer eşit olmalı. $E = (A_1 \odot B_1)(A_0 \odot B_0)$: iki XNOR ve bir VE.</li>
+      <li class="fragment sonuc">Bu tasarım, 7. haftadaki 4 bitlik büyüklük karşılaştırıcısının küçük hâlidir; orada aynı fikir, bit eşitliği $x_i$ ile genelleştirilir.</li>
+    </ol>
+    <div class="gorsel">
+      <div class="vk-haritalar" data-vk="vk_karsi2"></div>
+      <div class="sim" data-sim="vk_karsi2"></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Tahtada çözelim: 7 parçalı göstergenin a parçası</h2><span class="ctx">Önemsiz terimler: BCD'de kullanılmayan 10–15</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">BCD rakamı $ABCD$'yi 7 parçalı göstergede gösteren devrenin, en üstteki yatay parça $a$ için çıkışını tasarlayın.</li>
+      <li class="fragment">$a$ parçası 1 ve 4 dışındaki bütün rakamlarda yanar: $a = \sum m(0,2,3,5,6,7,8,9)$.</li>
+      <li class="fragment">10–15 girişleri BCD'de oluşmaz: önemsiz terimler $d(10,11,12,13,14,15)$.</li>
+      <li class="fragment">Haritayı sağda doldurup gruplayın. Önemsiz terimlerle büyük gruplar: $A$ (sekizli), $C$ (sekizli), $BD$ ve $\overline{B}\,\overline{D}$ (dörtlüler).</li>
+      <li class="fragment sonuc">$a = A + C + BD + \overline{B}\,\overline{D}$. Diğer altı parça ($b$–$g$) aynı yolla bulunur; hepsi birlikte “BCD'den 7 parçalıya kod çözücü” devresidir.</li>
+    </ol>
+    <div class="gorsel">
+      <div class="kmap" data-vars="A,B,C,D" data-minterms="0,2,3,5,6,7,8,9" data-dontcares="10,11,12,13,14,15"></div>
+    </div>
+  </div>
+</section>
+
+
+<section>
+  <div class="head"><h2>Yarım toplayıcı</h2><span class="ctx">Toplayıcılar</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">İki biti toplayan devreyi tasarlayın: girişler $x, y$; çıkışlar toplam $S$ ve elde $C$.</li>
+      <li class="fragment">Doğruluk tablosu: $1 + 1 = 10_2$, yani bu satırda $S = 0$, $C = 1$.</li>
+      <li class="fragment">$S$ yalnızca girişler farklıyken 1: $S = \overline{x}y + x\overline{y} = x \oplus y$.</li>
+      <li class="fragment">$C$ yalnızca iki giriş de 1 iken 1: $C = xy$.</li>
+      <li class="fragment">Devre: bir XOR ve bir AND kapısı.</li>
+      <li class="fragment sonuc">Neden "yarım"? Önceki basamaktan gelen eldeyi alacak üçüncü bir girişi yok.</li>
+    </ol>
+    <div class="gorsel">
+      <div data-ifade="ha" data-devre="ha" data-kucuk="1" data-label="Yarım toplayıcı: XOR ve VE kapısı" data-not="Özgün devre XOR kullanır. Diğer düğmeler, aynı çıkışları yalnızca iki seviyeli kapılarla gösterir."></div>
+      <div class="yan">
+        <table class="dt" data-sim="ha"></table>
+        <div class="sim" data-sim="ha"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Tam toplayıcı</h2><span class="ctx">Toplayıcılar</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">Üç biti toplayan devreyi tasarlayın: $x$, $y$ ve önceki basamaktan gelen elde $z$.</li>
+      <li class="fragment">Doğruluk tablosunda $CS$ ikilisi, girişlerdeki 1'lerin sayısının ikili karşılığıdır.</li>
+      <li class="fragment">$S = \sum m(1,2,4,7)$. Haritada hiçbir 1 komşu değil, sadeleşmez: $S = x \oplus y \oplus z$.</li>
+      <li class="fragment">$C = \sum m(3,5,6,7)$. Üç ikili grup: $C = xy + xz + yz$ (haritalar sonraki slaytta).</li>
+      <li class="fragment">İki yarım toplayıcı ve bir OR ile: $S = (x \oplus y) \oplus z$, &nbsp; $C = xy + z(x \oplus y)$.</li>
+      <li class="fragment sonuc">İki ifade eşdeğer: $z(x \oplus y) = x\overline{y}z + \overline{x}yz$, bu da $xz + yz$'nin $xy$ tarafından kapsanmayan kısmıdır.</li>
+    </ol>
+    <div class="gorsel">
+      <div data-ifade="fa" data-devre="fa" data-label="İki yarım toplayıcı ve bir VEYA kapısıyla tam toplayıcı" data-not="İki yarım toplayıcı ve bir VEYA kapısı. S'nin iki seviyeli karşılığı dört terim gerektirir; diğer düğmelerle karşılaştırın."></div>
+      <div class="yan">
+        <table class="dt" data-sim="fa"></table>
+        <div class="sim" data-sim="fa"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Yarım ve tam toplayıcı haritaları</h2><span class="ctx">Toplayıcılar</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">Her çıkış için ayrı bir harita. Toplam çıkışlarındaki satranç tahtası deseni XOR'un işaretidir.</li>
+      <li class="fragment">Yarım toplayıcı $S$: 1'ler 01 ve 10 hücrelerinde, komşu değiller. İki tek hücreli grup: $S = \overline{x}y + x\overline{y} = x \oplus y$.</li>
+      <li class="fragment">Yarım toplayıcı $C$: tek hücre (11): $C = xy$.</li>
+      <li class="fragment">Tam toplayıcı $S$: 1, 2, 4, 7 hücrelerinin hiçbiri komşu değil; dört tek hücreli grup: $S = \overline{x}\,\overline{y}z + \overline{x}y\overline{z} + x\overline{y}\,\overline{z} + xyz$.</li>
+      <li class="fragment">Bu dört terim $x \oplus y \oplus z$'ye eşittir: tek sayıda 1 içeren girişlerde $S = 1$.</li>
+      <li class="fragment">Tam toplayıcı $C$: 3, 5, 6, 7. Hücre 7 her üç ikili grubun ortak hücresidir: $C = xy + xz + yz$.</li>
+      <li class="fragment sonuc">İki seviyeli devrede $S$ pahalıdır (4 terim × 3 değişken); bu yüzden özgün devrelerde XOR kullanılır.</li>
+    </ol>
+    <div class="gorsel"><div class="haritalar" data-ifade="ha,fa"></div></div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Alıştırma: tam toplayıcının elde çıkışı</h2><span class="ctx">$C = 1$ olduğunda girişlerden en az ikisi 1'dir</span></div>
+  <div class="kmap" data-vars="x,y,z" data-minterms="3,5,6,7"></div>
+</section>
+
+<section>
+  <div class="head"><h2>Tahtada çözelim: tam çıkarıcı</h2><span class="ctx">Toplayıcılar</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">$x - y - z$ işlemini yapan tam çıkarıcıyı tasarlayın. $z$, önceki basamağa verilen ödünçtür. Çıkışlar: fark $D$ ve ödünç $B$.</li>
+      <li class="fragment">$x - y - z$ negatifse bir üst basamaktan ödünç alınır: $B = 1$ ve $D = x - y - z + 2$.</li>
+      <li class="fragment">Doğruluk tablosu: $D = \sum m(1,2,4,7)$, $B = \sum m(1,2,3,7)$.</li>
+      <li class="fragment">$D$ tam toplayıcının toplamıyla aynı: $D = x \oplus y \oplus z$.</li>
+      <li class="fragment">$B$ haritasında üç ikili grup: $B = \overline{x}y + \overline{x}z + yz$.</li>
+      <li class="fragment">Karşılaştırın: tam toplayıcının eldesi $C = xy + xz + yz$; ödünçte $x$ yerine $\overline{x}$ gelir.</li>
+      <li class="fragment sonuc">Pratikte ayrı çıkarıcı kurulmaz: ikiye tümleyenle çıkarma, aynı toplayıcıyı kullanır (sonraki slaytlar). Tam çıkarıcı yine de tasarım prosedürünün iyi bir alıştırmasıdır.</li>
+    </ol>
+    <div class="gorsel">
+      <div class="vk-haritalar" data-vk="vk_cikarici"></div>
+      <div class="yan">
+        <table class="dt" data-sim="vk_cikarici"></table>
+        <div class="sim" data-sim="vk_cikarici"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+
+<section>
+  <div class="head"><h2>Paralel (dalgalı elde) toplayıcı</h2><span class="ctx">Toplayıcılar</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">İki 4 bitlik sayıyı toplayın. Dört tam toplayıcı zincirlenir: her basamağın elde çıkışı, bir sonrakinin elde girişidir.</li>
+      <li class="fragment">Örnek: $A = 0110\ (6)$, $B = 0111\ (7)$, $C_0 = 0$.
+        <table class="hesap">
+          <tr><th>$i$</th><td>3</td><td>2</td><td>1</td><td>0</td></tr>
+          <tr><th>Elde girişi $C_i$</th><td>1</td><td>1</td><td>0</td><td>0</td></tr>
+          <tr><th>$A_i$</th><td>0</td><td>1</td><td>1</td><td>0</td></tr>
+          <tr><th>$B_i$</th><td>0</td><td>1</td><td>1</td><td>1</td></tr>
+          <tr class="vurgu"><th>Toplam $S_i$</th><td>1</td><td>1</td><td>0</td><td>1</td></tr>
+          <tr><th>Elde çıkışı $C_{i+1}$</th><td>0</td><td>1</td><td>1</td><td>0</td></tr>
+        </table>
+      </li>
+      <li class="fragment">Sağdan sola: bit 0'da $0+1+0 = 1$; bit 1'de $1+1+0 = 10_2$, elde 1; bit 2'de $1+1+1 = 11_2$, elde 1; bit 3'te $0+0+1 = 1$.</li>
+      <li class="fragment">Sonuç: $S = 1101 = 13$, $C_4 = 0$.</li>
+      <li class="fragment sonuc">Sorun: her basamak, önceki basamaktan eldenin gelmesini bekler. Gecikme bit sayısıyla doğrusal artar.</li>
+    </ol>
+    <div class="gorsel">
+      <svg class="devre" data-devre="ripple" role="img" aria-label="Dört tam toplayıcıdan oluşan paralel toplayıcı"></svg>
+      <div class="sim" data-sim="ripple"></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Elde öngörülü toplayıcı</h2><span class="ctx">Toplayıcılar</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">Eldeyi basamak basamak beklemeden, doğrudan girişlerden hesaplayın.</li>
+      <li class="fragment">Her basamak için iki sinyal: elde yayma $P_i = A_i \oplus B_i$ ve elde üretme $G_i = A_iB_i$.</li>
+      <li class="fragment">Bunlarla $S_i = P_i \oplus C_i$ ve $C_{i+1} = G_i + P_iC_i$.</li>
+      <li class="fragment">Yineleme açılır: $C_1 = G_0 + P_0C_0$, &nbsp; $C_2 = G_1 + P_1G_0 + P_1P_0C_0$</li>
+      <li class="fragment">$C_3 = G_2 + P_2G_1 + P_2P_1G_0 + P_2P_1P_0C_0$</li>
+      <li class="fragment">Tüm eldeler yalnızca $P$, $G$ ve $C_0$'a bağlıdır: hepsi iki kapı seviyesinde, aynı anda hesaplanır.</li>
+      <li class="fragment">Önceki örnek: $A = 0110$, $B = 0111$ için $G = 0110$, $P = 0001$. $C_1 = 0$, $C_2 = G_1 = 1$, $C_3 = G_2 + P_2G_1 = 1$, $C_4 = 0$.</li>
+      <li class="fragment sonuc">$S = P \oplus C = 1101$: paralel toplayıcıyla aynı sonuç, ama dalgalanma yok.</li>
+    </ol>
+    <div class="gorsel">
+      <div class="sim" data-sim="cla"></div>
+      <p class="not">$P$ ve $G$ sinyallerinin her bitini girişleri değiştirerek izleyin. $P_i = 1$ olan basamak gelen eldeyi aynen geçirir; $G_i = 1$ olan basamak kendi eldesini üretir.</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Gecikme hesabı: dalgalı ve elde öngörülü</h2><span class="ctx">Toplayıcılar</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">Her kapının gecikmesi 1 birim olsun. $n$ bitlik toplayıcıda sonuç ne zaman hazır olur?</li>
+      <li class="fragment">Her iki yapıda da önce $P_i = A_i \oplus B_i$ ve $G_i = A_iB_i$ hesaplanır: 1 birim.</li>
+      <li class="fragment"><b>Dalgalı:</b> $C_{i+1} = G_i + P_iC_i$ bir VE ve bir VEYA: her basamak 2 birim ekler. $C_1$ 3. birimde, $C_i$ ise $2i + 1$. birimde hazır.</li>
+      <li class="fragment">Toplam biti $S_i = P_i \oplus C_i$, eldeden 1 birim sonra: $S_{n-1}$ için $2n$. birim, son elde $C_n$ için $2n + 1$. birim.</li>
+      <li class="fragment"><b>Elde öngörülü:</b> bütün eldeler iki seviyeli VE–VEYA ile doğrudan $P$, $G$ ve $C_0$'dan: 3. birimde hazır. Toplamlar 4. birimde.</li>
+      <li class="fragment">Bedel: $C_4$ için 5 girişli VEYA ve 5 girişli VE gibi geniş kapılar. Bu yüzden pratikte 4 bitlik bloklar kurulur ve bloklar arası elde yine öngörülür.</li>
+      <li class="fragment sonuc">16 bitte dalgalı toplayıcı 33 birim, elde öngörülü 4 birim (geniş kapılar varsayımıyla): yaklaşık sekiz kat hızlı.</li>
+    </ol>
+    <div class="gorsel">
+      <table class="ard-t">
+        <tr><th>Bit sayısı $n$</th><th class="sep">Dalgalı: $S_{n-1}$</th><th>Dalgalı: $C_n$</th><th class="sep">Öngörülü: eldeler</th><th>Öngörülü: toplamlar</th></tr>
+        <tr><td>4</td><td class="sep">8</td><td>9</td><td class="sep">3</td><td>4</td></tr>
+        <tr><td>8</td><td class="sep">16</td><td>17</td><td class="sep">3</td><td>4</td></tr>
+        <tr><td>16</td><td class="sep">32</td><td>33</td><td class="sep">3</td><td>4</td></tr>
+      </table>
+      <p class="not">Birim: bir kapı gecikmesi. $P_i$ ve $G_i$ 1. birimde; dalgalıda $C_i$, $2i + 1$. birimde hazırdır.</p>
+    </div>
+  </div>
+</section>
+
+
+<section>
+  <div class="head"><h2>Toplayıcı-çıkarıcı ve taşma</h2><span class="ctx">Toplayıcılar</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">Aynı devreyle hem toplama hem çıkarma yapın. İkiye tümleyenle $A - B = A + \overline{B} + 1$.</li>
+      <li class="fragment">Her $B_i$ bir XOR'dan geçer; $M$ kontrol girişi XOR'lara ve $C_0$'a bağlanır.</li>
+      <li class="fragment">$M = 0$: XOR'lar $B$'yi değiştirmez, $C_0 = 0$, devre $A + B$ yapar. $M = 1$: XOR'lar $B$'yi tümler, $C_0 = 1$, devre $A - B$ yapar.</li>
+      <li class="fragment">Örnek 1: $0101 - 0011$: $0101 + 1100 + 1 = 1\,0010$. Sonuç $0010 = 2$, $C_4 = 1$.</li>
+      <li class="fragment">İşaretsiz sayılarda çıkarmadan sonra $C_4 = 1$ ise $A \ge B$; $C_4 = 0$ ise sonuç negatiftir ve ikiye tümleyen biçimindedir.</li>
+      <li class="fragment">İşaretli sayılarda taşma, son iki eldenin farklı olmasıdır: $V = C_4 \oplus C_3$.</li>
+      <li class="fragment sonuc">Örnek 2: $0110 + 0011$ ($6 + 3$): $S = 1001$, $C_3 = 1$, $C_4 = 0$, $V = 1$. 4 bitte en büyük işaretli sayı $+7$; sonuç $-7$ gibi görünür: taşma.</li>
+    </ol>
+    <div class="gorsel">
+      <svg class="devre" data-devre="addsub" role="img" aria-label="XOR kapılı 4 bitlik toplayıcı-çıkarıcı ve taşma çıkışı"></svg>
+      <div class="sim" data-sim="addsub"></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Tahtada çözelim: taşma örnekleri</h2><span class="ctx">4 bit, ikiye tümleyen</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">4 bitlik işaretli sayılarla aralık $-8 \ldots +7$. Aşağıdaki işlemlerde sonuç, $C_4$, $C_3$ ve $V$ nedir?</li>
+      <li class="fragment">$5 + 2$: $0101 + 0010 = 0111 = 7$. $C_4 = C_3 = 0$, $V = 0$: doğru.</li>
+      <li class="fragment">$5 + 4$: $0101 + 0100 = 1001$, işaretli $-7$. $C_3 = 1$, $C_4 = 0$, $V = 1$: gerçek sonuç 9, aralık dışında.</li>
+      <li class="fragment">$(-3) + (-6)$: $1101 + 1010 = 1\,0111$. 4 bit $0111 = 7$, $C_4 = 1$, $C_3 = 0$, $V = 1$: gerçek sonuç $-9$.</li>
+      <li class="fragment">$(-2) + (-3)$: $1110 + 1101 = 1\,1011$. $1011 = -5$, $C_4 = C_3 = 1$, $V = 0$: doğru; $C_4 = 1$ olması taşma demek değildir.</li>
+      <li class="fragment">$6 - 7$: $0110 + 1000 + 1 = 1111 = -1$. $C_4 = C_3 = 0$, $V = 0$: doğru.</li>
+      <li class="fragment sonuc">$(-8) - 1$: $1000 + 1110 + 1 = 1\,0111 = 7$, $V = 1$. Kural: aynı işaretli iki sayının toplamı ters işaretli çıkarsa taşma vardır.</li>
+    </ol>
+    <div class="gorsel">
+      <table class="ard-t">
+        <tr><th>İşlem</th><th class="sep">S</th><th>işaretli</th><th class="sep">C₄</th><th>C₃</th><th class="sep">V</th><th class="sep">gerçek</th></tr>
+        <tr><td>5 + 2</td><td class="sep">0111</td><td>7</td><td class="sep">0</td><td>0</td><td class="sep">0</td><td class="sep">7</td></tr>
+        <tr><td>5 + 4</td><td class="sep">1001</td><td>−7</td><td class="sep">0</td><td>1</td><td class="sep">1</td><td class="sep">9</td></tr>
+        <tr><td>(−3) + (−6)</td><td class="sep">0111</td><td>7</td><td class="sep">1</td><td>0</td><td class="sep">1</td><td class="sep">−9</td></tr>
+        <tr><td>(−2) + (−3)</td><td class="sep">1011</td><td>−5</td><td class="sep">1</td><td>1</td><td class="sep">0</td><td class="sep">−5</td></tr>
+        <tr><td>6 − 7</td><td class="sep">1111</td><td>−1</td><td class="sep">0</td><td>0</td><td class="sep">0</td><td class="sep">−1</td></tr>
+        <tr><td>(−8) − 1</td><td class="sep">0111</td><td>7</td><td class="sep">1</td><td>0</td><td class="sep">1</td><td class="sep">−9</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Alıştırma: toplayıcı-çıkarıcı</h2><span class="ctx">Yeni soru'ya basın</span></div>
+  <div class="ard" data-tur="vo-toplama"></div>
+</section>
+
+
+<section>
+  <div class="head"><h2>BCD toplayıcı</h2><span class="ctx">Ondalık aritmetik</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">İki BCD rakamını toplayıp sonucu yine BCD olarak verin.</li>
+      <li class="fragment">Önce sıradan bir 4 bitlik toplayıcı ikili toplamı verir: $K Z_8 Z_4 Z_2 Z_1$ (0–19 arası).</li>
+      <li class="fragment">Toplam 9'dan büyükse BCD değildir. Kullanılmayan altı kodu atlamak için $6 = 0110$ eklenir.</li>
+      <li class="fragment">Düzeltme koşulu: $C = K + Z_8Z_4 + Z_8Z_2$. $C$ aynı zamanda bir sonraki rakama giden eldedir.</li>
+      <li class="fragment">Örnek 1: $4 + 3 = 0111$, $C = 0$: düzeltme yok, sonuç 7.</li>
+      <li class="fragment">Örnek 2: $7 + 8 = 1111$, $Z_8Z_4 = 1$, $C = 1$. $1111 + 0110 = 1\,0101$: rakam 5, elde 1, yani 15.</li>
+      <li class="fragment sonuc">Örnek 3: $9 + 9 = 1\,0010$, $K = 1$, $C = 1$. $0010 + 0110 = 1000$: rakam 8, elde 1, yani 18.</li>
+    </ol>
+    <div class="gorsel">
+      <div data-ifade="bcdc" data-devre="bcd" data-label="BCD toplayıcı: iki 4 bitlik toplayıcı ve düzeltme mantığı" data-not="Blok şema. Diğer düğmeler yalnızca düzeltme çıkışı C'nin kapı devresini gösterir."></div>
+      <div class="sim" data-sim="bcd"></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>BCD düzeltme koşulunun haritası</h2><span class="ctx">Ondalık aritmetik</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">Düzeltme çıkışı $C$, ikili toplam 9'dan büyük olduğunda 1 olmalıdır.</li>
+      <li class="fragment">$K = 1$ ise toplam en az 16'dır: her zaman düzeltme. Bu, ifadeye doğrudan $K$ terimi olarak girer.</li>
+      <li class="fragment">$K = 0$ iken $Z_8Z_4Z_2Z_1$ için harita: 10–15 hücreleri 1, diğerleri 0.</li>
+      <li class="fragment">$Z_8Z_4 = 11$ satırı (12–15) bir dörtlü: $Z_8Z_4$.</li>
+      <li class="fragment">$Z_8 = 1$, $Z_2 = 1$ hücreleri (10, 11, 14, 15) bir dörtlü daha: $Z_8Z_2$.</li>
+      <li class="fragment sonuc">$C = K + Z_8Z_4 + Z_8Z_2$.</li>
+    </ol>
+    <div class="gorsel"><div class="haritalar" data-ifade="bcdk"></div></div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Tahtada çözelim: üç basamaklı BCD toplama</h2><span class="ctx">Ondalık aritmetik</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">$478 + 395$ işlemini üç BCD toplayıcı zinciriyle yapın. Her basamağın eldesi bir sonrakine gider.</li>
+      <li class="fragment"><b>Birler:</b> $8 + 5 + 0 = 13$: ikili $0\,1101$. 9'dan büyük, $C = 1$: $1101 + 0110 = 1\,0011$. Rakam $0011 = 3$, elde 1.</li>
+      <li class="fragment"><b>Onlar:</b> $7 + 9 + 1 = 17$: ikili $1\,0001$, $K = 1$ yani $C = 1$: $0001 + 0110 = 0111$. Rakam 7, elde 1.</li>
+      <li class="fragment"><b>Yüzler:</b> $4 + 3 + 1 = 8$: ikili $0\,1000$, düzeltme yok. Rakam 8, elde 0.</li>
+      <li class="fragment">Sonuç: $1000\;0111\;0011 = 873$.</li>
+      <li class="fragment">Onlar basamağında $Z_8Z_4Z_2Z_1 = 0001$ küçük göründüğü hâlde düzeltme gerekti: toplam 16'yı geçtiği için $K = 1$. Düzeltme koşulu $C = K + Z_8Z_4 + Z_8Z_2$'nin $K$ terimi tam bu durum içindir.</li>
+      <li class="fragment sonuc">$n$ basamaklı BCD toplayıcı, $n$ tane basamak toplayıcının dalgalı zinciridir; eldeler basamaktan basamağa ilerler.</li>
+    </ol>
+    <div class="gorsel">
+      <table class="hesap">
+        <tr><th></th><td>yüzler</td><td>onlar</td><td>birler</td></tr>
+        <tr><th>Gelen elde</th><td>1</td><td>1</td><td>0</td></tr>
+        <tr><th>478</th><td>0100</td><td>0111</td><td>1000</td></tr>
+        <tr><th>395</th><td>0011</td><td>1001</td><td>0101</td></tr>
+        <tr class="ust"><th>İkili toplam</th><td>0 1000</td><td>1 0001</td><td>0 1101</td></tr>
+        <tr><th>Düzeltme</th><td>—</td><td>+0110</td><td>+0110</td></tr>
+        <tr class="ust vurgu"><th>BCD sonuç</th><td>1000</td><td>0111</td><td>0011</td></tr>
+        <tr><th>Rakam</th><td>8</td><td>7</td><td>3</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+
+<section>
+  <div class="head"><h2>İkili çarpıcı</h2><span class="ctx">Aritmetik devreler</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">İki bitlik $A = A_1A_0$ ile $B = B_1B_0$'ı çarpın. Kâğıt üzerindeki gibi kısmi çarpımlar toplanır.</li>
+      <li class="fragment">Bir bitin bir bitle çarpımı AND işlemidir.
+        <table class="hesap carpim">
+          <tr><td></td><td></td><td>$A_1$</td><td>$A_0$</td></tr>
+          <tr><td></td><td>×</td><td>$B_1$</td><td>$B_0$</td></tr>
+          <tr class="ust"><td></td><td></td><td>$A_1B_0$</td><td>$A_0B_0$</td></tr>
+          <tr><td></td><td>$A_1B_1$</td><td>$A_0B_1$</td><td></td></tr>
+          <tr class="ust vurgu"><td>$C_3$</td><td>$C_2$</td><td>$C_1$</td><td>$C_0$</td></tr>
+        </table>
+      </li>
+      <li class="fragment">$C_0 = A_0B_0$. İkinci sütunu bir yarım toplayıcı toplar: $C_1 = A_1B_0 \oplus A_0B_1$, eldesi $k_1$.</li>
+      <li class="fragment">Üçüncü sütun ikinci yarım toplayıcıda: $C_2 = A_1B_1 \oplus k_1$, eldesi $C_3$.</li>
+      <li class="fragment">Örnek: $11 \times 11$ ($3 \times 3$): $C_0 = 1$, $C_1 = 1 \oplus 1 = 0$ ($k_1 = 1$), $C_2 = 1 \oplus 1 = 0$, $C_3 = 1$. Sonuç $1001 = 9$.</li>
+      <li class="fragment sonuc">Genel olarak $K$ bitlik bir sayıyı $J$ bitlik bir sayıyla çarpmak için $J \times K$ AND kapısı ve $J - 1$ tane $K$ bitlik toplayıcı gerekir.</li>
+    </ol>
+    <div class="gorsel">
+      <div data-ifade="mult" data-devre="mult" data-label="Dört VE kapısı ve iki yarım toplayıcıyla 2×2 bit çarpıcı" data-not="VE kapıları ve yarım toplayıcılarla. Diğer düğmeler her çıkışı dört girişin doğrudan iki seviyeli fonksiyonu olarak gösterir."></div>
+      <div class="sim" data-sim="mult"></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>3 × 2 bitlik çarpıcı</h2><span class="ctx">Aritmetik devreler</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">$A = A_2A_1A_0$ (3 bit) ile $B = B_1B_0$ (2 bit) çarpılıyor. Kaç VE kapısı ve hangi toplayıcı gerekir? $101 \times 11$ için deneyin.</li>
+      <li class="fragment">Kısmi çarpımlar: $B_0$ satırı $A_2B_0\;A_1B_0\;A_0B_0$, $B_1$ satırı $A_2B_1\;A_1B_1\;A_0B_1$ (bir basamak sola). $3 \times 2 = 6$ VE kapısı.</li>
+      <li class="fragment">$C_0 = A_0B_0$ doğrudan çıkar. Kalanlar için tek bir 3 bitlik toplayıcı: girişleri $0\,A_2B_0\,A_1B_0$ ve $A_2B_1\,A_1B_1\,A_0B_1$.</li>
+      <li class="fragment">Toplayıcının üç toplam biti $C_3C_2C_1$, eldesi $C_4$: çarpım 5 bittir.</li>
+      <li class="fragment">Örnek: $A = 101$, $B = 11$. $C_0 = 1$. Toplayıcıya $010$ ve $101$ girer: $010 + 101 = 111$, elde 0.</li>
+      <li class="fragment">Çarpım $C_4C_3C_2C_1C_0 = 0\,1111 = 15$. Kontrol: $5 \times 3 = 15$.</li>
+      <li class="fragment sonuc">Genel kural: $K$ bitlik çarpılan ve $J$ bitlik çarpan için $J \times K$ VE kapısı ve $J - 1$ tane $K$ bitlik toplayıcı. Burada $K = 3$, $J = 2$: 6 VE, bir 3 bitlik toplayıcı.</li>
+    </ol>
+    <div class="gorsel">
+      <table class="hesap carpim">
+        <tr><td></td><td></td><td>1</td><td>0</td><td>1</td></tr>
+        <tr><td></td><td></td><td>×</td><td>1</td><td>1</td></tr>
+        <tr class="ust"><td></td><td></td><td>1</td><td>0</td><td>1</td></tr>
+        <tr><td></td><td>1</td><td>0</td><td>1</td><td></td></tr>
+        <tr class="ust vurgu"><td>0</td><td>1</td><td>1</td><td>1</td><td>1</td></tr>
+        <tr><td>C₄</td><td>C₃</td><td>C₂</td><td>C₁</td><td>C₀</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Çalışma soruları</h2><span class="ctx">Cevaplar tıklayınca açılır</span></div>
+  <ol class="calisma">
+    <li>Yarım toplayıcı ile tam toplayıcı arasındaki fark nedir?
+      <details><summary>Cevap</summary>Yarım toplayıcı iki bit toplar; tam toplayıcı önceki basamaktan gelen eldeyi de (üçüncü giriş) toplar.</details></li>
+    <li>$1011 + 0110$ işleminde $S$ ve $C_4$ nedir? İşaretli yorumda taşma var mı?
+      <details><summary>Cevap</summary>$1\,0001$: $S = 0001$, $C_4 = 1$. $C_3 = 1$, $V = 0$: işaretli $-5 + 6 = 1$, doğru.</details></li>
+    <li>8 bitlik dalgalı toplayıcıda (kapı başına 1 birim) son elde ne zaman hazır olur?
+      <details><summary>Cevap</summary>$C_8$: $2 \cdot 8 + 1 = 17$. birimde.</details></li>
+    <li>$6 + 9$'u BCD toplayıcıyla yapın.
+      <details><summary>Cevap</summary>$0110 + 1001 = 1111$, $Z_8Z_4 = 1$, düzeltme: $1111 + 0110 = 1\,0101$: elde 1, rakam 5, sonuç 15.</details></li>
+    <li>4 bitlik bir sayıyı 3 bitlik bir sayıyla çarpan devrede kaç VE kapısı ve kaç toplayıcı gerekir?
+      <details><summary>Cevap</summary>$3 \times 4 = 12$ VE kapısı ve $3 - 1 = 2$ tane 4 bitlik toplayıcı.</details></li>
+    <li>Toplayıcı-çıkarıcıda $M = 1$ iken XOR kapıları ve $C_0$ ne yapar?
+      <details><summary>Cevap</summary>XOR'lar B'nin bitlerini tümler, $C_0 = 1$ olur: $A + \overline{B} + 1 = A - B$.</details></li>
+    <li>Tam çıkarıcının ödünç çıkışı $B$'yi yazın.
+      <details><summary>Cevap</summary>$B = \overline{x}y + \overline{x}z + yz$.</details></li>
+    <li>BCD'den excess-3'e dönüştürücüde 10–15 girişleri neden önemsizdir?
+      <details><summary>Cevap</summary>Girişler BCD rakamıdır; 1010–1111 hiç oluşmaz, çıkışları ne olursa olsun fark etmez.</details></li>
+  </ol>
+</section>
+
+
+
+</div>
+
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/reveal.js/5.1.0/reveal.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+
+<script src="assets/js/ders.js"></script>
+<script src="assets/js/ardisil.js"></script>
+<script src="assets/js/vo-komb.js"></script>
+</body>
+</html>

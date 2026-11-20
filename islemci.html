@@ -1,0 +1,828 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RISC işlemci: ikili tabandan assembly'ye — Sayısal Tasarım</title>
+
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/reveal.js/5.1.0/reveal.min.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Source+Code+Pro:wght@400;500&family=Source+Sans+3:wght@400;600&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
+
+<link rel="stylesheet" href="assets/css/ders.css">
+<link rel="stylesheet" href="assets/css/ardisil.css">
+<style>
+  table.bitler { border-collapse: collapse; font: 1.05em "Source Code Pro", Consolas, monospace; }
+  .bitler td { border: 1px solid var(--ink); padding: 0.3em 0.75em; text-align: center; }
+  .bitler td.op { background: var(--sel); }
+  .bitler td.rd { background: var(--ok-bg); }
+  .bitler th { color: var(--muted); font: 600 0.7em "Source Sans 3", system-ui, sans-serif; padding: 0.1em 0.3em; }
+  .gruplar { display: flex; gap: 0.7em; flex-wrap: wrap; }
+  .grup { border: 1px solid var(--rule); border-radius: 8px; padding: 0.45em 0.75em; background: var(--panel); font-size: 0.78em; min-width: 11em; }
+  .grup b { font-family: "Source Code Pro", Consolas, monospace; color: var(--accent); font-size: 1.12em; }
+  .grup ul { margin: 0.3em 0 0; padding-left: 1.1em; }
+  .rs-sim.yol svg.rs-svg { max-height: 50vh; }
+
+  .denk { font-size: 0.86em; line-height: 1.8; }
+  ol.tekrar { columns: 2; column-gap: 2.4em; font-size: 0.82em; line-height: 1.5; padding-left: 1.5em; margin: 0; }
+  ol.tekrar li { margin-bottom: 0.35em; break-inside: avoid; }
+  .reveal section.tam > .slide-inner { padding-bottom: 0; }
+
+  pre.kod { margin: 0; padding: 0.6em 0.8em; background: var(--panel); border: 1px solid var(--rule); border-radius: 6px;
+    font: 0.68em/1.45 "Source Code Pro", Consolas, monospace; color: var(--ink); white-space: pre; overflow-x: auto; box-shadow: none; width: auto; }
+  a.dene { align-self: flex-start; font: 600 0.72em "Source Sans 3", system-ui, sans-serif; color: var(--accent-ink); background: var(--accent);
+    border-radius: 6px; padding: 0.35em 0.85em; text-decoration: none; }
+  a.dene:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  .beklenen { font-size: 0.72em; color: var(--muted); margin: 0; }
+  .beklenen b { color: var(--ok); font-family: "Source Code Pro", Consolas, monospace; }
+  table.kalip { border-collapse: collapse; font-size: 0.7em; }
+  table.kalip th { color: var(--muted); font-weight: 600; text-align: left; padding: 0.15em 0.7em; border-bottom: 1px solid var(--rule); }
+  table.kalip td { padding: 0.25em 0.7em; vertical-align: top; border-bottom: 1px solid var(--rule); }
+  table.kalip td pre { margin: 0; font: 0.95em/1.4 "Source Code Pro", Consolas, monospace; white-space: pre; background: none; box-shadow: none; width: auto; }
+  .cozumler { display: grid; grid-template-columns: repeat(auto-fit, minmax(19em, 1fr)); gap: 0.8em; align-items: start; }
+  .cozum { display: flex; flex-direction: column; gap: 0.4em; }
+  .cozum h3 { margin: 0; font: 600 0.85em "Source Sans 3", system-ui, sans-serif; }
+  .cozum p { margin: 0; font-size: 0.72em; color: var(--muted); line-height: 1.4; }
+  .gelecek { display: flex; gap: 0.8em; flex-wrap: wrap; margin-top: 0.4em; }
+  a.buyuk { font: 600 0.85em "Source Sans 3", system-ui, sans-serif; color: var(--accent-ink); background: var(--accent); border-radius: 8px; padding: 0.6em 1.2em; text-decoration: none; }
+  a.buyuk.ikinci { background: transparent; color: var(--accent); border: 2px solid var(--accent); }
+</style>
+<meta name="yayin" content="2026-11-20T12:17:30">
+</head>
+<body>
+<div class="ders-ust"><a href="index.html">← Ders ana sayfası</a></div>
+<div class="reveal">
+<div class="slides">
+
+
+<section class="cover">
+  <div class="slide-body">
+    <div class="course">Sayısal tasarım · 14. hafta · Dönem projesi</div>
+    <h1>RISC işlemci: ikili tabandan assembly'ye</h1>
+    <p>Dönem boyunca kurduğumuz parçaları (toplayıcı-çıkarıcı, çoklayıcı, kod çözücü, yazmaç, sayıcı, bellek, ASM) tek bir makinede birleştiriyoruz: 8 bitlik komutlu, 8 bitlik verili, dört yazmaçlı küçük bir RISC işlemci. <b>I. bölümde</b> her şeyi bit düzeyinde izliyor ve bu bitlerin üstüne bir assembly dili tasarlıyoruz; <b>II. bölümde</b> o dille program yazıyoruz.</p>
+    <ol class="icindekiler">
+      <li>I. Saklı program ve RISC fikri</li>
+      <li>I. Yazmaç dosyası, program ve veri belleği</li>
+      <li>I. Komut biçimi ve komut kümesi</li>
+      <li>I. İşlem kodlarının ikili seçimi</li>
+      <li>I. Sabitler, ALU ve bayraklar</li>
+      <li>I. Veri yolu, aşamalar ve RTL</li>
+      <li>I. Kontrol birimi, kontrol denklemleri, ASM diyagramı</li>
+      <li>I. Alıştırmalar: makine kodu, ALU, kontrol sinyalleri</li>
+      <li>I. Assembly dili nasıl tasarlanır? Çevirici, göreli dallanma</li>
+      <li>I. Assembly rehberi ve görevler</li>
+      <li>II. Program yazma adımları ve kalıplar</li>
+      <li>II. Örnek programlar, hata ayıklama</li>
+      <li>II. Simülatör</li>
+      <li>II. Görevlerin çözümleri</li>
+      <li>II. Alıştırma: programı izle</li>
+      <li>II. Dönem tekrarı</li>
+    </ol>
+    <p class="keys">Basit-RISC bu ders için tasarlanmış özgün bir öğretim işlemcisidir; tahtada tümüyle çizilebilecek kadar küçük tutulmuştur. Akümülatörlü karşılığı “Ek sunumlar” bölümündedir.</p>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Saklı program ve RISC fikri</h2><span class="ctx">Mimari</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">Şimdiye kadar her iş için ayrı bir devre tasarladık. Tek bir devre, bellekteki <i>komutlara</i> bakarak farklı işler yapabilir mi?</li>
+      <li class="fragment"><b>Saklı program:</b> komutlar ikili sayılar olarak bellekte durur. İşlemci sırayla birini getirir, çözer, yürütür. Programı değiştirmek için devreyi değil belleği değiştiririz.</li>
+      <li class="fragment"><b>RISC (indirgenmiş komut kümeli bilgisayar):</b> az sayıda, basit ve <i>aynı boyda</i> komut. Her komut tek bir küçük iş yapar.</li>
+      <li class="fragment"><b>Yükle/sakla mimarisi:</b> aritmetik yalnızca yazmaçlar arasında yapılır; belleğe yalnızca LD (yükle) ve ST (sakla) erişir.</li>
+      <li class="fragment"><b>Yazmaç dosyası:</b> tek bir akümülatör yerine birkaç genel amaçlı yazmaç (R0–R3). Ara sonuçlar bellekte değil yazmaçlarda tutulur.</li>
+      <li class="fragment sonuc">Basit-RISC: 8 bit komut, 8 bit veri, 4 yazmaç, 16 komut, 256 baytlık veri belleği.</li>
+    </ol>
+    <div class="gorsel">
+      <table class="ard-t">
+        <tr><th></th><th class="sep">Akümülatörlü (ek sunum)</th><th class="sep">Basit-RISC</th></tr>
+        <tr><td>Yazmaçlar</td><td class="sep">AC (tek)</td><td class="sep">R0, R1, R2, R3</td></tr>
+        <tr><td>ADD</td><td class="sep">AC ← AC + M[adres]</td><td class="sep">Rd ← Rd + Rs</td></tr>
+        <tr><td>Bellek erişimi</td><td class="sep">her veri komutu</td><td class="sep">yalnız LD, ST</td></tr>
+        <tr><td>Adres</td><td class="sep">komutun içinde (4 bit)</td><td class="sep">bir yazmaçta (8 bit)</td></tr>
+        <tr><td>Bellek</td><td class="sep">tek bellek (16 bayt)</td><td class="sep">program + veri ayrı</td></tr>
+        <tr><td>Komut boyu</td><td class="sep">8 bit</td><td class="sep">8 bit</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Yazmaç dosyası</h2><span class="ctx">Mimari</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">Dört 8 bitlik yazmacı, aynı anda iki okuma ve bir yazma yapılabilecek şekilde bağlayın.</li>
+      <li class="fragment"><b>Okuma:</b> iki tane 4×1 çoklayıcı (her bit için bir tane; 8 bit genişliğinde). Seçme girişleri komutun Rd ve Rs alanları: $A = R[Rd]$, $B = R[Rs]$.</li>
+      <li class="fragment"><b>Yazma:</b> 2×4 kod çözücü Rd'yi çözer; çıkışı RegYaz ile VE'lenip ilgili yazmacın yükleme (load) girişine gider. Yazılacak veri dört yazmaca ortaktır, yalnız yükü 1 olan yazar.</li>
+      <li class="fragment">Her yazmaç, 12. haftadaki paralel yüklemeli yazmaçtır: yük = 1 iken saat kenarında yeni değeri alır, yük = 0 iken korur.</li>
+      <li class="fragment sonuc">$ADD\ R1, R2$: okuma kapıları $R1$ ve $R2$'yi verir, ALU toplar, sonuç aynı saatin değil sonraki aşamanın kenarında $R1$'e yazılır.</li>
+    </ol>
+    <div class="gorsel">
+      <svg class="rs-rf"></svg>
+      <p class="not">Kod çözücü (7. hafta), çoklayıcı (7. hafta), yüklemeli yazmaç (12. hafta): yazmaç dosyası tümüyle bildiğimiz parçalardan oluşur.</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Program ve veri belleği</h2><span class="ctx">Mimari</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">Komutlar ve veriler aynı bellekte mi durmalı?</li>
+      <li class="fragment"><b>Program belleği (PM):</b> adresini PC verir, çıkışı IR'ye gider. Yalnızca okunur (ROM gibi düşünülebilir). PC 8 bit: en çok 256 komut.</li>
+      <li class="fragment"><b>Veri belleği (DM):</b> 256 × 8 RAM. Adres bir yazmaçtan gelir: $LD\ R1, (R2)$ ile $R1 \leftarrow DM[R2]$; $ST\ R1, (R2)$ ile $DM[R2] \leftarrow R1$.</li>
+      <li class="fragment">İki ayrı belleğe <b>Harvard mimarisi</b> denir. Getirme ve veri erişimi birbirini beklemez; tahtada da iki ayrı kutu olarak çizmek daha kolaydır.</li>
+      <li class="fragment">RAM'in okuma/yazma çevrimi (13. hafta): adres verilir; okumada veri çıkışa gelir, yazmada yazma girişi 1 yapılır ve saat kenarında hücre güncellenir.</li>
+      <li class="fragment sonuc">Adres 8 bit olduğu için veri belleğinin her baytına erişilebilir; akümülatörlü işlemcideki 16 baytlık sınır kalkar.</li>
+    </ol>
+    <div class="gorsel">
+      <table class="ard-t">
+        <tr><th></th><th class="sep">Program belleği</th><th class="sep">Veri belleği</th></tr>
+        <tr><td>Boyut</td><td class="sep">256 × 8</td><td class="sep">256 × 8</td></tr>
+        <tr><td>Adres</td><td class="sep">PC</td><td class="sep">Y (= yazmaç değeri)</td></tr>
+        <tr><td>Okuma</td><td class="sep">her komutta (Getir)</td><td class="sep">LD (Bellek aşaması)</td></tr>
+        <tr><td>Yazma</td><td class="sep">yok (program yüklenir)</td><td class="sep">ST (Bellek aşaması)</td></tr>
+        <tr><td>Çıkışı</td><td class="sep">IR</td><td class="sep">MDR</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Komut biçimi</h2><span class="ctx">Komutlar</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">8 bite işlem kodu ve iki yazmaç nasıl sığar?</li>
+      <li class="fragment">16 komut için 4 bit işlem kodu, 4 yazmaç için 2'şer bitlik iki alan: $4 + 2 + 2 = 8$.</li>
+      <li class="fragment"><b>Yazmaç biçimi:</b> $ADD\ R1, R2 = 0000\ 01\ 10$. Rd hem birinci kaynak hem hedeftir (iki işlenenli komut).</li>
+      <li class="fragment"><b>Sabit biçimi:</b> alt 4 bit tek bir alan olur: $LI\ 9 = 1000\ 1001$ (R0 ← 9).</li>
+      <li class="fragment"><b>Dallanma biçimi:</b> alt 4 bit işaretli uzaklıktır (−8 … +7): $BZ\ -3 = 1101\ 1101$.</li>
+      <li class="fragment sonuc">Her komut tam 1 bayt: getirme her zaman tek okuma ve $PC \leftarrow PC + 1$'dir. RISC'in “sabit komut boyu” ilkesi kontrol birimini sadeleştirir.</li>
+    </ol>
+    <div class="gorsel">
+      <table class="bitler">
+        <tr><th>7</th><th>6</th><th>5</th><th>4</th><th>3</th><th>2</th><th>1</th><th>0</th></tr>
+        <tr><td class="op" colspan="4">işlem kodu</td><td class="rd" colspan="2">Rd</td><td colspan="2">Rs</td></tr>
+      </table>
+      <table class="bitler">
+        <tr><td class="op" colspan="4">işlem kodu</td><td colspan="4">sabit k (0–15)</td></tr>
+      </table>
+      <table class="bitler">
+        <tr><td class="op" colspan="4">işlem kodu</td><td colspan="4">uzaklık (−8…+7)</td></tr>
+      </table>
+      <p class="not">Alanların yeniden kullanımı: J'de Rd alanı <i>koşulu</i>, sistem komutlarında <i>işlevi</i> seçer; tekli işlemlerde Rs alanı <i>işlevi</i> seçer.</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Komut kümesi</h2><span class="ctx">16 komut</span></div>
+  <div class="konu mx-konu">
+    <ol class="adim">
+      <li class="soru">Basit-RISC'in tüm komutları tek tabloda.</li>
+      <li class="fragment">Aritmetik ve mantık işlemleri sonucu Rd'ye yazar ve Z, C, N bayraklarını günceller (mantık işlemleri C'yi korur).</li>
+      <li class="fragment">MOV, LD, LI, LUI bayrakları değiştirmez. Bir yazmacı test etmek için $OR\ Rd, Rd$ kullanılır.</li>
+      <li class="fragment">Dallanma uzaklığı, getirmeden sonraki PC'ye eklenir: $PC \leftarrow PC + uzaklık$.</li>
+      <li class="fragment sonuc">J ailesi hedefi bir yazmaçtan alır: programın her yerine atlayabilir. BR/BZ/BNZ yalnızca yakına (−8…+7) atlar ama yazmaç harcamaz.</li>
+    </ol>
+    <div class="gorsel">
+      <table class="rs-isa">
+        <tr><th>Kod</th><th>Komut</th><th>İşlem</th><th>Bayrak</th></tr>
+        <tr><td class="kod">0000</td><td>ADD Rd, Rs</td><td>Rd ← Rd + Rs</td><td class="dim">Z C N</td></tr>
+        <tr><td class="kod">0001</td><td>SUB Rd, Rs</td><td>Rd ← Rd + Rs' + 1</td><td class="dim">Z C N</td></tr>
+        <tr><td class="kod">0010</td><td>AND Rd, Rs</td><td>Rd ← Rd ∧ Rs</td><td class="dim">Z N</td></tr>
+        <tr><td class="kod">0011</td><td>OR Rd, Rs</td><td>Rd ← Rd ∨ Rs</td><td class="dim">Z N</td></tr>
+        <tr><td class="kod">0100</td><td>XOR Rd, Rs</td><td>Rd ← Rd ⊕ Rs</td><td class="dim">Z N</td></tr>
+        <tr><td class="kod">0101</td><td>MOV Rd, Rs</td><td>Rd ← Rs</td><td class="dim">—</td></tr>
+        <tr><td class="kod">0110</td><td>LD Rd, (Rs)</td><td>Rd ← DM[Rs]</td><td class="dim">—</td></tr>
+        <tr><td class="kod">0111</td><td>ST Rd, (Rs)</td><td>DM[Rs] ← Rd</td><td class="dim">—</td></tr>
+        <tr class="ust"><td class="kod">1000</td><td>LI k</td><td>R0 ← 0000 k</td><td class="dim">—</td></tr>
+        <tr><td class="kod">1001</td><td>LUI k</td><td>R0 ← k R0[3:0]</td><td class="dim">—</td></tr>
+        <tr><td class="kod">1010</td><td>SHL/SHR/INC/DEC Rd</td><td>Rd ← f(Rd); Rs alanı = f</td><td class="dim">Z C N</td></tr>
+        <tr><td class="kod">1011</td><td>J/JZ/JC/JN Rs</td><td>koşul ise PC ← Rs; Rd alanı = koşul</td><td class="dim">—</td></tr>
+        <tr class="ust"><td class="kod">1100</td><td>BR uzaklık</td><td>PC ← PC + uzaklık</td><td class="dim">—</td></tr>
+        <tr><td class="kod">1101</td><td>BZ uzaklık</td><td>Z = 1 ise PC ← PC + uzaklık</td><td class="dim">—</td></tr>
+        <tr><td class="kod">1110</td><td>BNZ uzaklık</td><td>Z = 0 ise PC ← PC + uzaklık</td><td class="dim">—</td></tr>
+        <tr><td class="kod">1111</td><td>OUT Rs / IN Rs / NOP / HLT</td><td>Rd alanı = işlev (00/01/10/11)</td><td class="dim">—</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>İşlem kodlarının ikili seçimi (1)</h2><span class="ctx">Tahtada</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">16 komutu 16 koda nasıl dağıtalım? Kural: <i>benzer işi yapan komutlar benzer kodu almalı</i>; böylece kontrol birimi az kapıyla kurulur.</li>
+      <li class="fragment"><b>1. adım, IR7:</b> IR7 = 0 → iki yazmaç alanı kullanan komutlar (ALU, MOV, LD, ST). IR7 = 1 → alt 4 biti başka anlama gelen komutlar.</li>
+      <li class="fragment"><b>2. adım, IR7 = 0 grubu:</b> ALU işlevini doğrudan IR6IR5IR4 seçsin: 000 ADD, 001 SUB, 010 AND, 011 OR, 100 XOR. Kalan 101, 110, 111 için ALU “B'yi geçirir”: MOV, LD, ST.</li>
+      <li class="fragment"><b>3. adım, 10xx:</b> 100x sabit komutları (IR4: alt yarı/üst yarı), 1010 tekli işlemler, 1011 yazmaçla atlama.</li>
+      <li class="fragment"><b>4. adım, 11xx:</b> 1100, 1101, 1110 göreli dallanmalar; 1111 sistem komutları.</li>
+      <li class="fragment sonuc">Kontrol birimi için: “ALU işlemi mi?” = $\overline{IR_7}$ ve IR6IR5IR4 ≤ 100; “göreli dallanma mı?” = $IR_7 IR_6 \overline{(IR_5 IR_4)}$.</li>
+    </ol>
+    <div class="gorsel">
+      <div class="gruplar">
+        <div class="grup"><b>0 xxx</b> yazmaç–yazmaç<ul><li>000 ADD, 001 SUB</li><li>010 AND, 011 OR, 100 XOR</li><li>101 MOV, 110 LD, 111 ST</li></ul></div>
+        <div class="grup"><b>10 xx</b> sabit ve tekli<ul><li>00 LI, 01 LUI</li><li>10 tekli (SHL SHR INC DEC)</li><li>11 J cc, Rs</li></ul></div>
+        <div class="grup"><b>11 xx</b> akış ve sistem<ul><li>00 BR, 01 BZ, 10 BNZ</li><li>11 sistem (OUT IN NOP HLT)</li></ul></div>
+      </div>
+      <p class="not">Tahtada: önce 16 komutu “ne kullanıyor?” sorusuna göre gruplayın (iki yazmaç / sabit / uzaklık / tek yazmaç), sonra her gruba bir bit öneki verin.</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>İşlem kodlarının ikili seçimi (2)</h2><span class="ctx">Tahtada</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">Seçilen bitler donanımı nasıl sadeleştirir?</li>
+      <li class="fragment"><b>ADD/SUB:</b> 0000 ve 0001 yalnız IR4'te farklı. Toplayıcı-çıkarıcının $M$ girişi (6. hafta) doğrudan $IR_4$'e bağlanır.</li>
+      <li class="fragment"><b>Mantık:</b> AND, OR, XOR için mantık biriminin çoklayıcısını $IR_5IR_4$ (ve $IR_6$) sürer; ayrı kod çözücü gerekmez.</li>
+      <li class="fragment"><b>LI/LUI:</b> IR4 = 0 alt yarıyı, IR4 = 1 üst yarıyı yükler.</li>
+      <li class="fragment"><b>Koşullar:</b> J'de koşul seçimi bir 4×1 çoklayıcıdır: veri girişleri $1, Z, C, N$; seçme girişleri $IR_3IR_2$.</li>
+      <li class="fragment"><b>Sistem:</b> HLT = 1111 11xx: “Dur” sinyali $q_{15} IR_3 IR_2$.</li>
+      <li class="fragment sonuc">İyi bir kodlama, kontrol denklemlerini (birazdan) birkaç VE–VEYA kapısına indirir. Tahtada bunu Karnaugh haritasıyla gösterebilirsiniz.</li>
+    </ol>
+    <div class="gorsel">
+      <table class="ard-t">
+        <tr><th>IR6</th><th>IR5</th><th>IR4</th><th class="sep">ALU işlevi</th><th class="sep">Komut</th></tr>
+        <tr><td>0</td><td>0</td><td>0</td><td class="sep">A + B</td><td class="sep">ADD</td></tr>
+        <tr><td>0</td><td>0</td><td>1</td><td class="sep">A + B' + 1</td><td class="sep">SUB</td></tr>
+        <tr><td>0</td><td>1</td><td>0</td><td class="sep">A ∧ B</td><td class="sep">AND</td></tr>
+        <tr><td>0</td><td>1</td><td>1</td><td class="sep">A ∨ B</td><td class="sep">OR</td></tr>
+        <tr><td>1</td><td>0</td><td>0</td><td class="sep">A ⊕ B</td><td class="sep">XOR</td></tr>
+        <tr><td>1</td><td>0</td><td>1</td><td class="sep">B'yi geçir</td><td class="sep">MOV</td></tr>
+        <tr><td>1</td><td>1</td><td>0</td><td class="sep">B'yi geçir (adres)</td><td class="sep">LD</td></tr>
+        <tr><td>1</td><td>1</td><td>1</td><td class="sep">B'yi geçir (adres)</td><td class="sep">ST</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Sabitlerle çalışma: LI, LUI, LDI</h2><span class="ctx">Komutlar</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">8 bitlik bir komuta 8 bitlik sabit sığmaz. $R2 \leftarrow 37$ nasıl yapılır?</li>
+      <li class="fragment">$37 = 0010\ 0101$: üst yarı 2, alt yarı 5.</li>
+      <li class="fragment">$LI\ 5$: $R0 \leftarrow 0000\ 0101$ (alt yarı, üst yarı sıfırlanır).</li>
+      <li class="fragment">$LUI\ 2$: $R0 \leftarrow 0010\ 0101$ (üst yarı yazılır, alt yarı korunur).</li>
+      <li class="fragment">$MOV\ R2, R0$: sabit hedef yazmaca taşınır.</li>
+      <li class="fragment">Çevirici bunu bizim için yapar: <b>sözde komut</b> $LDI\ R2, 37$ üç gerçek komuta açılır. Üst yarı 0 ise LUI, hedef R0 ise MOV atlanır.</li>
+      <li class="fragment sonuc">Bedeli: LDI, R0'ın eski değerini bozar. RISC tasarımında sık rastlanan bir uzlaşma: komutlar küçük ve düzenli, karmaşıklık çeviriciye taşınır.</li>
+    </ol>
+    <div class="gorsel">
+      <table class="ard-t">
+        <tr><th>Komut</th><th class="sep">Makine kodu</th><th class="sep">R0 sonrası</th></tr>
+        <tr><td>LI 5</td><td class="sep">1000 0101</td><td class="sep">0000 0101 = 5</td></tr>
+        <tr><td>LUI 2</td><td class="sep">1001 0010</td><td class="sep">0010 0101 = 37</td></tr>
+        <tr><td>MOV R2, R0</td><td class="sep">0101 10 00</td><td class="sep">R2 = 37</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>ALU ve bayraklar</h2><span class="ctx">Veri yolu</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">ALU iki 8 bitlik giriş (A ve B) alır, bir işlev seçilir, sonuç Y'ye yazılır.</li>
+      <li class="fragment"><b>Aritmetik birim:</b> 8 bitlik toplayıcı-çıkarıcı (6. hafta). SUB'da B tümlenir ve elde girişi 1 olur: $A - B = A + \overline{B} + 1$.</li>
+      <li class="fragment"><b>Mantık birimi:</b> bit bit VE, VEYA, XOR; çıkışı bir çoklayıcı seçer.</li>
+      <li class="fragment"><b>Tekli işlemler:</b> SHL, SHR (kaydırıcı), INC = A + 1, DEC = A + 1111 1111.</li>
+      <li class="fragment"><b>Z</b> = sonuç sıfır ($Z = \overline{Y_7 + \dots + Y_0}$, bir VEYADEĞİL). <b>N</b> = $Y_7$ (işaret biti). <b>C</b> = toplamada elde, çıkarmada <i>ödünç yok</i> (A ≥ B, işaretsiz), kaydırmada dışarı çıkan bit.</li>
+      <li class="fragment sonuc">Örnek: $SUB$ ile $A = 5$, $B = 7$: $0000\ 0101 + 1111\ 1000 + 1 = 1111\ 1110$ → $-2$, $C = 0$ (ödünç var), $N = 1$, $Z = 0$.</li>
+    </ol>
+    <div class="gorsel">
+      <table class="ard-t">
+        <tr><th>İşlem</th><th class="sep">Y</th><th class="sep">C</th></tr>
+        <tr><td>ADD</td><td class="sep">A + B</td><td class="sep">elde (çıkış)</td></tr>
+        <tr><td>SUB</td><td class="sep">A + B' + 1</td><td class="sep">1: ödünç yok (A ≥ B)</td></tr>
+        <tr><td>AND, OR, XOR</td><td class="sep">bit bit</td><td class="sep">korunur</td></tr>
+        <tr><td>SHL</td><td class="sep">A₆…A₀ 0</td><td class="sep">A₇</td></tr>
+        <tr><td>SHR</td><td class="sep">0 A₇…A₁</td><td class="sep">A₀</td></tr>
+        <tr><td>INC / DEC</td><td class="sep">A ± 1</td><td class="sep">elde / ödünç yok</td></tr>
+        <tr><td>geçir</td><td class="sep">B</td><td class="sep">korunur (bayrak yazılmaz)</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Veri yolu ve aşamalar</h2><span class="ctx">“Aşama” ile adım adım</span></div>
+  <div class="rs-sim" data-mod="yol" data-program="toplam"></div>
+</section>
+
+<section>
+  <div class="head"><h2>Aşamalar ve RTL</h2><span class="ctx">Çok aşamalı yürütme</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">Her komut birkaç saat çevriminde, aşama aşama yürütülür. Aşamalar arasındaki değerler A, B, Y, MDR ara yazmaçlarında tutulur.</li>
+      <li class="fragment"><b>Getir (F):</b> $IR \leftarrow PM[PC],\ PC \leftarrow PC + 1$ (her komutta aynı).</li>
+      <li class="fragment"><b>Çöz (D):</b> alanlar ayrılır, kontrol sinyalleri üretilir; $A \leftarrow R[Rd],\ B \leftarrow R[Rs]$.</li>
+      <li class="fragment"><b>Yürüt (E):</b> $Y \leftarrow$ ALU sonucu, bellek adresi ($B$) ya da dallanma hedefi ($PC$ + uzaklık).</li>
+      <li class="fragment"><b>Bellek (M):</b> yalnız LD ($MDR \leftarrow DM[Y]$) ve ST ($DM[Y] \leftarrow A$).</li>
+      <li class="fragment"><b>Geri yaz (W):</b> $R[Rd] \leftarrow Y$ ya da $MDR$; bayraklar; koşul sağlanırsa $PC \leftarrow Y$; $OUT \leftarrow B$.</li>
+      <li class="fragment sonuc">Kullanılmayan aşama atlanır: ST 4, LD 5, ALU 4, OUT 3, HLT 2 saat sürer. Bu, 11. haftadaki ASM yaklaşımıdır.</li>
+    </ol>
+    <div class="gorsel">
+      <table class="ard-t">
+        <tr><th>Komut</th><th class="sep">F</th><th>D</th><th>E</th><th>M</th><th>W</th><th class="sep">Saat</th></tr>
+        <tr><td>ADD … XOR, tekli</td><td class="sep">✓</td><td>✓</td><td>ALU</td><td>—</td><td>Rd, ZCN</td><td class="sep">4</td></tr>
+        <tr><td>MOV</td><td class="sep">✓</td><td>✓</td><td>Y ← B</td><td>—</td><td>Rd</td><td class="sep">4</td></tr>
+        <tr><td>LD</td><td class="sep">✓</td><td>✓</td><td>Y ← B</td><td>MDR</td><td>Rd</td><td class="sep">5</td></tr>
+        <tr><td>ST</td><td class="sep">✓</td><td>✓</td><td>Y ← B</td><td>DM</td><td>—</td><td class="sep">4</td></tr>
+        <tr><td>LI, LUI</td><td class="sep">✓</td><td>✓</td><td>Y ← sabit</td><td>—</td><td>R0</td><td class="sep">4</td></tr>
+        <tr><td>J, BR, BZ, BNZ</td><td class="sep">✓</td><td>✓</td><td>hedef</td><td>—</td><td>PC?</td><td class="sep">4</td></tr>
+        <tr><td>OUT, IN</td><td class="sep">✓</td><td>✓</td><td>—</td><td>—</td><td>OUT / Rs</td><td class="sep">3</td></tr>
+        <tr><td>NOP, HLT</td><td class="sep">✓</td><td>✓</td><td>—</td><td>—</td><td>—</td><td class="sep">2</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Kontrol birimi</h2><span class="ctx">Kontrol</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">Veri yolundaki yazmaçların yükleme girişlerini, çoklayıcıların seçme girişlerini ve belleklerin okuma/yazma girişlerini her saatte kim belirler?</li>
+      <li class="fragment"><b>Aşama yazmacı:</b> o an hangi aşamada olduğumuzu tutar: F, D, E, M, W. Durum başına bir flip-flop (one-hot) ile beş flip-flop; ya da 3 bitlik bir sayaç ve 3×8 kod çözücü.</li>
+      <li class="fragment"><b>İşlem kodu çözücüsü:</b> 4×16 kod çözücü, IR7…IR4'ten $q_0 \dots q_{15}$ üretir. Her $q_i$ bir komutu gösterir.</li>
+      <li class="fragment"><b>Kontrol sinyalleri:</b> aşama sinyalleri ile $q_i$'lerin VE–VEYA birleşimleri.</li>
+      <li class="fragment"><b>Sonraki aşama mantığı:</b> D'den sonra E'ye mi (çoğu komut), W'ye mi (OUT, IN), F'ye mi (NOP, HLT)? E'den sonra M'ye mi (LD, ST), W'ye mi?</li>
+      <li class="fragment sonuc">Kontrol birimi bir durum makinesidir (10. hafta): durumlar aşamalar, girişler işlem kodu ve bayraklar, çıkışlar kontrol sinyalleri.</li>
+    </ol>
+    <div class="gorsel">
+      <table class="ard-t">
+        <tr><th>Sinyal</th><th class="sep">Ne yapar?</th></tr>
+        <tr><td>PMOku, IRYaz</td><td class="sep">komutu program belleğinden IR'ye alır</td></tr>
+        <tr><td>PCArt</td><td class="sep">PC ← PC + 1 (sayıcı sayar)</td></tr>
+        <tr><td>RegOku</td><td class="sep">A ← R[Rd], B ← R[Rs]</td></tr>
+        <tr><td>ALU</td><td class="sep">Y ← ALU sonucu (işlev IR'den)</td></tr>
+        <tr><td>DMOku / DMYaz</td><td class="sep">veri belleği okuma / yazma</td></tr>
+        <tr><td>RegYaz</td><td class="sep">yazmaç dosyasına yazma</td></tr>
+        <tr><td>BayrakYaz</td><td class="sep">Z, C, N flip-floplarını yükler</td></tr>
+        <tr><td>PCYükle</td><td class="sep">PC ← Y (dallanma alındı)</td></tr>
+        <tr><td>OUTYaz</td><td class="sep">OUT ← B</td></tr>
+        <tr><td>Dur</td><td class="sep">saatin aşama yazmacına ulaşmasını keser (HLT)</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Kontrol denklemleri</h2><span class="ctx">Tahtada</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">Aşama sinyalleri $F, D, E, M, W$ ve kod çözücü çıkışları $q_0 \dots q_{15}$ ile her kontrol sinyalini yazın.</li>
+      <li class="fragment">$PMOku = IRYaz = PCArt = F$, &nbsp; $RegOku = D$, &nbsp; $ALU = E$</li>
+      <li class="fragment">$DMOku = M\,q_6$, &nbsp; $DMYaz = M\,q_7$, &nbsp; $Dur = D\,q_{15}\,IR_3\,IR_2$</li>
+      <li class="fragment">$RegYaz = W\,(q_0 + \dots + q_6 + q_8 + q_9 + q_{10} + q_{15}\overline{IR_3}IR_2)$. Burada $q_0 + \dots + q_6 = \overline{IR_7}\,\overline{IR_6 IR_5 IR_4}$: tek bir kapı.</li>
+      <li class="fragment">$BayrakYaz = W\,(q_0 + q_1 + q_2 + q_3 + q_4 + q_{10})$, &nbsp; $OUTYaz = W\,q_{15}\,\overline{IR_3}\,\overline{IR_2}$</li>
+      <li class="fragment">$\text{PCYükle} = W\,(q_{11}\,k + q_{12} + q_{13}\,Z + q_{14}\,\overline{Z})$; $k$, girişleri $1, Z, C, N$ ve seçmesi $IR_3IR_2$ olan 4×1 çoklayıcının çıkışı.</li>
+      <li class="fragment sonuc">Sonraki aşama: $F \to D$; $D \to E$ ($\overline{q_{15}}$), $W$ ($q_{15}\overline{IR_3}$), $F$ ($q_{15}IR_3$); $E \to M$ ($q_6 + q_7$), değilse $W$; $M \to W$ ($q_6$), $F$ ($q_7$); $W \to F$.</li>
+    </ol>
+    <div class="gorsel">
+      <table class="ard-t">
+        <tr><th>Aşama</th><th class="sep">Etkin sinyaller</th><th class="sep">Hangi komutlarda</th></tr>
+        <tr><td>F</td><td class="sep">PMOku, IRYaz, PCArt</td><td class="sep">hepsi</td></tr>
+        <tr><td>D</td><td class="sep">RegOku (+ Dur)</td><td class="sep">hepsi (Dur: HLT)</td></tr>
+        <tr><td>E</td><td class="sep">ALU</td><td class="sep">sistem komutları hariç</td></tr>
+        <tr><td>M</td><td class="sep">DMOku / DMYaz</td><td class="sep">LD / ST</td></tr>
+        <tr><td>W</td><td class="sep">RegYaz, BayrakYaz, PCYükle, OUTYaz</td><td class="sep">ST, NOP, HLT hariç</td></tr>
+      </table>
+      <p class="not">Çoklayıcı seçimleri de denklemdir: yazılacak veri $= MDR$ ($q_6$), $IN$ ($q_{15}$) ya da $Y$; yazılacak yazmaç $= 0$ ($q_8 + q_9$) ya da $Rd$; ALU'nun A girişi $= PC$ ($q_{12} + q_{13} + q_{14}$) ya da A.</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Kontrol biriminin ASM diyagramı</h2><span class="ctx">11. haftanın yöntemi</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">Aşama yazmacının geçişlerini ASM diyagramıyla gösterin.</li>
+      <li class="fragment">Her durum kutusu bir aşamadır; içinde o aşamanın RTL'i yazar.</li>
+      <li class="fragment">D'den sonra karar kutusu $q_{15}$: sistem komutu mu? Evetse $IR_3$'e bakılır: NOP/HLT doğrudan F'ye, OUT/IN W'ye gider.</li>
+      <li class="fragment">E'den sonra karar kutusu $q_6 + q_7$: bellek komutu mu? Evetse M'ye.</li>
+      <li class="fragment">M'den sonra $q_6$: LD ise W'ye (yazmaca yazılacak), ST ise doğrudan F'ye.</li>
+      <li class="fragment sonuc">One-hot gerçeklemede her durum bir D flip-flop: $D_F = W + M q_7 + D q_{15} IR_3$, $D_D = F$, $D_E = D\,\overline{q_{15}}$, $D_M = E(q_6 + q_7)$, $D_W = E\,\overline{(q_6+q_7)} + M q_6 + D q_{15}\overline{IR_3}$.</li>
+    </ol>
+    <div class="gorsel"><svg class="rs-asm"></svg></div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Alıştırma: makine kodu</h2><span class="ctx">Yeni soru'ya basın</span></div>
+  <div class="ard" data-tur="risc-kodla"></div>
+</section>
+
+<section>
+  <div class="head"><h2>Alıştırma: ALU ve bayraklar</h2><span class="ctx">Yeni soru'ya basın</span></div>
+  <div class="ard" data-tur="risc-alu"></div>
+</section>
+
+<section>
+  <div class="head"><h2>Alıştırma: aşamalar ve kontrol sinyalleri</h2><span class="ctx">Yeni soru'ya basın</span></div>
+  <div class="ard" data-tur="risc-asama"></div>
+</section>
+
+<section>
+  <div class="head"><h2>Assembly dili nasıl tasarlanır?</h2><span class="ctx">Bitlerden okunur bir dile</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">İşlemci yalnızca <code>0000 01 00</code> gibi baytları anlar. Programcı için bu bitlere birebir karşılık gelen, okunur bir dil tasarlayalım.</li>
+      <li class="fragment"><b>1. Her işlem koduna bir ad:</b> 0000 → <code>ADD</code>, 0110 → <code>LD</code>, 1110 → <code>BNZ</code>. Ad, işin ne olduğunu hatırlatır (İngilizce anımsatıcılar: <i>add</i>, <i>load</i>, <i>branch if not zero</i>).</li>
+      <li class="fragment"><b>2. Alt işlevlere ayrı adlar:</b> 1010 tekli grubunda Rs alanı işlevi seçer; programcı bitleri değil adı yazar: <code>SHL</code>, <code>SHR</code>, <code>INC</code>, <code>DEC</code>. Aynı biçimde 1011 → <code>J/JZ/JC/JN</code>, 1111 → <code>OUT/IN/NOP/HLT</code>.</li>
+      <li class="fragment"><b>3. İşlenen sırası alanların sırası:</b> önce Rd, sonra Rs: <code>ADD R1, R2</code> = 0000 <u>01</u> <u>10</u>. Yazmaç adları 2 bitlik alanın değeridir: R0 = 00 … R3 = 11.</li>
+      <li class="fragment"><b>4. Bellek erişimi görünür olsun:</b> <code>LD R1, (R2)</code>: parantez “R2'deki adres” demektir; makine kodunda parantez yoktur, yalnızca okunurluk içindir.</li>
+      <li class="fragment"><b>5. Adres yerine ad:</b> programcı adres saymak yerine <b>etiket</b> yazar; dallanma uzaklığını ve veri adreslerini çevirici hesaplar.</li>
+      <li class="fragment"><b>6. Donanımda olmayan kolaylıklar:</b> <b>sözde komutlar</b> (<code>LDI</code> → LI, LUI, MOV; <code>CLR</code> → XOR) ve <b>yönergeler</b> (<code>.data</code>, <code>.code</code>, <code>DB</code>, <code>.org</code>). Bunlar dili zenginleştirir ama işlemciye yeni bir şey eklemez.</li>
+      <li class="fragment sonuc">Kural: assembly ile makine dili arasında (sözde komutlar dışında) <b>bire bir</b> karşılık vardır. Bu yüzden assembly bir “programlama dili” olduğu kadar makine kodunun okunur yazılışıdır.</li>
+    </ol>
+    <div class="gorsel">
+      <table class="rs-isa">
+        <tr><th>Bitler</th><th>Assembly'deki karşılığı</th><th>Örnek</th></tr>
+        <tr><td class="kod">IR[7:4] = 0000</td><td class="dim">komut adı</td><td>ADD</td></tr>
+        <tr><td class="kod">IR[3:2] = 01</td><td class="dim">ilk işlenen (Rd)</td><td>R1</td></tr>
+        <tr><td class="kod">IR[1:0] = 10</td><td class="dim">ikinci işlenen (Rs)</td><td>R2</td></tr>
+        <tr class="ust"><td class="kod">1010 dd 11</td><td class="dim">işlev bitleri addadır</td><td>DEC Rd</td></tr>
+        <tr><td class="kod">1011 01 ss</td><td class="dim">koşul bitleri addadır</td><td>JZ Rs</td></tr>
+        <tr class="ust"><td class="kod">1110 uuuu</td><td class="dim">uzaklık etiketten hesaplanır</td><td>BNZ DONGU</td></tr>
+        <tr><td class="kod">1000 kkkk</td><td class="dim">sabit sayı ya da etiket</td><td>LI 5</td></tr>
+        <tr class="ust"><td class="kod">— (yok)</td><td class="dim">sözde komut</td><td>LDI R3, 200</td></tr>
+        <tr><td class="kod">— (yok)</td><td class="dim">yönerge</td><td>.data · DB 3</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Assembly ve makine dili</h2><span class="ctx">Assembly dilinin tasarımı</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">İşlemci yalnızca ikili kodu anlar. İnsanlar için okunur bir dil: <b>assembly</b>. Çevirici (assembler) her satırı makine koduna çevirir.</li>
+      <li class="fragment"><b>Satır yapısı:</b> <code>ETİKET: KOMUT işlenenler ; yorum</code>. Etiket, o satırın adresine verilen addır.</li>
+      <li class="fragment"><b>Yönergeler:</b> <code>.data</code> ile veri belleğine <code>DB 3, 8, 12</code> gibi başlangıç değerleri; <code>.code</code> ile tekrar komutlara geçilir. Veri etiketleri veri belleği adresleridir.</li>
+      <li class="fragment"><b>Sözde komutlar:</b> <code>LDI Rd, sayı</code> → LI/LUI/MOV; <code>CLR Rd</code> → XOR Rd, Rd.</li>
+      <li class="fragment"><b>İki geçiş:</b> 1. geçişte her satırın adresi ve etiketler bulunur (ileriye dallanma için gerekli); 2. geçişte alanlar kodlanır.</li>
+      <li class="fragment sonuc">Sayılar onluk (37), onaltılık (0x25) ya da ikili (0b00100101) yazılabilir. Simülatörde “Sonraki satır” her satırın alan alan çevirisini gösterir.</li>
+    </ol>
+    <div class="gorsel">
+      <table class="rs-list" data-program="toplam"></table>
+      <p class="not">İlk program: iki sayının toplamı. Her satırın makine kodu işlem kodu | Rd | Rs alanlarına ayrılmış olarak gösteriliyor.</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Göreli dallanma uzaklığı</h2><span class="ctx">Tahtada</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">Geri sayım döngüsündeki <code>BNZ DONGU</code> komutunun makine kodunu bulun.</li>
+      <li class="fragment"><code>LDI R1, 5</code> iki komuta açılır (LI 5, MOV R1, R0): adres 0 ve 1. Böylece DONGU = 2.</li>
+      <li class="fragment">OUT R1 adres 2, DEC R1 adres 3, BNZ DONGU adres 4.</li>
+      <li class="fragment">BNZ getirildiğinde PC zaten artmıştır: PC = 4 + 1 = 5.</li>
+      <li class="fragment">Uzaklık = hedef − PC = 2 − 5 = −3. 4 bitlik ikiye tümleyen: $-3 = 1101$.</li>
+      <li class="fragment">İşlem kodu BNZ = 1110. Makine kodu: $1110\ 1101$.</li>
+      <li class="fragment sonuc">Yürütmede: $Y \leftarrow PC + (-3) = 2$; $Z = 0$ ise $PC \leftarrow 2$. Uzaklık −8…+7 dışına çıkarsa çevirici hata verir; o zaman <code>LDI R2, HEDEF</code> ve <code>J R2</code> kullanılır.</li>
+    </ol>
+    <div class="gorsel">
+      <table class="rs-list" data-program="dongu"></table>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Çevirici nasıl çalışır: iki geçiş</h2><span class="ctx">Tahtada</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">Çevirici (assembler), assembly metnini program ve veri belleğine yüklenecek baytlara çeviren programdır. Simülatördeki “Çevir” düğmesi tam olarak bunu yapar.</li>
+      <li class="fragment"><b>Sorun:</b> <code>BNZ SON</code> gibi ileriye dallanmada, SON etiketinin adresi o satıra gelindiğinde henüz bilinmez.</li>
+      <li class="fragment"><b>1. geçiş:</b> satırlar baştan sona okunur, her komutun adresi sayılır (adres sayacı), her etiket ve adresi <b>etiket tablosuna</b> yazılır. Veri bölümünde de DB'lerin adresleri sayılır. Henüz kod üretilmez.</li>
+      <li class="fragment">Sözde komutların boyu değişebilir (<code>LDI R1, 5</code> iki, <code>LDI R1, 200</code> üç komut); boylar kesinleşene kadar sayım tekrarlanır.</li>
+      <li class="fragment"><b>2. geçiş:</b> her satır alan alan kodlanır: işlem kodu tablodan, yazmaç numaraları adlardan, sabitler sayılardan; dallanmalarda uzaklık = hedef − (komutun adresi + 1).</li>
+      <li class="fragment">Hatalar bu sırada yakalanır: bilinmeyen komut, eksik işlenen, R4 gibi olmayan yazmaç, aralık dışı sabit, tanımsız ya da iki kez tanımlı etiket, çok uzak dallanma.</li>
+      <li class="fragment sonuc">Sonuç: program belleği baytları + veri belleğinin ilk değerleri. Simülatörde “Sonraki satır” 2. geçişi satır satır gösterir.</li>
+    </ol>
+    <div class="gorsel">
+      <table class="rs-list" data-program="dongu"></table>
+      <p class="not">Geri sayım programı çevrilmiş hâliyle. 1. geçişin etiket tablosu: DONGU = 2 (LDI R1, 5 iki komut kaplar). 2. geçişte <code>BNZ DONGU</code> (adres 4) için uzaklık = 2 − 5 = −3 → 1110 1101.</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Assembly rehberi ve görevler</h2><span class="ctx">Ödev</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">İşlemciyi bit düzeyinde kurduk ve üstüne bir dil tasarladık. Şimdi sıra bu dille program yazmakta.</li>
+      <li class="fragment"><b>Okuyun:</b> assembly rehberi; satır yapısı, yönergeler, her komut grubu için çalışan örnekler, komut tablosu ve sık yapılan hatalar.</li>
+      <li class="fragment"><b>Deneyin:</b> rehberdeki her örneğin altındaki “Simülatörde dene” ile kodu simülatöre yükleyin; “Komut” ve “Aşama” ile yazmaçların ve belleğin nasıl değiştiğini izleyin.</li>
+      <li class="fragment"><b>Çözün:</b> rehberin sonundaki beş görevi (geri sayım, çarpma, tek/çift, dizinin en büyüğü, 1 bitlerini sayma) simülatörde yazıp çalıştırın.</li>
+      <li class="fragment sonuc">Program yazma kalıplarını II. bölümde çalışacağız. Görevlerin çözümleri II. bölümün sonunda; önce kendiniz deneyin.</li>
+    </ol>
+    <div class="gorsel">
+      <div class="gelecek">
+        <a class="buyuk" href="assembly-rehber.html" target="_blank" rel="noopener">Assembly rehberini aç →</a>
+        <a class="buyuk ikinci" href="simulator.html" target="_blank" rel="noopener">Simülatörü aç →</a>
+      </div>
+      <table class="rs-list" data-program="toplam"></table>
+      <p class="not">İlk program: 5 + 7. Her satırın yanında I. bölümde öğrendiğimiz makine kodu.</p>
+    </div>
+  </div>
+</section>
+
+<section class="cover">
+  <div class="slide-body">
+    <div class="course">Sayısal tasarım · 14. hafta · II. bölüm</div>
+    <h1>RISC İşlemci II: Assembly ile programlama</h1>
+    <p>I. bölümde Basit-RISC'i bit düzeyinde kurduk ve assembly dilini tasarladık. Bu bölümde tamamen program yazıyoruz: bir problemi adım adım assembly'ye çevirmek, sık kullanılan kalıplar, hata ayıklama ve assembly rehberindeki görevlerin çözümleri.</p>
+    <ol class="icindekiler">
+      <li>Program yazma adımları</li>
+      <li>Program kalıpları</li>
+      <li>Örnek: dizinin toplamı</li>
+      <li>Örnek: ardışık toplamayla çarpım</li>
+      <li>Örnek: iki sayıdan büyüğü</li>
+      <li>Hata ayıklama</li>
+      <li>Simülatör</li>
+      <li>Görevlerin çözümleri</li>
+      <li>Alıştırma: programı izle</li>
+      <li>Dönem tekrarı</li>
+    </ol>
+    <p class="keys">Önce <a href="assembly-rehber.html">assembly rehberine</a> göz atın. Kod örneklerinin altındaki “Simülatörde dene” düğmesi kodu simülatöre yükler.</p>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Program yazma adımları</h2><span class="ctx">Problemden koda</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">Örnek problem: 1'den N'ye kadar sayıların toplamını bulun (N = 6, sonuç 21).</li>
+      <li class="fragment"><b>1. Algoritma:</b> önce sözde kodla düşünün: <code>toplam ← 0; sayaç ← N; sayaç ≠ 0 olduğu sürece { toplam ← toplam + sayaç; sayaç ← sayaç − 1 }; yaz(toplam)</code>.</li>
+      <li class="fragment"><b>2. Yazmaç planı:</b> her değişkene bir yazmaç: toplam → R1, sayaç → R2. R0'ı geçici bırakın (LI/LDI onu kullanır). Dört yazmaç yetmezse değerleri veri belleğinde tutun.</li>
+      <li class="fragment"><b>3. Kalıplarla kodlayın:</b> “sayaç ≠ 0 olduğu sürece” sayaçlı döngü kalıbıdır: gövde, <code>DEC</code>, <code>BNZ</code>.</li>
+      <li class="fragment"><b>4. Beklenen sonucu önceden hesaplayın:</b> 6 + 5 + 4 + 3 + 2 + 1 = 21. Test, bu değerle karşılaştırmaktır.</li>
+      <li class="fragment"><b>5. Simülatörde deneyin:</b> önce “Komut” ile bir iki tur izleyin, sonra “Çalıştır”. Farklı N değerleriyle (1, 0!) tekrar deneyin.</li>
+      <li class="fragment sonuc">N = 0 iken bu program 0 yerine yanlış sonuç verir: <code>DEC</code> 0'ı 255 yapar ve döngü 255 kez döner. Sınır durumlarını düşünmek programlamanın parçasıdır.</li>
+    </ol>
+    <div class="gorsel">
+      <pre class="kod">; 1'den N'ye kadar toplam (N = 6 → 21)
+        CLR  R1          ; toplam ← 0
+        LDI  R2, 6       ; sayaç ← N
+DONGU:  ADD  R1, R2      ; toplam ← toplam + sayaç
+        DEC  R2          ; sayaç ← sayaç − 1
+        BNZ  DONGU       ; sayaç ≠ 0 ise tekrar
+        OUT  R1          ; 21
+        HLT</pre>
+      <p class="beklenen">Beklenen çıkış: <b>21</b></p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Program kalıpları</h2><span class="ctx">Yüksek düzeyden assembly'ye</span></div>
+  <table class="kalip">
+    <tr><th>Yüksek düzeyde</th><th>Basit-RISC assembly</th><th>Not</th></tr>
+    <tr><td>N kez tekrarla</td><td><pre>        LDI  R3, N
+DONGU:  ...           ; gövde
+        DEC  R3
+        BNZ  DONGU</pre></td><td>Gövde 8 komuttan uzunsa dönüş için J kullanın.</td></tr>
+    <tr><td>a = b ise …</td><td><pre>        MOV  R0, R1
+        XOR  R0, R2      ; eşitse Z = 1
+        BZ   ESIT</pre></td><td>SUB da olur; XOR ve SUB, R1 ile R2'yi bozmasın diye kopya üzerinde.</td></tr>
+    <tr><td>a ≥ b ise … (işaretsiz)</td><td><pre>        MOV  R0, R1
+        SUB  R0, R2      ; C = 1 ⇔ R1 ≥ R2
+        LI   BUYUK       ; R0 ← hedef (bayrak korunur)
+        JC   R0</pre></td><td>C'ye bakan göreli dallanma yoktur; J komutları adresi yazmaçtan alır.</td></tr>
+    <tr><td>dizi[i] üzerinde gez</td><td><pre>        LDI  R2, DIZI    ; adres
+DONGU:  LD   R1, (R2)
+        ...
+        INC  R2</pre></td><td>Etiket adres verir; değer için LD.</td></tr>
+    <tr><td>uzak yere git</td><td><pre>        LDI  R3, HEDEF
+        J    R3</pre></td><td>Hedef 0–15 arasındaysa <code>LI HEDEF</code> + <code>J R0</code> bir komut daha kısadır.</td></tr>
+    <tr><td>x × 2, x ÷ 2</td><td><pre>        SHL  R1
+        SHR  R1</pre></td><td>Çıkan bit C'de; bit saymak için kullanılır.</td></tr>
+  </table>
+</section>
+
+<section>
+  <div class="head"><h2>Örnek: bellekteki dizinin toplamı</h2><span class="ctx">Programlama</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">Veri belleğindeki dört sayıyı (3, 8, 12, 6) toplayıp sonucu dizinin hemen arkasına yazın.</li>
+      <li class="fragment">R2 adres göstergesi (pointer), R3 sayaç, R1 toplam; R0 her turda okunan eleman.</li>
+      <li class="fragment"><code>LD R0, (R2)</code>: yazmaçtaki adresle belleğe erişim. Adres her turda <code>INC R2</code> ile artar.</li>
+      <li class="fragment"><code>DEC R3</code> Z bayrağını günceller; <code>BNZ DONGU</code> sayaç sıfırlanana kadar döner.</li>
+      <li class="fragment">Döngü bittiğinde R2 = 4 = SONUC: <code>ST R1, (R2)</code>.</li>
+      <li class="fragment sonuc">Sonuç 29; 13 komut, 28 komut yürütmesi, 113 saat çevrimi.</li>
+    </ol>
+    <div class="gorsel"><table class="rs-list" data-program="dizi"></table></div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Örnek: ardışık toplamayla çarpım</h2><span class="ctx">Programlama</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">Basit-RISC'te çarpma komutu yok. $X \times Y$'yi, X'i Y kez toplayarak bulun.</li>
+      <li class="fragment">X ve Y veri belleğinden yüklenir: R1 ← X, R3 ← Y (sayaç). Toplam R0'da.</li>
+      <li class="fragment"><code>OR R3, R3</code>: R3 değişmez ama Z güncellenir. Y = 0 ise döngüye hiç girilmez.</li>
+      <li class="fragment">Döngü: <code>ADD R0, R1</code>, <code>DEC R3</code>, <code>BNZ DONGU</code>.</li>
+      <li class="fragment sonuc">6 × 7 = 42; 33 komut, 131 saat. (12. haftadaki sıralı çarpıcı aynı işi kaydırma ve toplama ile çok daha az adımda yapar.)</li>
+    </ol>
+    <div class="gorsel"><table class="rs-list" data-program="carpim"></table></div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Örnek: iki sayıdan büyüğü</h2><span class="ctx">Programlama</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">X ve Y'den büyük olanı (işaretsiz) çıkışa yazın.</li>
+      <li class="fragment">Karşılaştırma çıkarmayla yapılır: $X - Y$; $C = 1$ ise ödünç yoktur, yani $X \ge Y$.</li>
+      <li class="fragment">X'i bozmamak için önce kopyalanır: <code>MOV R0, R1</code>, sonra <code>SUB R0, R3</code>.</li>
+      <li class="fragment">C'ye göre dallanma yalnız J ailesinde var: hedef bir yazmaca yüklenir (<code>LDI R2, XBUY</code>). LI ve MOV bayrakları değiştirmediği için C korunur.</li>
+      <li class="fragment sonuc">X = 37, Y = 58 için çıkış 58. Değerleri simülatörde veri bölümünden değiştirip deneyin.</li>
+    </ol>
+    <div class="gorsel"><table class="rs-list" data-program="buyuk"></table></div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Hata ayıklama</h2><span class="ctx">Program yanlış sonuç veriyorsa</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">Simülatör, programın içine bakmanızı sağlar. Yanlış sonucu tahminle değil gözlemle bulun.</li>
+      <li class="fragment"><b>Çeviri hataları:</b> “Çevir” satır numarasıyla Türkçe hata verir (bilinmeyen komut, R4, tanımsız etiket, uzak dallanma). Önce bunları düzeltin.</li>
+      <li class="fragment"><b>Kesme noktası:</b> program belleğinde şüphelendiğiniz satırın adresine tıklayın; “Çalıştır” orada durur. Döngünün başına konan kesme noktası her turda durdurur.</li>
+      <li class="fragment"><b>Komut komut ilerleyin:</b> her “Komut”tan sonra yazmaçları kendi beklediğinizle karşılaştırın. İlk farklılığın olduğu komut hatanın yeridir.</li>
+      <li class="fragment"><b>Bayrakları izleyin:</b> dallanma beklenmedik yere gidiyorsa ZCN satırına bakın; son bayrak güncelleyen komut hangisiydi?</li>
+      <li class="fragment"><b>Sonsuz döngü:</b> simülatör 20 000 aşamadan sonra durur. Sayacın döngü içinde azaldığından ve sıfıra ulaşabildiğinden emin olun.</li>
+      <li class="fragment sonuc">Rehberdeki “sık yapılan hatalar” listesi en yaygın yedi hatayı özetler: R0'ı kalıcı değer için kullanmak, HLT'yi unutmak, yanlış bayrağa bakmak …</li>
+    </ol>
+    <div class="gorsel">
+      <pre class="kod">; HATALI: 3 kez 7 yazması gerekirdi
+        LDI  R2, 3       ; sayaç
+        LDI  R1, 7       ; R0 bozuldu, sorun değil
+DONGU:  OUT  R1
+        DEC  R2
+        LI   2           ; ← bayrakları değiştirmez
+        ADD  R0, R0      ; ← HATA: Z'yi bu belirler
+        BNZ  DONGU
+        HLT</pre>
+      <p class="beklenen">Bu program sonsuz döngüye girer: BNZ, DEC'in değil ADD'in Z bayrağına bakar. ADD'i DEC'ten önceye alın.</p>
+    </div>
+  </div>
+</section>
+
+<section class="tam">
+  <div class="head"><h2>Basit-RISC simülatörü</h2><span class="ctx">Yazın · çevirin · aşama aşama çalıştırın</span></div>
+  <div class="rs-sim" data-mod="tam" data-program="dongu"></div>
+</section>
+
+<section>
+  <div class="head"><h2>Görevlerin çözümleri (1)</h2><span class="ctx">Assembly rehberindeki görevler</span></div>
+  <div class="cozumler">
+    <div class="cozum">
+      <h3>1. Geri sayım</h3>
+      <p>İki sayaç: yazılan sayı (R1) ve kaç kez yazılacağı (R3). Döngünün sonu R3'ün DEC'ine bakar.</p>
+      <pre class="kod">; Görev 1: 10, 8, 6, 4, 2, 0
+        LDI  R1, 10      ; yazılacak sayı
+        LDI  R3, 6       ; 6 sayı yazılacak
+DONGU:  OUT  R1
+        DEC  R1
+        DEC  R1          ; 2 azalt
+        DEC  R3          ; sayaç; sıfırsa Z = 1
+        BNZ  DONGU
+        HLT</pre>
+      <p class="beklenen">Beklenen çıkış: <b>10, 8, 6, 4, 2, 0</b></p>
+    </div>
+    <div class="cozum">
+      <h3>2. Çarpma</h3>
+      <p>6'yı 7 kez toplamak: toplam R3'te birikir, R2 sayaçtır.</p>
+      <pre class="kod">; Görev 2: 6 × 7 = 42 (ardışık toplama)
+        LDI  R1, 6
+        LDI  R2, 7       ; sayaç
+        CLR  R3          ; toplam ← 0
+DONGU:  ADD  R3, R1      ; toplam ← toplam + 6
+        DEC  R2
+        BNZ  DONGU       ; 7 kez
+        OUT  R3          ; 42
+        HLT</pre>
+      <p class="beklenen">Beklenen çıkış: <b>42</b></p>
+    </div>
+    <div class="cozum">
+      <h3>3. Tek mi çift mi?</h3>
+      <p>Sayının tek olması en düşük bitinin 1 olmasıdır. AND ile maskeleme; dallanma gerekmez.</p>
+      <pre class="kod">; Görev 3: anahtarlardaki sayı tekse 1, çiftse 0
+        IN   R1
+        LI   1           ; R0 ← 0000 0001 (maske)
+        AND  R1, R0      ; yalnız en düşük bit kalır
+        OUT  R1          ; 1: tek, 0: çift
+        HLT</pre>
+      <p class="beklenen">Beklenen çıkış: <b>anahtarlar 00000101 → 1</b></p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Görevlerin çözümleri (2)</h2><span class="ctx">Karşılaştırma ve uzak atlama</span></div>
+  <div class="cozumler">
+    <div class="cozum">
+      <h3>4. Dizinin en büyüğü</h3>
+      <p>Döngü gövdesi 8 komuttan uzun olduğu için geri dönüş BNZ ile yapılamaz: BZ ile çıkış, LI + J ile dönüş. Karşılaştırma SUB + JC kalıbı.</p>
+      <pre class="kod">; Görev 4: dizinin en büyüğü (41)
+.data
+DIZI:   DB 12, 41, 7, 33
+.code
+        LDI  R2, DIZI    ; R2 ← dizinin adresi (0)
+        LD   R1, (R2)    ; en büyük ← ilk eleman
+DONGU:  INC  R2          ; sonraki eleman
+        LD   R3, (R2)    ; R3 ← eleman
+        MOV  R0, R3
+        SUB  R0, R1      ; C = 1 ⇔ eleman ≥ en büyük
+        LI   YENI        ; R0 ← YENI'nin adresi (bayraklar korunur)
+        JC   R0
+        BR   SONRAKI
+YENI:   MOV  R1, R3      ; en büyük ← eleman
+SONRAKI: LI  3           ; son elemanın adresi
+        XOR  R0, R2      ; R2 = 3 ise Z = 1
+        BZ   BITTI
+        LI   DONGU
+        J    R0          ; uzak geri dönüş
+BITTI:  OUT  R1
+        HLT</pre>
+      <p class="beklenen">Beklenen çıkış: <b>41</b></p>
+    </div>
+    <div class="cozum">
+      <h3>5. 1 bitlerini sayma</h3>
+      <p>8 kez SHL: dışarı çıkan bit C'ye düşer, JC ile sayılır. INC'in bayrakları bozması sorun değil, çünkü BNZ'den hemen önce DEC R3 var.</p>
+      <pre class="kod">; Görev 5: anahtarlardaki 1 bitlerinin sayısı
+        IN   R1
+        CLR  R2          ; sayaç ← 0
+        LDI  R3, 8       ; 8 bit
+DONGU:  SHL  R1          ; çıkan bit C'ye
+        LI   BIR         ; R0 ← BIR'in adresi
+        JC   R0          ; bit 1 ise say
+        BR   SONRA
+BIR:    INC  R2
+SONRA:  DEC  R3
+        BNZ  DONGU
+        OUT  R2
+        HLT</pre>
+      <p class="beklenen">Beklenen çıkış: <b>anahtarlar 10110010 → 4</b></p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Alıştırma: programı izle</h2><span class="ctx">Yeni soru'ya basın</span></div>
+  <div class="ard" data-tur="risc-izle"></div>
+</section>
+
+<section>
+  <div class="head"><h2>Dönem tekrarı: bir işlemciye giden yol</h2><span class="ctx">14 hafta</span></div>
+  <ol class="tekrar">
+    <li><b>Sayı sistemleri:</b> ikiye tümleyen → SUB, N bayrağı, dallanma uzaklığı</li>
+    <li><b>Kodlar ve Boole cebri:</b> ikili kodlar → işlem kodları ve alanlar</li>
+    <li><b>Boole fonksiyonları ve kapılar:</b> kontrol sinyali denklemleri</li>
+    <li><b>Karnaugh haritaları:</b> kontrol denklemlerinin sadeleştirilmesi</li>
+    <li><b>VEDEĞİL/VEYADEĞİL, XOR:</b> Z için VEYADEĞİL, ALU'daki XOR</li>
+    <li><b>Kombinasyonel devreler I:</b> toplayıcı-çıkarıcı → ALU</li>
+    <li><b>Kombinasyonel devreler II:</b> kod çözücü (işlem kodu, yazma kapısı), çoklayıcı (okuma kapıları, ALU girişleri, koşul seçimi)</li>
+    <li><b>Flip-floplar:</b> yazmaç bitleri, Z C N bayrakları</li>
+    <li><b>Ardışıl devre analizi:</b> aşama yazmacının durum tablosu</li>
+    <li><b>Ardışıl devre tasarımı:</b> kontrol birimi bir durum makinesidir</li>
+    <li><b>ASM ve kontrol birimi:</b> kontrol biriminin ASM diyagramı, aşama sayacı + kod çözücü</li>
+    <li><b>Yazmaçlar, sayıcılar ve RTL:</b> PC (yüklemeli sayıcı), yazmaç dosyası, IR; aşamaların RTL'i</li>
+    <li><b>Bellek ve programlanabilir mantık:</b> program ve veri belleği (ROM, RAM), adres kod çözme</li>
+    <li><b>RISC işlemci:</b> ikili tabanda işlemci ve assembly dilinin tasarımı; assembly ile programlama</li>
+    <li class="dim"><b>Ek sunum:</b> akümülatörlü Basit-8</li>
+  </ol>
+</section>
+
+</div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/reveal.js/5.1.0/reveal.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+
+<script src="assets/js/ders.js"></script>
+<script src="assets/js/ardisil.js"></script>
+<script src="assets/js/ard-risc.js"></script>
+<script>
+  // her kod örneğine "Simülatörde dene" bağlantısı
+  document.querySelectorAll("pre.kod").forEach(function (p) {
+    var a = document.createElement("a");
+    a.className = "dene";
+    a.href = "simulator.html?kod=" + encodeURIComponent(p.textContent.replace(/^\n+/, ""));
+    a.target = "_blank"; a.rel = "noopener";
+    a.textContent = "Simülatörde dene →";
+    p.after(a);
+  });
+</script>
+</body>
+</html>

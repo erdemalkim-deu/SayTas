@@ -1,0 +1,574 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Yazmaçlar, sayıcılar ve yazmaç aktarım düzeyi — Sayısal Tasarım</title>
+
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/reveal.js/5.1.0/reveal.min.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Source+Code+Pro:wght@400;500&family=Source+Sans+3:wght@400;600&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
+
+<link rel="stylesheet" href="assets/css/ders.css">
+<link rel="stylesheet" href="assets/css/ardisil.css">
+<style>
+  svg.devre.asm { max-height: 52vh; }
+  .devre .asm-durum.cur { fill: var(--sel); stroke: var(--accent); stroke-width: 2.6; }
+  .devre .asm-git { fill: var(--sel); stroke: var(--muted); stroke-width: 1; }
+  .devre .asm-uc { fill: var(--ink); }
+  .ard-t td .ard-num { width: 5.5em; }
+  table.asm-iz { font-size: 0.72em; }
+  .wz .seg.chips button .katex { font-size: 1em; }
+  .gorsel table.ard-t { align-self: flex-start; }
+  svg.ard-durum.kucuk { max-width: 14em !important; max-height: 24vh; flex: 0 1 14em; }
+  ol.calisma { font-size: 0.8em; line-height: 1.45; padding-left: 1.6em; margin: 0; columns: 2; column-gap: 2.6em; }
+  ol.calisma > li { margin-bottom: 0.7em; break-inside: avoid; }
+  ol.calisma details { margin-top: 0.25em; }
+  ol.calisma summary { cursor: pointer; color: var(--accent); font-weight: 700; }
+  ol.calisma details[open] { color: var(--ok); font-weight: 600; }
+</style>
+<meta name="yayin" content="2026-11-20T12:17:30">
+</head>
+<body>
+<div class="ders-ust"><a href="index.html">← Ders ana sayfası</a></div>
+<div class="reveal">
+<div class="slides">
+
+<section class="cover">
+  <div class="slide-body">
+    <div class="course">Sayısal tasarım · 12. hafta</div>
+    <h1>Yazmaçlar, sayıcılar ve yazmaç aktarım düzeyi</h1>
+    <p>Yazmaçlar ve senkron sayıcılar sayısal sistemlerin veri yolunu oluşturur. Bu hafta onları kuruyor, üzerlerindeki işlemleri yazmaç aktarım gösterimiyle (RTL) yazıyor ve 11. haftanın ASM kontrol birimiyle birleştirerek eksiksiz bir sistem tasarlıyoruz: sıralı ikili çarpıcı.</p>
+    <ol class="icindekiler">
+      <li>Paralel yüklemeli yazmaç</li>
+      <li>Kaydırmalı yazmaç, seri aktarma ve seri toplama</li>
+      <li>Evrensel kaydırmalı yazmaç; tahtada: işlem dizisi</li>
+      <li>Senkron, yukarı/aşağı, BCD ve yüklemeli sayıcılar</li>
+      <li>Keyfi dizili sayıcı</li>
+      <li>Yazmaç aktarım düzeyi ve gösterimi, mikro işlemler</li>
+      <li>RTL çalışma örneği; tahtada: RTL'den veri yoluna</li>
+      <li>Veri yolu ve kontrol birimi, ASMD diyagramı</li>
+      <li>Sıralı ikili çarpıcı; tahtada: 13 × 11</li>
+      <li>Alıştırmalar: sayıcı tasarımı, kaydırma, sayıcı izleme, RTL, çarpıcı</li>
+      <li>Çalışma soruları</li>
+    </ol>
+    <p class="keys">Adım adım çözümler için <kbd>→</kbd> ya da <kbd>Boşluk</kbd>. Konu sırası: M. Morris Mano, <em>Digital Design</em>, Bölüm 6 (dalgalı, halka ve Johnson sayıcı hariç: 11. hafta), 8.1–8.2, 8.4–8.5, 8.7–8.8.</p>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Paralel yüklemeli yazmaç</h2><span class="ctx">Yazmaçlar</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">Dört D flip-floplu bir yazmaç, yeni veriyi yalnızca istendiğinde alsın.</li>
+      <li class="fragment">Saat bütün flip-floplara doğrudan gider; her kenarda her flip-flop $D$ girişini alır.</li>
+      <li class="fragment">Ne zaman yükleneceğini bir <b>Load</b> girişi belirler: her flip-flopun önüne 2×1 çoklayıcı konur.</li>
+      <li class="fragment">$D_i = Load \cdot I_i + \overline{Load} \cdot A_i$</li>
+      <li class="fragment">$Load = 0$: çıkış girişe geri verilir, içerik korunur. $Load = 1$: dört bit aynı kenarda paralel olarak yüklenir.</li>
+      <li class="fragment sonuc">Saati kapılayarak (clock gating) içeriği korumak saat kaymasına yol açar; bu yüzden saat değil, $D$ girişleri kontrol edilir.</li>
+    </ol>
+    <div class="gorsel">
+      <div class="ard-sim" data-sim="yazmac4"></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Kaydırmalı yazmaç ve seri aktarma</h2><span class="ctx">Yazmaçlar</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">Flip-flopları zincirleyin: her flip-flopun çıkışı bir sonrakinin $D$ girişine bağlı.</li>
+      <li class="fragment">Her saat kenarında bilgi bir konum sağa kayar: $A_3 \leftarrow SI$, $A_2 \leftarrow A_3$, $A_1 \leftarrow A_2$, $A_0 \leftarrow A_1$.</li>
+      <li class="fragment">En soldaki girişe <b>seri giriş</b>, en sağdaki çıkışa <b>seri çıkış</b> denir.</li>
+      <li class="fragment"><b>Seri aktarma:</b> A'nın seri çıkışı B'nin seri girişine bağlanır. Dört kenarda A'nın içeriği bit bit B'ye geçer.</li>
+      <li class="fragment">A'nın çıkışı kendi girişine de bağlanırsa (döngüsel kaydırma) A'nın içeriği kaybolmaz.</li>
+      <li class="fragment sonuc">Seri aktarma tek bir hat kullanır ama $n$ kenar sürer; paralel aktarma $n$ hat kullanır ama tek kenarda biter.</li>
+    </ol>
+    <div class="gorsel">
+      <div class="ard-sim" data-sim="kaydir4"></div>
+      <table class="ard-t">
+        <tr><th>Kenar</th><th class="sep">A (döngüsel)</th><th class="sep">B</th></tr>
+        <tr><td>başta</td><td class="sep">1011</td><td class="sep">0010</td></tr>
+        <tr><td>1</td><td class="sep">1101</td><td class="sep">1001</td></tr>
+        <tr><td>2</td><td class="sep">1110</td><td class="sep">1100</td></tr>
+        <tr><td>3</td><td class="sep">0111</td><td class="sep">0110</td></tr>
+        <tr><td>4</td><td class="sep">1011</td><td class="sep">1011</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Seri toplama</h2><span class="ctx">Yazmaçlar</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">İki 4 bitlik sayıyı tek bir tam toplayıcıyla, bit bit toplayın.</li>
+      <li class="fragment">A ve B kaydırmalı yazmaçlardır; en düşük anlamlı bitler ($A_0$, $B_0$) tam toplayıcının $x$ ve $y$ girişlerine gider.</li>
+      <li class="fragment">Elde bir D flip-flopta ($Q$) saklanır ve $z$ girişine geri verilir. Başta $Q = 0$.</li>
+      <li class="fragment">Her kenarda toplam biti $S$, A'nın soluna kayar; elde çıkışı $C$, $Q$'ya yazılır.</li>
+      <li class="fragment">Dört kenar sonra toplam A'dadır (B boşalır). Örnek: $0110 + 0011 = 1001$.</li>
+      <li class="fragment sonuc">Seri toplayıcı ardışıl bir devredir: bir tam toplayıcı ve bir flip-flop, $n$ kenar. Paralel toplayıcı $n$ tam toplayıcıyla aynı işi tek seferde yapar.</li>
+    </ol>
+    <div class="gorsel">
+      <div class="ard-sim" data-sim="seritop"></div>
+      <p class="not">Başlangıç A = 0110 (6), B = 0011 (3). Dört kez saat verin: A = 1001 (9) olmalı.</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Evrensel kaydırmalı yazmaç</h2><span class="ctx">Yazmaçlar</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">Tek bir yazmaç hem sağa hem sola kaydırsın, paralel yüklesin ve içeriğini korusun.</li>
+      <li class="fragment">Her flip-flopun önünde bir 4×1 çoklayıcı vardır; seçme girişleri $S_1S_0$ bütün çoklayıcılarda ortaktır.</li>
+      <li class="fragment">$00$: değişmez ($D_i = A_i$). $01$: sağa kaydır ($D_3 =$ sağa seri giriş, $D_i = A_{i+1}$).</li>
+      <li class="fragment">$10$: sola kaydır ($D_0 =$ sola seri giriş, $D_i = A_{i-1}$). $11$: paralel yükle ($D_i = I_i$).</li>
+      <li class="fragment sonuc">Sağa kaydırma ikiye bölme, sola kaydırma ikiyle çarpma gibidir (işaretsiz sayılarda, seri giriş 0 iken).</li>
+    </ol>
+    <div class="gorsel">
+      <div class="ard-sim" data-sim="evrensel"></div>
+      <table class="ard-t">
+        <tr><th>S₁</th><th>S₀</th><th class="sep">İşlem</th></tr>
+        <tr><td>0</td><td>0</td><td class="sep dim">değişmez</td></tr>
+        <tr><td>0</td><td>1</td><td class="sep dim">sağa kaydır</td></tr>
+        <tr><td>1</td><td>0</td><td class="sep dim">sola kaydır</td></tr>
+        <tr><td>1</td><td>1</td><td class="sep dim">paralel yükle</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Tahtada çözelim: evrensel yazmaçla işlem dizisi</h2><span class="ctx">Yazmaçlar</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">4 bitlik evrensel yazmaçta başlangıç $A_3A_2A_1A_0 = 1010$. Beş saat kenarında sırayla aşağıdaki işlemler yapılıyor. Her kenardan sonra içerik nedir?</li>
+      <li class="fragment">1. kenar: $S_1S_0 = 01$ (sağa kaydır), sağ seri giriş = 1. Yeni bit soldan girer, $A_0$ dışarı çıkar: 1101.</li>
+      <li class="fragment">2. kenar: $S_1S_0 = 10$ (sola kaydır), sol seri giriş = 0. Yeni bit sağdan girer: 1010.</li>
+      <li class="fragment">3. kenar: $S_1S_0 = 11$ (paralel yükle), $I = 0110$: 0110.</li>
+      <li class="fragment">4. kenar: $S_1S_0 = 00$ (değişmez): 0110.</li>
+      <li class="fragment">5. kenar: $S_1S_0 = 01$, sağ seri giriş = 0: 0011.</li>
+      <li class="fragment sonuc">Sağa kaydırma (seri giriş 0) işaretsiz sayıyı 2'ye böler: 0110 (6) → 0011 (3). Sola kaydırma 2 ile çarpar.</li>
+    </ol>
+    <div class="gorsel">
+      <table class="ard-t">
+        <tr><th>Kenar</th><th class="sep">$S_1S_0$</th><th>İşlem</th><th class="sep">Seri / paralel giriş</th><th class="sep">$A_3A_2A_1A_0$</th></tr>
+        <tr><td>—</td><td class="sep">—</td><td>başlangıç</td><td class="sep">—</td><td class="sep">1010</td></tr>
+        <tr><td>1</td><td class="sep">01</td><td>sağa kaydır</td><td class="sep">1</td><td class="sep">1101</td></tr>
+        <tr><td>2</td><td class="sep">10</td><td>sola kaydır</td><td class="sep">0</td><td class="sep">1010</td></tr>
+        <tr><td>3</td><td class="sep">11</td><td>paralel yükle</td><td class="sep">0110</td><td class="sep">0110</td></tr>
+        <tr><td>4</td><td class="sep">00</td><td>değişmez</td><td class="sep">—</td><td class="sep">0110</td></tr>
+        <tr><td>5</td><td class="sep">01</td><td>sağa kaydır</td><td class="sep">0</td><td class="sep">0011</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+
+<section>
+  <div class="head"><h2>Senkron ikili sayıcı</h2><span class="ctx">Sayıcılar</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">Bütün flip-floplar aynı saati alsın; hangi bitin tümleneceğine mantık karar versin.</li>
+      <li class="fragment">Bir bit, kendisinden düşük bütün bitler 1 iken tümlenir.</li>
+      <li class="fragment">T flip-floplarla: $T_0 = 1$, $T_1 = A_0$, $T_2 = A_0A_1$, $T_3 = A_0A_1A_2$.</li>
+      <li class="fragment">Bir <b>Count</b> (sayma izni) girişi zincirin başına konur: $Count = 0$ iken bütün $T$'ler 0, sayıcı durur.</li>
+      <li class="fragment">VE kapıları zinciri, bir sonraki 4 bitlik bölüme elde verir: sayıcılar basamaklanabilir.</li>
+      <li class="fragment sonuc">JK flip-floplarla aynı devre $J_i = K_i = T_i$ ile kurulur.</li>
+    </ol>
+    <div class="gorsel">
+      <div class="ard-sim" data-sim="senkron"></div>
+      <svg class="ard-dalga" data-dalga="sayac3" aria-label="3 bitlik senkron sayıcının dalga biçimleri"></svg>
+      <p class="not">$A_0$ saatin yarı frekansında, $A_1$ dörtte biri, $A_2$ sekizde biri frekansında değişir.</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Yukarı/aşağı ve BCD sayıcı</h2><span class="ctx">Sayıcılar</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">Sayıcının yönünü bir girişle seçin; sonra 0–9 arası sayan bir BCD sayıcı kurun.</li>
+      <li class="fragment">Aşağı saymada bir bit, düşük bitlerin hepsi 0 iken tümlenir: $T_2 = \overline{A_1}\,\overline{A_0}$.</li>
+      <li class="fragment">İki giriş: $T_i = Up\cdot(A_{i-1}\cdots A_0) + \overline{Up}\cdot Down\cdot(\overline{A_{i-1}}\cdots\overline{A_0})$. $Up$ önceliklidir.</li>
+      <li class="fragment">BCD sayıcı 1001'den sonra 0000'a döner. T flip-floplarla: $T_{Q1} = 1$, $T_{Q2} = \overline{Q_8}Q_1$, $T_{Q4} = Q_2Q_1$, $T_{Q8} = Q_8Q_1 + Q_4Q_2Q_1$.</li>
+      <li class="fragment">Çıkış $y = Q_8Q_1$, sayı 9 iken 1'dir: bir sonraki onluk basamağa sayma izni verir.</li>
+      <li class="fragment sonuc">Kullanılmayan 1010–1111 durumları tasarımda önemsiz (X) alınır; devre bu durumlardan birinde başlasa da birkaç darbede geçerli diziye döner.</li>
+    </ol>
+    <div class="gorsel">
+      <div class="ard-sim" data-sim="yukasa"></div>
+      <div class="ard-sim" data-sim="bcd"></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Paralel yüklemeli sayıcı</h2><span class="ctx">Sayıcılar</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">Sayıcıya bir başlangıç değeri yüklenebilsin ve senkron olarak sıfırlanabilsin.</li>
+      <li class="fragment">Kontrol girişleri: <b>Clear</b>, <b>Load</b>, <b>Count</b>. Öncelik sırası: Clear &gt; Load &gt; Count.</li>
+      <li class="fragment">$Clear = 1$: sonraki kenarda 0000. $Load = 1$: $I_3..I_0$ yüklenir. $Count = 1$: bir artar. Hepsi 0: değişmez.</li>
+      <li class="fragment">Böyle bir sayıcıdan BCD sayıcı: çıkış 1001 olduğunda VE kapısıyla Load etkinleştirilip 0000 yüklenir.</li>
+      <li class="fragment">Ya da sayma 1001'e gelince Clear verilir. İkisi de 10 durumlu (mod-10) bir döngü verir.</li>
+      <li class="fragment sonuc">Genel olarak: yüklenecek değer ve yükleme anı seçilerek her modlu sayıcı elde edilir.</li>
+    </ol>
+    <div class="gorsel">
+      <div class="ard-sim" data-sim="yuklemeli"></div>
+      <table class="ard-t">
+        <tr><th>Clear</th><th>Load</th><th>Count</th><th class="sep">İşlem</th></tr>
+        <tr><td>1</td><td>X</td><td>X</td><td class="sep dim">0'a sıfırla</td></tr>
+        <tr><td>0</td><td>1</td><td>X</td><td class="sep dim">girişleri yükle</td></tr>
+        <tr><td>0</td><td>0</td><td>1</td><td class="sep dim">bir sonraki sayıya say</td></tr>
+        <tr><td>0</td><td>0</td><td>0</td><td class="sep dim">değişmez</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Keyfi dizili sayıcı</h2><span class="ctx">Sayıcılar</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">JK flip-floplarla $000 \to 001 \to 010 \to 100 \to 101 \to 110 \to 000$ dizisini sayan sayıcıyı tasarlayın.</li>
+      <li class="fragment">Durum tablosu: her durumun ardından gelen durum yazılır; 011 ve 111 kullanılmaz, sonraki durumları X'tir.</li>
+      <li class="fragment">Uyarma tablosundan her flip-flopun $J$, $K$ sütunları doldurulur; kullanılmayan durumlar X.</li>
+      <li class="fragment">Haritalardan: $J_A = K_A = B$, $J_B = C$, $K_B = 1$, $J_C = \overline{B}$, $K_C = 1$.</li>
+      <li class="fragment">Kullanılmayan durumlar kontrol edilir: denklemlerle 011 → 100 ve 111 → 000.</li>
+      <li class="fragment sonuc">İkisi de bir darbede diziye döner: sayıcı <b>kendi kendini başlatır</b>. Diyagramda 011 ve 111'i görün.</li>
+    </ol>
+    <div class="gorsel">
+      <div class="ard-sim" data-sim="keyfi"></div>
+      <svg class="ard-durum" data-sim="keyfi" aria-label="Keyfi dizili sayıcının tam durum diyagramı"></svg>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Yazmaç aktarım düzeyi</h2><span class="ctx">RTL</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">Yüzlerce flip-floplu bir sistemi durum tablosuyla tasarlamak neden pratik değildir, ve bunun yerine ne yapılır?</li>
+      <li class="fragment">$n$ flip-flop $2^n$ durum demektir: 32 bitlik tek bir yazmaç bile $2^{32}$ durumludur. Durum tablosu bu boyutta anlamsızdır.</li>
+      <li class="fragment">Bunun yerine sistem <b>yazmaçlar</b> düzeyinde tanımlanır. Bir yazmaç, bir arada işlem gören flip-floplardır (A, B, R1, PC…).</li>
+      <li class="fragment">RTL tanımının üç parçası: (1) sistemdeki yazmaçlar, (2) yazmaçlardaki verilere uygulanan <b>mikro işlemler</b>, (3) işlemlerin sırasını belirleyen <b>kontrol</b>.</li>
+      <li class="fragment">Mikro işlem: bir saat kenarında bir yazmaçtaki veriye yapılan temel işlem: yükle, temizle, artır, kaydır, topla…</li>
+      <li class="fragment sonuc">Tasarım iki parçaya bölünür: veri yolu (yazmaçlar + işlem devreleri) ve kontrol birimi (bir sonlu durum makinesi). İkisi aynı saatle çalışır.</li>
+    </ol>
+    <div class="gorsel">
+      <svg class="devre" data-asm-blok="1" aria-label="Kontrol birimi ve veri yolu"></svg>
+      <p class="not">Kontrol birimi, durumu ve dışarıdan gelen girişlere (ör. başlatma girişi S) göre veri yoluna hangi mikro işlemlerin yapılacağını söyler; veri yolu da kontrol birimine durum bilgisi (ör. bir sayaç sıfır mı?) gönderir.</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Yazmaç aktarım gösterimi</h2><span class="ctx">RTL</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">Yazmaçlar arasındaki aktarımlar ve koşullar nasıl yazılır?</li>
+      <li class="fragment">$R2 \leftarrow R1$: R1'in içeriği R2'ye kopyalanır (R1 değişmez). Aktarım bir saat kenarında olur.</li>
+      <li class="fragment">Koşullu aktarım: $\text{If } (T_1 = 1) \text{ then } (R2 \leftarrow R1)$. Kısaca $T_1:\; R2 \leftarrow R1$. $T_1$ bir kontrol sinyalidir (çoğunlukla bir durum).</li>
+      <li class="fragment">Virgül, aynı kenarda yapılan işlemleri ayırır: $T_3:\; R2 \leftarrow R1,\; R1 \leftarrow R2$. Bu bir <b>takastır</b>: iki hedef de kenardan önceki değerlerle hesaplanır.</li>
+      <li class="fragment">Diğer örnekler: $R2 \leftarrow R2 + R3$, $R2 \leftarrow R2 - 1$, $R2 \leftarrow \text{shl}\; R2$, $R2 \leftarrow 0$, $R3 \leftarrow M[\text{adres}]$.</li>
+      <li class="fragment sonuc">Donanımda $T_1: R2 \leftarrow R1$, R2'nin paralel yükleme girişine $T_1$ bağlanarak gerçeklenir: yükleme yalnızca $T_1 = 1$ olan kenarda olur.</li>
+    </ol>
+    <div class="gorsel">
+      <table class="ard-t">
+        <tr><th>Sembol</th><th class="sep">Anlamı</th><th class="sep">Örnek</th></tr>
+        <tr><td>harf (+ sayı)</td><td class="sep dim">yazmaç</td><td class="sep">A, MAR, R2</td></tr>
+        <tr><td>parantez</td><td class="sep dim">yazmacın bir kısmı</td><td class="sep">R2(0–7), R2(L)</td></tr>
+        <tr><td>←</td><td class="sep dim">aktarım</td><td class="sep">R1 ← R2</td></tr>
+        <tr><td>virgül</td><td class="sep dim">eşzamanlı işlemleri ayırır</td><td class="sep">R1 ← R2, R2 ← R1</td></tr>
+        <tr><td>köşeli parantez</td><td class="sep dim">bellek adresi</td><td class="sep">R2 ← M[AR]</td></tr>
+        <tr><td>iki nokta</td><td class="sep dim">kontrol koşulu</td><td class="sep">T1: A ← A + 1</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Mikro işlemler</h2><span class="ctx">RTL</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">Veri yolunda yaygın olarak kullanılan mikro işlem türleri nelerdir?</li>
+      <li class="fragment"><b>Aktarım:</b> bir yazmaçtan diğerine kopyalama.</li>
+      <li class="fragment"><b>Aritmetik:</b> toplama, çıkarma (ikiye tümleyenle: $R1 + \overline{R2} + 1$), artırma, azaltma. Toplayıcı-çıkarıcı devresiyle gerçeklenir.</li>
+      <li class="fragment"><b>Mantık:</b> bit bit VE ($\wedge$), VEYA ($\vee$), XOR ($\oplus$), tümleme. Bit maskeleme ve bit kurma için kullanılır.</li>
+      <li class="fragment"><b>Kaydırma:</b> $\text{shl}$ (sola), $\text{shr}$ (sağa). Boşalan bite 0 girer; ikili sayıyı 2 ile çarpar ya da böler.</li>
+      <li class="fragment sonuc">Örnek: $R1 = 1010$, $R2 = 0110$ iken tek kenarda $R1 \leftarrow R1 + R2,\; R2 \leftarrow \text{shr}\; R2$ sonucu $R1 = 0000$ (taşma atılır), $R2 = 0011$.</li>
+    </ol>
+    <div class="gorsel">
+      <table class="ard-t">
+        <tr><th>Gösterim</th><th class="sep">Açıklama</th></tr>
+        <tr><td>R0 ← R1 + R2</td><td class="sep dim">topla</td></tr>
+        <tr><td>R2 ← R2'</td><td class="sep dim">tümle (birin tümleyeni)</td></tr>
+        <tr><td>R2 ← R2' + 1</td><td class="sep dim">ikiye tümleyen (eksi)</td></tr>
+        <tr><td>R0 ← R1 + R2' + 1</td><td class="sep dim">çıkar: R1 − R2</td></tr>
+        <tr><td>R1 ← R1 + 1</td><td class="sep dim">artır</td></tr>
+        <tr><td>R1 ← R1 − 1</td><td class="sep dim">azalt</td></tr>
+        <tr><td>R1 ← R1 ∧ R2</td><td class="sep dim">bit bit VE</td></tr>
+        <tr><td>R1 ← R1 ∨ R2</td><td class="sep dim">bit bit VEYA</td></tr>
+        <tr><td>R1 ← R1 ⊕ R2</td><td class="sep dim">bit bit XOR</td></tr>
+        <tr><td>R1 ← shl R1</td><td class="sep dim">sola kaydır</td></tr>
+        <tr><td>R1 ← shr R1</td><td class="sep dim">sağa kaydır</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>RTL çalışma örneği: koşullu aktarımlar</h2><span class="ctx">RTL</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">4 bitlik yazmaçlar başta $R1 = 0101$ (5), $R2 = 0011$ (3), $R3 = 1000$ (8). Aşağıdaki aktarımlar sırayla $T_0, T_1, T_2, T_3$ durumlarında yapılıyor; x = 1. Her kenardan sonra yazmaçlar nedir?</li>
+      <li class="fragment">$T_0$: $R1 \leftarrow R1 + R2$. 5 + 3 = 8: R1 = 1000. R2 ve R3 değişmez.</li>
+      <li class="fragment">$T_1$: $R2 \leftarrow R1,\; R1 \leftarrow R2$. İkisi de kenardan önceki değerlerle yapılır, yani bir <b>takas</b>: R1 = 0011, R2 = 1000.</li>
+      <li class="fragment">$T_2$: $R3 \leftarrow R3 + 1,\; R1 \leftarrow \text{shl}\, R1$. Aynı kenarda iki farklı yazmaç: R3 = 1001, R1 = 0110.</li>
+      <li class="fragment">$xT_3$: $R2 \leftarrow R2 \wedge R3$ ve $\overline{x}T_3$: $R2 \leftarrow R2 \vee R3$. x = 1 olduğundan VE yapılır: 1000 ∧ 1001 = 1000.</li>
+      <li class="fragment">x = 0 olsaydı VEYA yapılırdı: 1000 ∨ 1001 = 1001.</li>
+      <li class="fragment sonuc">Sonuç (x = 1): R1 = 0110 (6), R2 = 1000 (8), R3 = 1001 (9). Kural: virgülle ayrılan aktarımların hepsi aynı kenarda, eski değerlerle yapılır.</li>
+    </ol>
+    <div class="gorsel">
+      <table class="ard-t">
+        <tr><th>Kenardan sonra</th><th class="sep">R1</th><th class="sep">R2</th><th class="sep">R3</th></tr>
+        <tr><td>başta</td><td class="sep">0101 (5)</td><td class="sep">0011 (3)</td><td class="sep">1000 (8)</td></tr>
+        <tr><td>$T_0$</td><td class="sep">1000 (8)</td><td class="sep">0011 (3)</td><td class="sep">1000 (8)</td></tr>
+        <tr><td>$T_1$</td><td class="sep">0011 (3)</td><td class="sep">1000 (8)</td><td class="sep">1000 (8)</td></tr>
+        <tr><td>$T_2$</td><td class="sep">0110 (6)</td><td class="sep">1000 (8)</td><td class="sep">1001 (9)</td></tr>
+        <tr><td>$T_3$ (x = 1)</td><td class="sep">0110 (6)</td><td class="sep">1000 (8)</td><td class="sep">1001 (9)</td></tr>
+        <tr><td>$T_3$ (x = 0)</td><td class="sep">0110 (6)</td><td class="sep">1001 (9)</td><td class="sep">1001 (9)</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Tahtada çözelim: RTL'den veri yolu ihtiyaçlarına</h2><span class="ctx">RTL</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">Bir önceki slayttaki aktarımları yapacak veri yolunda her yazmacın hangi yeteneklere ve hangi kontrol sinyallerine ihtiyacı vardır?</li>
+      <li class="fragment"><b>R1</b> üç farklı kaynaktan yazılıyor: toplayıcı çıkışı ($T_0$), R2 ($T_1$) ve sola kaydırma ($T_2$). Paralel yüklemeli kaydırmalı yazmaç; yükleme girişinin önünde 2×1 çoklayıcı (toplayıcı / R2).</li>
+      <li class="fragment"><b>R2</b> iki kaynaktan yazılıyor: R1 ($T_1$) ve mantık birimi ($T_3$, VE ya da VEYA). Paralel yüklemeli yazmaç, önünde 2×1 çoklayıcı; mantık birimi x ile VE/VEYA seçer.</li>
+      <li class="fragment"><b>R3</b> yalnızca artırılıyor ($T_2$): sayma girişli bir sayıcı yeter.</li>
+      <li class="fragment">Kontrol sinyalleri durumlardan okunur: R1_yükle = $T_0 + T_1$, R1_kaynak = $T_1$, R1_sola = $T_2$, R2_yükle = $T_1 + T_3$, R3_say = $T_2$.</li>
+      <li class="fragment">Mantık biriminin seçme girişi doğrudan x olabilir: x = 1 → VE, x = 0 → VEYA.</li>
+      <li class="fragment sonuc">Yöntem: her yazmaç için “hangi durumlarda, nereden yazılıyor?” sorusunu sorun. Kaynak sayısı çoklayıcının boyunu, işlem türleri yazmacın türünü (yüklemeli, kaydırmalı, sayıcı) belirler.</li>
+    </ol>
+    <div class="gorsel">
+      <table class="ard-t">
+        <tr><th>Yazmaç</th><th class="sep">Yazıldığı durum</th><th class="sep">Kaynak / işlem</th><th class="sep">Gereken yapı</th></tr>
+        <tr><td>R1</td><td class="sep">$T_0$</td><td class="sep">R1 + R2</td><td class="sep" rowspan="3">yüklemeli, sola kaydırmalı; 2×1 çoklayıcı</td></tr>
+        <tr><td>R1</td><td class="sep">$T_1$</td><td class="sep">R2</td></tr>
+        <tr><td>R1</td><td class="sep">$T_2$</td><td class="sep">shl R1</td></tr>
+        <tr><td>R2</td><td class="sep">$T_1$</td><td class="sep">R1</td><td class="sep" rowspan="2">yüklemeli; 2×1 çoklayıcı</td></tr>
+        <tr><td>R2</td><td class="sep">$T_3$</td><td class="sep">R2 ∧ R3 ya da R2 ∨ R3</td></tr>
+        <tr><td>R3</td><td class="sep">$T_2$</td><td class="sep">R3 + 1</td><td class="sep">sayıcı</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+
+<section>
+  <div class="head"><h2>Veri yolu ve kontrol birimi</h2><span class="ctx">Tasarım yaklaşımı</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">RTL tasarımda iş bölümü nasıl yapılır?</li>
+      <li class="fragment"><b>Veri yolu (datapath):</b> yazmaçlar, sayaçlar, toplayıcılar, çoklayıcılar… Mikro işlemleri <i>yapar</i>.</li>
+      <li class="fragment"><b>Kontrol birimi:</b> bir sonlu durum makinesi. Hangi kenarda hangi mikro işlemin yapılacağına <i>karar verir</i>.</li>
+      <li class="fragment">Kontrol → veri yolu: <b>kontrol sinyalleri</b> (yükle, temizle, artır, kaydır…).</li>
+      <li class="fragment">Veri yolu → kontrol: <b>durum sinyalleri</b> (bir bit 1 mi, sayaç sıfır mı, A > B mi…). Dış girişler (S = başlat) de kontrol birimine gelir.</li>
+      <li class="fragment sonuc">Kontrol biriminin davranışı bir ASM diyagramıyla gösterilir. Bu diyagram hem işlemlerin sırasını hem de her durumda yapılan mikro işlemleri bir arada verir.</li>
+    </ol>
+    <div class="gorsel">
+      <svg class="devre" data-asm-blok="1" aria-label="Kontrol birimi ve veri yolu"></svg>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Veri yolu ve ASMD diyagramı</h2><span class="ctx">Mano, Bölüm 8.4–8.5</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">11. haftadaki E, F ve A sayacı örneğine geri dönelim: ASM diyagramındaki yazmaç işlemlerini yapacak veri yolunda hangi kontrol sinyalleri gerekir?</li>
+      <li class="fragment">Her mikro işlem, durum ve koşulların bir VE'si olan bir kontrol sinyaliyle tetiklenir:</li>
+      <li class="fragment">$T_0S$: A'yı temizle, F'yi temizle. &nbsp; $T_1$: A'yı artır.</li>
+      <li class="fragment">$T_1\overline{A_3}$: E'yi temizle. &nbsp; $T_1A_3$: E'yi kur. &nbsp; $T_2$: F'yi kur.</li>
+      <li class="fragment">Veri yolu: 4 bitlik eşzamanlı sayaç (temizle/artır girişli) ve E, F için JK flip-floplar; kontrol: $T_0, T_1, T_2$ durumlarını üreten bir makine.</li>
+      <li class="fragment"><b>ASMD</b> (veri yolu için ASM): durum kutularına yalnızca kontrol sinyalleri yazılmaz, yazmaç işlemleri de okların yanında/koşullu kutularda gösterilir. Durum kutusu durumun adını, işlemler de veri yolunu tanımlar.</li>
+      <li class="fragment sonuc">Böylece tek bir diyagramdan hem kontrol biriminin durum geçişleri hem de veri yolunun ihtiyaç duyduğu işlemler okunur.</li>
+    </ol>
+    <div class="gorsel">
+      <table class="ard-t">
+        <tr><th>Kontrol sinyali</th><th class="sep">Veri yolu işlemi</th></tr>
+        <tr><td>T₀ S</td><td class="sep">A ← 0, F ← 0</td></tr>
+        <tr><td>T₁</td><td class="sep">A ← A + 1</td></tr>
+        <tr><td>T₁ A₃'</td><td class="sep">E ← 0</td></tr>
+        <tr><td>T₁ A₃</td><td class="sep">E ← 1</td></tr>
+        <tr><td>T₂</td><td class="sep">F ← 1</td></tr>
+      </table>
+      <p class="not">E için JK flip-flop: $J_E = T_1A_3$, $K_E = T_1\overline{A_3}$. F için: $J_F = T_2$, $K_F = T_0S$. Sayacın temizleme girişi $T_0S$, sayma girişi $T_1$.</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Sıralı ikili çarpıcı: algoritma</h2><span class="ctx">Mano, Bölüm 8.7</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">İki $n$ bitlik işaretsiz sayıyı tek bir toplayıcıyla, $n$ adımda çarpın.</li>
+      <li class="fragment">Kâğıt üzerinde: çarpanın her biti 1 ise çarpılan, uygun kaydırılmış olarak kısmi çarpıma eklenir.</li>
+      <li class="fragment">Donanımda çarpılan sola kaydırılmaz; bunun yerine kısmi çarpım <b>sağa</b> kaydırılır. Böylece $n$ bitlik toplayıcı yeter.</li>
+      <li class="fragment">Yazmaçlar: B (çarpılan), Q (çarpan), A (kısmi çarpımın üst yarısı), C (toplamanın eldesi), P (adım sayacı, başta $n$).</li>
+      <li class="fragment">Her adımda: $Q_0 = 1$ ise $A \leftarrow A + B$ (elde C'ye); sonra $C, A, Q$ birleşik olarak bir bit sağa kaydırılır. Q'nun incelenen biti dışarı atılır, A'nın en anlamsız biti Q'ya girer.</li>
+      <li class="fragment sonuc">$n$ adım sonra $2n$ bitlik çarpım $AQ$ yazmaçlarındadır.</li>
+    </ol>
+    <div class="gorsel">
+      <svg class="devre" data-carp-blok="1" aria-label="Sıralı çarpıcının veri yolu"></svg>
+      <p class="not">Z sinyali, P sayacı sıfır olduğunda 1 olur ve kontrol birimine işlemin bittiğini söyler.</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Çarpıcının ASMD diyagramı</h2><span class="ctx">Mano, Bölüm 8.7</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">Algoritmayı üç durumlu bir ASMD diyagramıyla yazın.</li>
+      <li class="fragment">$T_0$ (boşta): S = 1 gelince $A \leftarrow 0$, $C \leftarrow 0$, $P \leftarrow n$ ve $T_1$'e geç. (B ve Q daha önce yüklenmiştir.)</li>
+      <li class="fragment">$T_1$ (topla): her zaman $P \leftarrow P - 1$. $Q_0 = 1$ ise koşullu olarak $A \leftarrow A + B$, $C \leftarrow C_{out}$. Her iki durumda $T_2$'ye geç.</li>
+      <li class="fragment">$T_2$ (kaydır): $C, A, Q$ sağa kaydırılır, $C \leftarrow 0$.</li>
+      <li class="fragment">$Z$ ($P = 0$) kararı: $Z = 0$ ise $T_1$'e dön; $Z = 1$ ise bitti, $T_0$'a dön.</li>
+      <li class="fragment sonuc">P, $T_1$'de azaltılır ve $Z$ kararı $T_2$'de verilir: kararın yeni değeri görebilmesi için azaltma bir önceki durumda yapılır.</li>
+    </ol>
+    <div class="gorsel">
+      <svg class="devre asm" data-asm="carpici" aria-label="Sıralı çarpıcının ASMD diyagramı"></svg>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Sayısal örnek</h2><span class="ctx">Mano, Tablo 8.5</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">$B = 10111$ (23), $Q = 10011$ (19), $n = 5$.</li>
+      <li class="fragment">Başlangıç: C = 0, A = 00000, Q = 10011, P = 101.</li>
+      <li class="fragment">1. adım: $Q_0 = 1$, A = 00000 + 10111 = 10111; kaydırınca C A Q = 0 01011 11001.</li>
+      <li class="fragment">2. adım: $Q_0 = 1$, 01011 + 10111 = 1 00010 (C = 1); kaydırınca 0 10001 01100.</li>
+      <li class="fragment">3. ve 4. adımda $Q_0 = 0$: yalnızca kaydırılır.</li>
+      <li class="fragment">5. adım: $Q_0 = 1$, 00100 + 10111 = 11011; kaydırınca 0 01101 10101, P = 000.</li>
+      <li class="fragment sonuc">$AQ = 0110110101 = 437 = 23 \times 19$.</li>
+    </ol>
+    <div class="gorsel">
+      <table class="ard-t" data-carp="23,19,5"></table>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Tahtada çözelim: 13 × 11 sıralı çarpma</h2><span class="ctx">Sıralı çarpıcı</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">$B = 1101$ (13), $Q = 1011$ (11), $n = 4$. Çarpıcının her adımında C, A ve Q'yu bulun.</li>
+      <li class="fragment">Başlangıç: C = 0, A = 0000, Q = 1011, P = 4.</li>
+      <li class="fragment">1. adım: $Q_0 = 1$, A = 0000 + 1101 = 1101 (C = 0). Kaydır: C A Q = 0 0110 1101.</li>
+      <li class="fragment">2. adım: $Q_0 = 1$, A = 0110 + 1101 = 1 0011 (C = 1). Kaydır: 0 1001 1110.</li>
+      <li class="fragment">3. adım: $Q_0 = 0$, toplama yok. Kaydır: 0 0100 1111.</li>
+      <li class="fragment">4. adım: $Q_0 = 1$, A = 0100 + 1101 = 1 0001 (C = 1). Kaydır: 0 1000 1111; P = 0, dur.</li>
+      <li class="fragment sonuc">$AQ = 1000\,1111 = 143 = 13 \times 11$. 4 bitlik iki sayının çarpımı 8 bite sığar; C yalnızca toplama ile kaydırma arasında elde bitini taşır.</li>
+    </ol>
+    <div class="gorsel">
+      <table class="ard-t" data-carp="13,11,4"></table>
+    </div>
+  </div>
+</section>
+
+
+<section>
+  <div class="head"><h2>Çarpıcının kontrol birimi</h2><span class="ctx">Mano, Bölüm 8.8</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">Kodlar $T_0 = 00$, $T_1 = 01$, $T_2 = 10$. Kontrol biriminin girişleri S ve Z; çıkışları veri yolu kontrol sinyalleri.</li>
+      <li class="fragment">Durum geçişleri: $T_0 \xrightarrow{S} T_1$, $T_1 \to T_2$, $T_2 \xrightarrow{\overline{Z}} T_1$, $T_2 \xrightarrow{Z} T_0$.</li>
+      <li class="fragment">İkili kodlama: $D_{G_1} = T_1$, &nbsp; $D_{G_0} = T_0S + T_2\overline{Z}$.</li>
+      <li class="fragment">One-hot: $D_{T_0} = T_0\overline{S} + T_2Z$, &nbsp; $D_{T_1} = T_0S + T_2\overline{Z}$, &nbsp; $D_{T_2} = T_1$.</li>
+      <li class="fragment">Veri yolu sinyalleri: $T_0S$: A ve C'yi temizle, P'yi yükle. $T_1$: P'yi azalt. $T_1Q_0$: A'ya yükle (toplamı). $T_2$: CAQ'yu kaydır.</li>
+      <li class="fragment sonuc">“Hazır” (Ready) çıkışı $T_0$'dır: devre boşta ve yeni bir S bekliyor.</li>
+    </ol>
+    <div class="gorsel">
+      <table class="ard-t">
+        <tr><th>Kontrol sinyali</th><th class="sep">Veri yolu işlemi</th></tr>
+        <tr><td>T₀</td><td class="sep">Ready = 1</td></tr>
+        <tr><td>T₀ S</td><td class="sep">A ← 0, C ← 0, P ← n</td></tr>
+        <tr><td>T₁</td><td class="sep">P ← P − 1</td></tr>
+        <tr><td>T₁ Q₀</td><td class="sep">A ← A + B, C ← C_out</td></tr>
+        <tr><td>T₂</td><td class="sep">shr CAQ, C ← 0</td></tr>
+      </table>
+      <svg class="devre asm" data-asm="carpici" aria-label="Sıralı çarpıcının ASMD diyagramı"></svg>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Alıştırma: sayıcı tasarımı</h2><span class="ctx">Yeni soru'ya basın</span></div>
+  <div class="ard" data-tur="sayici-tasarim"></div>
+</section>
+
+<section>
+  <div class="head"><h2>Alıştırma: evrensel kaydırmalı yazmaç</h2><span class="ctx">Yeni soru'ya basın</span></div>
+  <div class="ard" data-tur="kaydirma"></div>
+</section>
+
+<section>
+  <div class="head"><h2>Alıştırma: sayıcı izleme</h2><span class="ctx">Yeni soru'ya basın</span></div>
+  <div class="ard" data-tur="sayici-izle"></div>
+</section>
+<section>
+  <div class="head"><h2>Alıştırma: yazmaç aktarımları</h2><span class="ctx">Yeni soru'ya basın</span></div>
+  <div class="ard" data-tur="rtl"></div>
+</section>
+
+<section>
+  <div class="head"><h2>Alıştırma: sıralı çarpıcıyı izleme</h2><span class="ctx">Yeni soru'ya basın</span></div>
+  <div class="ard" data-tur="carpici-izle"></div>
+</section>
+
+<section>
+  <div class="head"><h2>Çalışma soruları</h2><span class="ctx">12. hafta · cevaplar kapalı</span></div>
+  <ol class="calisma">
+    <li>4 bitlik kaydırmalı yazmaç 1001 iken seri girişe sırayla 1, 1, 0 veriliyor (sağa kaydırma). Üç kenardan sonra içerik nedir?
+      <details><summary>Cevap</summary>1100, 1110, 0111.</details></li>
+    <li>Seri toplamada A = 0101 ve B = 0110 toplanıyor (elde başta 0). Dört kenardan sonra A ve elde nedir?
+      <details><summary>Cevap</summary>A = 1011 (11), elde Q = 0.</details></li>
+    <li>4 bitlik senkron ikili sayıcıda $A_3$ flip-flopunun T girişi nedir?
+      <details><summary>Cevap</summary>$T_3 = A_2A_1A_0$ (sayma girişi de varsa onunla VE'lenir).</details></li>
+    <li>Paralel yüklemeli sayıcının Load = 1 ve Count = 1 girişleri aynı anda 1 olursa ne olur?
+      <details><summary>Cevap</summary>Yükleme önceliklidir: sayıcı paralel girişleri yükler, sayma yapılmaz.</details></li>
+    <li>$T_1: R1 \leftarrow R2,\; R2 \leftarrow R1$ ile $T_1: R1 \leftarrow R2$ ve $T_2: R2 \leftarrow R1$ arasındaki fark nedir?
+      <details><summary>Cevap</summary>İlki tek kenarda takastır (eski değerler kullanılır). İkincisinde $T_2$'de R1 zaten R2'nin değerini aldığı için R2 değişmez; takas olmaz.</details></li>
+    <li>Sıralı çarpıcıda $n = 5$ ise sayaç P kaç bitlik olmalı ve çarpım kaç saat çevriminde biter (başlatma hariç)?
+      <details><summary>Cevap</summary>P en az 3 bit (5'i tutmak için); her bit için toplama ve kaydırma olmak üzere $2n = 10$ çevrim.</details></li>
+    <li>$B = 0110$ (6), $Q = 0101$ (5) için sıralı çarpıcının sonucu (AQ) nedir?
+      <details><summary>Cevap</summary>AQ = 0001 1110 = 30.</details></li>
+  </ol>
+</section>
+
+
+
+</div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/reveal.js/5.1.0/reveal.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+
+<script src="assets/js/ders.js"></script>
+<script src="assets/js/ardisil.js"></script>
+<script src="assets/js/ard-sayici.js"></script>
+<script src="assets/js/ard-asm.js"></script>
+</body>
+</html>

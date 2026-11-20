@@ -1,0 +1,488 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VEDEĞİL, VEYADEĞİL, XOR ve tablo yöntemi — Sayısal Tasarım</title>
+
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/reveal.js/5.1.0/reveal.min.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Source+Code+Pro:wght@400;500&family=Source+Sans+3:wght@400;600&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
+
+<link rel="stylesheet" href="assets/css/ders.css">
+<link rel="stylesheet" href="assets/css/ardisil.css">
+<meta name="yayin" content="2026-11-20T12:17:30">
+</head>
+<body>
+<div class="ders-ust"><a href="index.html">← Ders ana sayfası</a></div>
+<div class="reveal">
+<div class="slides">
+
+<section class="cover">
+  <div class="slide-body">
+    <div class="course">Sayısal tasarım · 5. hafta</div>
+    <h1>VEDEĞİL, VEYADEĞİL, XOR ve tablo yöntemi</h1>
+    <p>Sadeleştirilmiş bir ifade genellikle tek tür kapıyla kurulur: VEDEĞİL ya da VEYADEĞİL. Bu hafta bu dönüşümleri, dışlamalı VEYA fonksiyonunu ve haritaya gerek duymayan Quine–McCluskey yöntemini görüyoruz.</p>
+    <ol class="icindekiler">
+      <li>Evrensel kapılar</li>
+      <li>Grafik semboller ve De Morgan</li>
+      <li>İki seviyeli VEDEĞİL gerçekleme</li>
+      <li>Çok seviyeli VEDEĞİL ve kabarcık itme; dört VEDEĞİL ile XOR</li>
+      <li>VEYADEĞİL gerçekleme; toplamlar çarpımı örneği</li>
+      <li>Diğer iki seviyeli gerçeklemeler</li>
+      <li>Dışlamalı VEYA (XOR)</li>
+      <li>Eşlik üreteci ve denetleyicisi; XOR ağacı</li>
+      <li>Quine–McCluskey: asal terimler</li>
+      <li>Asal terim tablosu</li>
+      <li>Önemsiz terimli QM, döngüsel tablo, Petrick yöntemi</li>
+      <li>Alıştırmalar ve çalışma soruları</li>
+    </ol>
+    <p class="keys">Adım adım çözümler için <kbd>→</kbd> ya da <kbd>Boşluk</kbd>. Konu sırası: M. Morris Mano, <em>Digital Design</em>, Bölüm 3.6–3.8 ve tablo yöntemi.</p>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Evrensel kapılar</h2><span class="ctx">VEDEĞİL ve VEYADEĞİL</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">Neden VEDEĞİL ve VEYADEĞİL? Tümleşik devrelerde en kolay ve en hızlı üretilen kapılar bunlardır.</li>
+      <li class="fragment">Bir kapı türü DEĞİL, VE ve VEYA işlemlerinin üçünü de gerçekleyebiliyorsa <b>evrensel</b>dir: her Boole fonksiyonu yalnızca o kapıyla kurulabilir.</li>
+      <li class="fragment">DEĞİL: girişleri birleştirilmiş VEDEĞİL, $\overline{x\cdot x} = \overline{x}$.</li>
+      <li class="fragment">VE: VEDEĞİL'in çıkışını bir kez daha tümleyin, $\overline{\overline{xy}} = xy$.</li>
+      <li class="fragment">VEYA: girişleri tümleyip VEDEĞİL'e verin, $\overline{\overline{x}\cdot\overline{y}} = x + y$ (De Morgan).</li>
+      <li class="fragment sonuc">VEYADEĞİL de evrenseldir: tümleyen $\overline{x + x}$, VEYA iki kez tümleme, VE ise $\overline{\overline{x} + \overline{y}} = xy$.</li>
+    </ol>
+    <div class="gorsel">
+      <svg class="devre kucuk" data-vo-devre="evrensel" role="img" aria-label="Yalnız VEDEĞİL kapılarıyla DEĞİL, VE ve VEYA"></svg>
+      <div class="sim" data-sim="vo_univ"></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Grafik semboller ve De Morgan</h2><span class="ctx">VEDEĞİL ve VEYADEĞİL</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">Aynı kapının iki eşdeğer çizimi vardır. Hangisinin kullanılacağı, devreyi okumayı kolaylaştırır.</li>
+      <li class="fragment">VEDEĞİL: $\overline{xy} = \overline{x} + \overline{y}$. Ya VE ardından DEĞİL (VE-DEĞİL), ya girişleri tümlenmiş VEYA (DEĞİL-VEYA).</li>
+      <li class="fragment">VEYADEĞİL: $\overline{x + y} = \overline{x}\,\overline{y}$. Ya VEYA ardından DEĞİL, ya girişleri tümlenmiş VE (DEĞİL-VE).</li>
+      <li class="fragment">Kabarcık (küçük daire) tümlemeyi gösterir. Bir telin iki ucunda birer kabarcık varsa ikisi birbirini götürür.</li>
+      <li class="fragment sonuc">Kural: VE-VEYA devresini VEDEĞİL'e çevirirken VE kapılarını VE-DEĞİL, VEYA kapılarını DEĞİL-VEYA sembolüyle çizin; kabarcıklar eşleşir ve devrenin yaptığı iş değişmez.</li>
+    </ol>
+    <div class="gorsel">
+      <svg class="devre" data-vo-devre="semboller" role="img" aria-label="VEDEĞİL ve VEYADEĞİL kapılarının iki eşdeğer sembolü"></svg>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>İki seviyeli VEDEĞİL gerçekleme</h2><span class="ctx">VEDEĞİL</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">$F(x,y,z) = \sum m(1,2,3,4,5,7)$ fonksiyonunu yalnız VEDEĞİL kapılarıyla gerçekleyin.</li>
+      <li class="fragment">Haritadan en sade çarpımlar toplamı: $F = x\overline{y} + \overline{x}y + z$.</li>
+      <li class="fragment">Çift tümleyen: $F = \overline{\overline{F}}$. De Morgan ile: $F = \overline{\overline{x\overline{y}}\cdot\overline{\overline{x}y}\cdot\overline{z}}$.</li>
+      <li class="fragment">Her çarpım terimi bir VEDEĞİL kapısıdır. Çıkışlar ikinci seviyedeki tek bir VEDEĞİL'de toplanır.</li>
+      <li class="fragment">Tek değişkenli terim ($z$) ikinci seviyeye <b>tümlenmiş</b> olarak ($\overline{z}$) girer.</li>
+      <li class="fragment sonuc">Yöntem: çarpımlar toplamındaki her VE ve VEYA kapısının yerine VEDEĞİL koyun; kapı sayısı ve bağlantılar aynı kalır.</li>
+    </ol>
+    <div class="gorsel">
+      <div class="vo-ifade" data-vo="vo_nand"></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Çok seviyeli VEDEĞİL ve kabarcık itme</h2><span class="ctx">VEDEĞİL</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">$F = A(CD + B) + B\overline{C}$ ifadesini, ifadenin yapısını bozmadan VEDEĞİL kapılarıyla kurun.</li>
+      <li class="fragment">Önce VE ve VEYA kapılarıyla dört seviyeli devre: $CD$ (VE), $CD + B$ (VEYA), $A(CD+B)$ (VE), $B\overline{C}$ (VE), sonuçta VEYA.</li>
+      <li class="fragment">Her VE'yi VE-DEĞİL, her VEYA'yı DEĞİL-VEYA sembolüyle değiştirin.</li>
+      <li class="fragment">İki kabarcıklı yollar birbirini götürür. Kabarcığı karşılanmayan tek değişken girişleri tümlenir: VEYA kapısına doğrudan giren $B$, $\overline{B}$ olarak girer.</li>
+      <li class="fragment">Sonuç: beş VEDEĞİL kapısı. $G_1 = \overline{CD}$, $G_2 = \overline{G_1\overline{B}} = CD + B$, $G_3 = \overline{A\,G_2}$, $G_4 = \overline{B\overline{C}}$, $F = \overline{G_3 G_4}$.</li>
+      <li class="fragment sonuc">Kural: VE-VEYA devresinde VEYA kapısına doğrudan giren her değişken, VEDEĞİL devresinde tümlenir.</li>
+    </ol>
+    <div class="gorsel">
+      <svg class="devre" data-vo-devre="coklu" role="img" aria-label="F = A(CD+B) + BC' için beş VEDEĞİL kapılı devre"></svg>
+      <p class="not">$\overline{B}$ ve $\overline{C}$ girişlerinin mevcut olduğu varsayılmıştır.</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Tahtada çözelim: çok seviyeli VEDEĞİL</h2><span class="ctx">VEDEĞİL</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">$F = AB + C(D + E)$ ifadesini yalnızca VEDEĞİL kapıları (ve gerekirse tümleyenler) ile kurun.</li>
+      <li class="fragment">VE–VEYA devresi üç seviyelidir: $D + E$ (VEYA), $C(D+E)$ (VE), $AB$ (VE), sonuçta VEYA.</li>
+      <li class="fragment">VE kapıları VE-DEĞİL olur. Son VEYA, girişleri kabarcıklı VEYA (yani VEDEĞİL) olur: iki VE-DEĞİL kapısından gelen kabarcıklar birbirini götürür.</li>
+      <li class="fragment">Ortadaki $D + E$ VEYA kapısı, bir VE-DEĞİL'in girişine gidiyor. Onu da girişleri kabarcıklı VEYA olarak çizeriz: $\overline{\overline{D}\,\overline{E}} = D + E$. Kabarcıkları karşılanmayan $D$ ve $E$ tümlenerek girer.</li>
+      <li class="fragment">Kapılar: $G_1 = \overline{\overline{D}\,\overline{E}} = D + E$, $G_2 = \overline{C\,G_1}$, $G_3 = \overline{AB}$, $F = \overline{G_2\,G_3} = AB + C(D+E)$.</li>
+      <li class="fragment">Kontrol: $A = 0, B = 1, C = 1, D = 0, E = 1$ için $G_1 = 1$, $G_2 = 0$, $G_3 = 1$, $F = \overline{0 \cdot 1} = 1$; ifade de $0 + 1 \cdot 1 = 1$ verir.</li>
+      <li class="fragment sonuc">Dört VEDEĞİL ve iki tümleyen. Tümleyenler de girişleri birleştirilmiş VEDEĞİL olabilir: toplam altı VEDEĞİL.</li>
+    </ol>
+    <div class="gorsel">
+      <svg class="devre" data-vo-devre="cokseviye2" role="img" aria-label="F = AB + C(D+E) için VEDEĞİL devresi"></svg>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Dört VEDEĞİL ile XOR</h2><span class="ctx">VEDEĞİL</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">$x \oplus y$ yalnızca dört VEDEĞİL kapısıyla, tümleyen kullanmadan kurulabilir.</li>
+      <li class="fragment">$a = \overline{xy}$. Bu ara sinyal iki kapıda ortak kullanılır.</li>
+      <li class="fragment">$b = \overline{x\,a} = \overline{x\,\overline{xy}}$. $x\,\overline{xy} = x(\overline{x} + \overline{y}) = x\overline{y}$, yani $b = \overline{x\overline{y}}$.</li>
+      <li class="fragment">Benzer biçimde $c = \overline{a\,y} = \overline{\overline{x}y}$.</li>
+      <li class="fragment">$F = \overline{b\,c} = x\overline{y} + \overline{x}y = x \oplus y$.</li>
+      <li class="fragment sonuc">Tümleyen kapısı gerekmez: $\overline{xy}$ aynı anda iki tümleyenin işini görür. Doğruluk tablosuyla dört satırı kontrol edin.</li>
+    </ol>
+    <div class="gorsel">
+      <svg class="devre" data-vo-devre="xor4" role="img" aria-label="Dört VEDEĞİL kapısıyla XOR"></svg>
+      <table class="ard-t">
+        <tr><th>x</th><th>y</th><th class="sep">a</th><th>b</th><th>c</th><th class="sep">F</th></tr>
+        <tr><td>0</td><td>0</td><td class="sep">1</td><td>1</td><td>1</td><td class="sep">0</td></tr>
+        <tr><td>0</td><td>1</td><td class="sep">1</td><td>1</td><td>0</td><td class="sep">1</td></tr>
+        <tr><td>1</td><td>0</td><td class="sep">1</td><td>0</td><td>1</td><td class="sep">1</td></tr>
+        <tr><td>1</td><td>1</td><td class="sep">0</td><td>1</td><td>1</td><td class="sep">0</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+
+<section>
+  <div class="head"><h2>VEYADEĞİL gerçekleme</h2><span class="ctx">VEYADEĞİL</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">VEYADEĞİL, VEDEĞİL'in ikizidir: toplamlar çarpımından kurulur. $F(A,B,C,D) = \sum m(0,1,2,5,8,9,10)$.</li>
+      <li class="fragment">$F$'nin 0'larını gruplayın: $\overline{F} = AB + CD + B\overline{D}$.</li>
+      <li class="fragment">De Morgan: $F = (\overline{A} + \overline{B})(\overline{C} + \overline{D})(\overline{B} + D)$.</li>
+      <li class="fragment">Her toplam terimi bir VEYADEĞİL, çıkış da bir VEYADEĞİL: $F = \overline{\overline{(\overline{A} + \overline{B})} + \overline{(\overline{C} + \overline{D})} + \overline{(\overline{B} + D)}}$.</li>
+      <li class="fragment">Tek değişkenli bir toplam terimi, çıkış kapısına tümlenmiş girer (VEDEĞİL'deki gibi).</li>
+      <li class="fragment sonuc">Aynı fonksiyonun üç gerçeklemesini karşılaştırın: VE–VEYA çarpımlar toplamından, VEDEĞİL aynı ifadeden, VEYADEĞİL toplamlar çarpımından.</li>
+    </ol>
+    <div class="gorsel">
+      <div class="vo-ifade" data-vo="vo_nor"></div>
+      <div class="vo-haritalar" data-vo="vo_nor"></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Tahtada çözelim: toplamlar çarpımı</h2><span class="ctx">VEYADEĞİL</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">$F(A,B,C,D) = \sum m(0,2,4,5,6,7,8,10,13,15)$ için en sade çarpımlar toplamını ve toplamlar çarpımını bulup karşılaştırın.</li>
+      <li class="fragment"><b>1'leri gruplama:</b> dört köşe $\overline{B}\,\overline{D}$, ortadaki dörtlü $BD$, $A = 0$ satırında $\overline{A}\,\overline{D}$ (0, 2, 4, 6). $F = \overline{B}\,\overline{D} + BD + \overline{A}\,\overline{D}$: 3 terim, 6 değişken.</li>
+      <li class="fragment"><b>0'ları gruplama:</b> 0'lar 1, 3, 9, 11, 12, 14. $\overline{B}D$ (1, 3, 9, 11) ve $AB\overline{D}$ (12, 14). $\overline{F} = \overline{B}D + AB\overline{D}$.</li>
+      <li class="fragment"><b>De Morgan:</b> $F = (B + \overline{D})(\overline{A} + \overline{B} + D)$: 2 toplam, 5 değişken.</li>
+      <li class="fragment">Kapı sayısı: çarpımlar toplamı 3 VE + 1 VEYA; toplamlar çarpımı 2 VEYA + 1 VE. Bu fonksiyon için toplamlar çarpımı daha ucuz.</li>
+      <li class="fragment sonuc">Sınavda ikisini de bulup karşılaştırmak iyi bir alışkanlıktır: hangisinin ucuz olduğu fonksiyona göre değişir. Harita üstündeki düğmeyle iki gruplamayı görün.</li>
+    </ol>
+    <div class="gorsel"><div class="vo-haritalar" data-vo="vo_pos2"></div></div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Toplamlar çarpımından VEYADEĞİL devresine</h2><span class="ctx">VEYADEĞİL</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">Aynı fonksiyonu yalnızca VEYADEĞİL kapılarıyla kurun: $F = (B + \overline{D})(\overline{A} + \overline{B} + D)$.</li>
+      <li class="fragment">VEYA–VE yapısı: her toplam bir VEYA, sonuçta VE.</li>
+      <li class="fragment">VEYA'lar VEYA-DEĞİL olur; son VE, girişleri kabarcıklı VE (DEĞİL-VE) sembolüyle çizilir. Bu da bir VEYADEĞİL'dir: $\overline{\overline{X} + \overline{Y}} = XY$.</li>
+      <li class="fragment">Sonuç iki seviyeli VEYADEĞİL–VEYADEĞİL devresi: $F = \overline{\overline{(B + \overline{D})} + \overline{(\overline{A} + \overline{B} + D)}}$.</li>
+      <li class="fragment">Tümlenmiş değişkenler ($\overline{A}, \overline{B}, \overline{D}$) için girişleri birleştirilmiş VEYADEĞİL'ler kullanılabilir.</li>
+      <li class="fragment sonuc">Üstteki düğmelerle VE–VEYA, VEDEĞİL ve VEYADEĞİL gerçeklemelerini karşılaştırın; kapı sayıları her görünümün altında.</li>
+    </ol>
+    <div class="gorsel"><div class="vo-ifade" data-vo="vo_pos2"></div></div>
+  </div>
+</section>
+
+
+<section>
+  <div class="head"><h2>Diğer iki seviyeli gerçeklemeler</h2><span class="ctx">Kapı yapıları</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">Birinci ve ikinci seviyedeki kapı türleri için 16 kombinasyon vardır. Hangileri bir fonksiyonu gerçekleyebilir?</li>
+      <li class="fragment">8'i <b>dejeneredir</b>: tek bir işleme indirgenir. Örneğin VE–VE tek bir VE kapısıdır, VE–VEDEĞİL tek bir VEDEĞİL kapısıdır.</li>
+      <li class="fragment">Kalan 8 yapıdan dördünü biliyoruz: VE–VEYA ve VEDEĞİL–VEDEĞİL (çarpımlar toplamı), VEYA–VE ve VEYADEĞİL–VEYADEĞİL (toplamlar çarpımı).</li>
+      <li class="fragment">Diğer dördü çıkışta tümleme içerir: VE–VEYADEĞİL ve VEDEĞİL–VE, <b>VE-VEYA-DEĞİL</b> gerçekler; VEYA–VEDEĞİL ve VEYADEĞİL–VEYA, <b>VEYA-VE-DEĞİL</b> gerçekler.</li>
+      <li class="fragment"><b>VE-VEYA-DEĞİL</b> (AOI): $F = \overline{AB + CD + E}$. $\overline{F}$'nin çarpımlar toplamından kurulur. Tümleşik devre olarak hazır bulunur.</li>
+      <li class="fragment"><b>VEYA-VE-DEĞİL</b> (OAI): $F = \overline{(A+B)(C+D)E}$. $\overline{F}$'nin toplamlar çarpımından kurulur.</li>
+      <li class="fragment sonuc"><b>Tel-VE:</b> açık kollektörlü VEDEĞİL çıkışları birbirine bağlanınca çıkış, kapı çıkışlarının VE'si olur. VEDEĞİL'lerle birlikte VE-VEYA-DEĞİL işlevi ek kapı olmadan elde edilir.</li>
+    </ol>
+    <div class="gorsel">
+      <table class="ard-t">
+        <tr><th>Yapı</th><th class="sep">Eşdeğeri</th><th class="sep">Sadeleştirilecek</th><th class="sep">Çıkış</th></tr>
+        <tr><td>VE–VEYADEĞİL</td><td class="sep">VE-VEYA-DEĞİL</td><td class="sep dim">F' için SOP (0'lar)</td><td class="sep">F</td></tr>
+        <tr><td>VEDEĞİL–VE</td><td class="sep">VE-VEYA-DEĞİL</td><td class="sep dim">F' için SOP (0'lar)</td><td class="sep">F</td></tr>
+        <tr><td>VEYA–VEDEĞİL</td><td class="sep">VEYA-VE-DEĞİL</td><td class="sep dim">F' için POS (1'ler)</td><td class="sep">F</td></tr>
+        <tr><td>VEYADEĞİL–VEYA</td><td class="sep">VEYA-VE-DEĞİL</td><td class="sep dim">F' için POS (1'ler)</td><td class="sep">F</td></tr>
+      </table>
+      <p class="not">Mano Tablo 3.3'ün özeti: dört yapı da çıkışta tümleme içerir; bu yüzden fonksiyonun tümleyeni sadeleştirilir.</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Tahtada çözelim: tek VE-VEYA-DEĞİL kapısı</h2><span class="ctx">Kapı yapıları</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">Önceki fonksiyonu ($F = \sum m(0,2,4,5,6,7,8,10,13,15)$) tek bir VE-VEYA-DEĞİL (AOI) yapısıyla gerçekleyin.</li>
+      <li class="fragment">VE-VEYA-DEĞİL kapısı $\overline{X_1 X_2 + X_3 X_4 + \ldots}$ biçimindedir: çıkış, bir çarpımlar toplamının tümleyenidir.</li>
+      <li class="fragment">Öyleyse $\overline{F}$'nin çarpımlar toplamı gerekir: 0'ları gruplayarak $\overline{F} = \overline{B}D + AB\overline{D}$.</li>
+      <li class="fragment">$F = \overline{\overline{B}D + AB\overline{D}}$: iki girişli ve üç girişli birer VE, ardından VEYA-DEĞİL.</li>
+      <li class="fragment">Aynı mantıkla VEYA-VE-DEĞİL (OAI): $\overline{F}$'nin toplamlar çarpımı gerekir; bunun için $F$'nin 1'leri gruplanır ve tümlenir.</li>
+      <li class="fragment sonuc">Özet: AOI için $\overline{F}$'nin 0'larını değil, $F$'nin 0'larını gruplayın (bu $\overline{F}$'nin 1'leridir). Tek yapı, tek kapı gecikmesi.</li>
+    </ol>
+    <div class="gorsel">
+      <table class="ard-t">
+        <tr><th>Yapı</th><th class="sep">Gereken ifade</th><th class="sep">Nasıl bulunur</th></tr>
+        <tr><td>VE-VEYA</td><td class="sep">$F$ çarpımlar toplamı</td><td class="sep">1'leri grupla</td></tr>
+        <tr><td>VE-VEYA-DEĞİL</td><td class="sep">$\overline{F}$ çarpımlar toplamı</td><td class="sep">0'ları grupla</td></tr>
+        <tr><td>VEYA-VE</td><td class="sep">$F$ toplamlar çarpımı</td><td class="sep">0'ları grupla, tümle</td></tr>
+        <tr><td>VEYA-VE-DEĞİL</td><td class="sep">$\overline{F}$ toplamlar çarpımı</td><td class="sep">1'leri grupla, tümle</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+
+<section>
+  <div class="head"><h2>Dışlamalı VEYA (XOR)</h2><span class="ctx">XOR fonksiyonu</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">$x \oplus y = x\overline{y} + \overline{x}y$: girişler farklıyken 1. Tümleyeni XNOR (eşdeğerlik): $x \odot y = xy + \overline{x}\,\overline{y}$.</li>
+      <li class="fragment">Özdeşlikler: $x \oplus 0 = x$, $x \oplus 1 = \overline{x}$, $x \oplus x = 0$, $x \oplus \overline{x} = 1$.</li>
+      <li class="fragment">$\overline{x} \oplus y = x \oplus \overline{y} = \overline{x \oplus y}$: bir girişi tümlemek sonucu tümler.</li>
+      <li class="fragment">Değişme ve birleşme özelliği vardır: $(A \oplus B) \oplus C = A \oplus (B \oplus C)$. Bu yüzden çok girişli XOR kapısı anlamlıdır.</li>
+      <li class="fragment">$A \oplus B \oplus C = \sum m(1,2,4,7)$: girişlerdeki 1 sayısı <b>tek</b> olduğunda 1. Bu bir <b>tek fonksiyon</b>dur; tümleyeni <b>çift fonksiyon</b>dur.</li>
+      <li class="fragment sonuc">Haritası satranç tahtasıdır: hiçbir 1 komşu değildir, iki seviyeli sadeleştirme işe yaramaz. $n$ değişkenli XOR için $2^{n-1}$ tane $n$ değişkenli terim gerekir.</li>
+    </ol>
+    <div class="gorsel">
+      <div class="vo-haritalar" data-vo="vo_xor,vo_xnor"></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Eşlik üreteci ve denetleyicisi</h2><span class="ctx">XOR uygulaması</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">İletilen ikili bilgideki tek bit hatalarını algılamak için mesaja bir eşlik biti eklenir.</li>
+      <li class="fragment"><b>Çift eşlik:</b> eşlik biti $P$, toplam 1 sayısını çift yapar. 3 bitlik mesaj için $P = x \oplus y \oplus z$ (üreteç).</li>
+      <li class="fragment">Alıcı dört bitin XOR'unu alır: $C = x \oplus y \oplus z \oplus P$ (denetleyici).</li>
+      <li class="fragment">Hata yoksa 1 sayısı çifttir ve $C = 0$. Tek bir bit (eşlik biti dahil) bozulursa 1 sayısı tek olur: $C = 1$.</li>
+      <li class="fragment">İki bit bozulursa 1 sayısı yine çifttir ve hata fark edilmez.</li>
+      <li class="fragment sonuc"><b>Tek eşlikte</b> $P = \overline{x \oplus y \oplus z}$ ve hata $C = 0$ ile gösterilir. Üreteç ve denetleyici yalnız XOR kapılarıyla kurulur.</li>
+    </ol>
+    <div class="gorsel">
+      <div class="yan">
+        <table class="dt" data-sim="vo_par"></table>
+        <div class="sim" data-sim="vo_par"></div>
+      </div>
+      <div class="sim" data-sim="vo_chk"></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Dört bitlik eşlik üreteci ve XOR ağacı</h2><span class="ctx">XOR uygulaması</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">Dört bitlik $wxyz$ mesajı için çift eşlik biti üreten devreyi kurun ve bir örnekle deneyin.</li>
+      <li class="fragment">Çift eşlik: beş bitteki 1 sayısı çift olmalı. $P = w \oplus x \oplus y \oplus z$.</li>
+      <li class="fragment"><b>Zincir:</b> $((w \oplus x) \oplus y) \oplus z$: üç XOR, sinyal üç kapıdan geçer.</li>
+      <li class="fragment"><b>Ağaç:</b> $(w \oplus x) \oplus (y \oplus z)$: yine üç XOR ama yalnız iki kapı gecikmesi. Bit sayısı arttıkça fark büyür: 8 bit için zincir 7, ağaç 3 kapı gecikmesi.</li>
+      <li class="fragment">Örnek: $1011$. $w \oplus x = 1$, $y \oplus z = 0$, $P = 1$. Gönderilen: $1011\,1$, dört tane 1 (çift).</li>
+      <li class="fragment">Alıcıda $C = w \oplus x \oplus y \oplus z \oplus P$. Hatasız: $C = 0$. $x$ bozulup $1111\,1$ gelirse beş tane 1 vardır ve $C = 1$.</li>
+      <li class="fragment sonuc">Tek eşlik için çift eşlik bitinin tümleyeni kullanılır: $P_{tek} = \overline{w \oplus x \oplus y \oplus z}$.</li>
+    </ol>
+    <div class="gorsel">
+      <table class="ard-t">
+        <tr><th>Mesaj wxyz</th><th class="sep">w⊕x</th><th>y⊕z</th><th class="sep">P (çift)</th><th class="sep">P (tek)</th></tr>
+        <tr><td>1011</td><td class="sep">1</td><td>0</td><td class="sep">1</td><td class="sep">0</td></tr>
+        <tr><td>0110</td><td class="sep">1</td><td>1</td><td class="sep">0</td><td class="sep">1</td></tr>
+        <tr><td>1111</td><td class="sep">0</td><td>0</td><td class="sep">0</td><td class="sep">1</td></tr>
+        <tr><td>0001</td><td class="sep">0</td><td>1</td><td class="sep">1</td><td class="sep">0</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+
+<section>
+  <div class="head"><h2>Quine–McCluskey: asal terimler</h2><span class="ctx">Tablo yöntemi</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">Beşten fazla değişkende harita kullanışsızdır. Tablo yöntemi aynı işi sistematik olarak, bilgisayarla da yapılabilecek biçimde yapar.</li>
+      <li class="fragment">Mintermleri (ve önemsiz terimleri) ikili yazın ve içerdikleri 1 sayısına göre gruplayın.</li>
+      <li class="fragment">Komşu gruplardaki terimleri karşılaştırın: tek bir bitte farklı olan iki terim birleşir, o bitin yerine tire ($-$) yazılır. Birleşen terimler ✓ ile işaretlenir.</li>
+      <li class="fragment">Yeni sütunda aynı işlemi tekrarlayın; yalnızca tireleri aynı yerde olan terimler birleşebilir.</li>
+      <li class="fragment">Artık birleşme olmadığında, hiç ✓ almamış terimler <b>asal terimlerdir</b> (asal implikantlar).</li>
+      <li class="fragment sonuc">Bu, haritada büyütülemeyen en büyük grupların listesidir. Sıradaki adım: hangilerinin gerekli olduğunu seçmek.</li>
+    </ol>
+    <div class="gorsel">
+      <div class="qm" data-vars="w,x,y,z" data-minterms="0,1,2,8,10,11,14,15"></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Asal terim tablosu</h2><span class="ctx">Tablo yöntemi</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">Asal terimlerin hepsi gerekmez. Hangileri seçilmeli?</li>
+      <li class="fragment">Tablo: her asal terim bir satır, fonksiyonun her 1'i bir sütun. Asal terimin kapsadığı mintermlere X konur. Önemsiz terimler için sütun yoktur.</li>
+      <li class="fragment">Tek X içeren bir sütun, yalnızca bir asal terimle kapsanabilir: o terim <b>temel asal terimdir</b> ve cevapta mutlaka yer alır.</li>
+      <li class="fragment">Temel asal terimlerin kapsadığı sütunlar çıkarılır.</li>
+      <li class="fragment">Kalan sütunlar, en az sayıda (ve en az değişkenli) asal terimle kapsanır. Birden fazla en sade çözüm olabilir.</li>
+      <li class="fragment sonuc">Önemsiz terimli örnek: sağda önemsiz terimler gri gösterilir; birleşmede kullanılırlar ama tabloda sütunları yoktur.</li>
+    </ol>
+    <div class="gorsel">
+      <div class="qm" data-vars="A,B,C,D" data-minterms="1,4,6,7,8,9,10,11,15" data-dontcares="0,5"></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Tahtada çözelim: önemsiz terimli Quine–McCluskey</h2><span class="ctx">Tablo yöntemi</span></div>
+  <div class="qm" data-vars="A,B,C,D" data-minterms="2,3,7,9,11,13" data-dontcares="1,10,15"></div>
+</section>
+
+<section>
+  <div class="head"><h2>Önemsiz terimli QM: asal terim tablosu</h2><span class="ctx">Tablo yöntemi</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">$F = \sum m(2,3,7,9,11,13) + \sum d(1,10,15)$. Önemsiz terimler birleştirmeye katılır ama tabloda sütun almaz.</li>
+      <li class="fragment">Asal terimler: $\overline{B}C$ (2, 3, 10, 11), $CD$ (3, 7, 11, 15), $\overline{B}D$ (1, 3, 9, 11), $AD$ (9, 11, 13, 15).</li>
+      <li class="fragment">Sütun 2 yalnızca $\overline{B}C$'de: temel. Sütun 7 yalnızca $CD$'de: temel. Sütun 13 yalnızca $AD$'de: temel.</li>
+      <li class="fragment">Bu üç terim 2, 3, 7, 9, 11, 13 sütunlarının hepsini kapsar; $\overline{B}D$ gereksizdir.</li>
+      <li class="fragment sonuc">$F = \overline{B}C + CD + AD$. Önemsiz 10 ve 15, terimleri büyütmek için kullanıldı ama hiçbirinin kapsanması gerekmedi.</li>
+    </ol>
+    <div class="gorsel">
+      <table class="ard-t">
+        <tr><th>Asal terim</th><th class="sep">2</th><th>3</th><th>7</th><th>9</th><th>11</th><th>13</th></tr>
+        <tr><td>$\overline{B}C$ (temel)</td><td class="sep">✕</td><td>✕</td><td></td><td></td><td>✕</td><td></td></tr>
+        <tr><td>$CD$ (temel)</td><td class="sep"></td><td>✕</td><td>✕</td><td></td><td>✕</td><td></td></tr>
+        <tr><td>$\overline{B}D$</td><td class="sep"></td><td>✕</td><td></td><td>✕</td><td>✕</td><td></td></tr>
+        <tr><td>$AD$ (temel)</td><td class="sep"></td><td></td><td></td><td>✕</td><td>✕</td><td>✕</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Döngüsel asal terim tablosu</h2><span class="ctx">Tablo yöntemi</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">$F(A,B,C) = \sum m(0,1,2,5,6,7)$. Asal terim tablosunda hiç temel asal terim yoksa ne yapılır?</li>
+      <li class="fragment">Altı asal terim: $P_1 = \overline{A}\,\overline{B}$ (0, 1), $P_2 = \overline{A}\,\overline{C}$ (0, 2), $P_3 = \overline{B}C$ (1, 5), $P_4 = B\overline{C}$ (2, 6), $P_5 = AC$ (5, 7), $P_6 = AB$ (6, 7).</li>
+      <li class="fragment">Her sütunda tam iki ✕ var: hiçbir sütun tek bir asal terime bağlı değil, yani <b>temel asal terim yok</b>. Böyle tablolara <b>döngüsel</b> denir.</li>
+      <li class="fragment">Bir terim deneme olarak seçilir. $P_1$ seçilirse 0 ve 1 kapsanır; 2 için $P_4$, 5 için $P_5$ alınınca 6 ve 7 de kapsanır.</li>
+      <li class="fragment">Haritada da görülür: 1'ler bir halka oluşturur; her 1 iki ikili grubun ortak hücresidir.</li>
+      <li class="fragment sonuc">İki en sade çözüm var: $F = \overline{A}\,\overline{B} + B\overline{C} + AC$ ya da $F = \overline{A}\,\overline{C} + \overline{B}C + AB$. Hangisinin bulunacağı ilk seçime bağlıdır.</li>
+    </ol>
+    <div class="gorsel">
+      <table class="ard-t">
+        <tr><th>Asal terim</th><th class="sep">0</th><th>1</th><th>2</th><th>5</th><th>6</th><th>7</th></tr>
+        <tr><td>$P_1 = \overline{A}\,\overline{B}$</td><td class="sep">✕</td><td>✕</td><td></td><td></td><td></td><td></td></tr>
+        <tr><td>$P_2 = \overline{A}\,\overline{C}$</td><td class="sep">✕</td><td></td><td>✕</td><td></td><td></td><td></td></tr>
+        <tr><td>$P_3 = \overline{B}C$</td><td class="sep"></td><td>✕</td><td></td><td>✕</td><td></td><td></td></tr>
+        <tr><td>$P_4 = B\overline{C}$</td><td class="sep"></td><td></td><td>✕</td><td></td><td>✕</td><td></td></tr>
+        <tr><td>$P_5 = AC$</td><td class="sep"></td><td></td><td></td><td>✕</td><td></td><td>✕</td></tr>
+        <tr><td>$P_6 = AB$</td><td class="sep"></td><td></td><td></td><td></td><td>✕</td><td>✕</td></tr>
+      </table>
+      <p class="not">Sonraki slaytta aynı fonksiyon Quine–McCluskey ile adım adım; asal terimler aynı numaralarla (P1–P6) çıkar.</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Tahtada çözelim: döngüsel fonksiyon QM ile</h2><span class="ctx">Temel asal terim yok</span></div>
+  <div class="qm" data-vars="A,B,C" data-minterms="0,1,2,5,6,7"></div>
+</section>
+
+<section>
+  <div class="head"><h2>Petrick yöntemi</h2><span class="ctx">Tablo yöntemi</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">Döngüsel tablolarda bütün en sade çözümleri sistemli olarak bulmanın yolu: her sütunun kapsanma koşulunu bir Boole ifadesi olarak yazmak.</li>
+      <li class="fragment">Sütun 0, $P_1$ ya da $P_2$ ile kapsanır: $(P_1 + P_2)$. Bütün sütunlar kapsanmalı, yani koşullar VE'lenir:</li>
+      <li class="fragment">$P = (P_1 + P_2)(P_1 + P_3)(P_2 + P_4)(P_3 + P_5)(P_4 + P_6)(P_5 + P_6)$</li>
+      <li class="fragment">Çiftler halinde çarpın ve yutma uygulayın: $(P_1 + P_2)(P_1 + P_3) = P_1 + P_2P_3$, $(P_2 + P_4)(P_4 + P_6) = P_4 + P_2P_6$, $(P_3 + P_5)(P_5 + P_6) = P_5 + P_3P_6$.</li>
+      <li class="fragment">$P = (P_1 + P_2P_3)(P_4 + P_2P_6)(P_5 + P_3P_6)$. Açıldığında en az terimli çarpımlar $P_1P_4P_5$ ve $P_2P_3P_6$'dır (üçer terim); diğerleri dört ya da daha fazla terim içerir.</li>
+      <li class="fragment sonuc">Her çarpım bir çözümdür. En az terimli (ve eşitlikte en az değişkenli) olan seçilir: önceki slayttaki iki çözüm.</li>
+    </ol>
+    <div class="gorsel">
+      <table class="ard-t">
+        <tr><th>Çözüm</th><th class="sep">Terimler</th><th class="sep">İfade</th></tr>
+        <tr><td>$P_1P_4P_5$</td><td class="sep">3</td><td class="sep">$\overline{A}\,\overline{B} + B\overline{C} + AC$</td></tr>
+        <tr><td>$P_2P_3P_6$</td><td class="sep">3</td><td class="sep">$\overline{A}\,\overline{C} + \overline{B}C + AB$</td></tr>
+      </table>
+      <p class="not">Petrick yöntemi küçük tablolar için tahtada yapılabilir; büyük tablolarda terim sayısı hızla artar ve bilgisayarla çözülür.</p>
+    </div>
+  </div>
+</section>
+
+
+<section>
+  <div class="head"><h2>Alıştırma: VEDEĞİL / VEYADEĞİL ile gerçekleme</h2><span class="ctx">Yeni soru'ya basın</span></div>
+  <div class="ard" data-tur="vo-nand"></div>
+</section>
+
+<section>
+  <div class="head"><h2>Alıştırma: XOR ifadesi</h2><span class="ctx">Yeni soru'ya basın</span></div>
+  <div class="ard" data-tur="vo-xor"></div>
+</section>
+
+<section>
+  <div class="head"><h2>Alıştırma: eşlik biti</h2><span class="ctx">Yeni soru'ya basın</span></div>
+  <div class="ard" data-tur="vo-parite"></div>
+</section>
+
+<section>
+  <div class="head"><h2>Alıştırma: Quine–McCluskey</h2><span class="ctx">Yeni soru için sayfayı yenileyin ya da Yeni soru'ya basın</span></div>
+  <div class="qm-random" data-random="3,4" data-max-terms="10"></div>
+</section>
+
+<section>
+  <div class="head"><h2>Çalışma soruları</h2><span class="ctx">Cevaplar tıklayınca açılır</span></div>
+  <ol class="calisma">
+    <li>$\overline{x}$'i tek bir VEYADEĞİL kapısıyla nasıl elde edersiniz?
+      <details><summary>Cevap</summary>Girişleri birleştirilmiş VEYADEĞİL: $\overline{x + x} = \overline{x}$.</details></li>
+    <li>$F = AB + C\overline{D}$'yi yalnız VEDEĞİL ile kurun. Kaç kapı gerekir?
+      <details><summary>Cevap</summary>$F = \overline{\overline{AB}\cdot\overline{C\overline{D}}}$: üç VEDEĞİL; $\overline{D}$ için bir VEDEĞİL daha (girişleri birleştirilmiş) — toplam dört.</details></li>
+    <li>$F = (A + B)(C + D)$'yi yalnız VEYADEĞİL ile kurun.
+      <details><summary>Cevap</summary>$F = \overline{\overline{A + B} + \overline{C + D}}$: üç VEYADEĞİL.</details></li>
+    <li>$F(A,B,C) = \sum m(1,2,4,7)$ tek fonksiyon mu, çift fonksiyon mu?
+      <details><summary>Cevap</summary>Tek sayıda 1 içeren girişlerde 1: tek fonksiyon, $F = A \oplus B \oplus C$.</details></li>
+    <li>$1101$ mesajı için çift ve tek eşlik bitleri nedir?
+      <details><summary>Cevap</summary>Üç tane 1 var: çift eşlik $P = 1$, tek eşlik $P = 0$.</details></li>
+    <li>$F(A,B,C,D) = \sum m(0,2,8,10)$'un en sade biçimi nedir?
+      <details><summary>Cevap</summary>Dört köşe: $F = \overline{B}\,\overline{D}$.</details></li>
+    <li>Quine–McCluskey'de iki terim hangi koşulda birleşir?
+      <details><summary>Cevap</summary>Tireleri aynı yerde olmalı ve tam bir bitte farklı olmalılar (1 sayıları bir farklı iki komşu grupta).</details></li>
+    <li>Asal terim tablosunda hiç temel asal terim yoksa ne yapılır?
+      <details><summary>Cevap</summary>Tablo döngüseldir: bir terim seçilip devam edilir ya da Petrick yöntemiyle bütün en sade çözümler bulunur.</details></li>
+  </ol>
+</section>
+
+
+</div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/reveal.js/5.1.0/reveal.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+
+<script src="assets/js/ders.js"></script>
+<script src="assets/js/ardisil.js"></script>
+<script src="assets/js/vo-nand.js"></script>
+</body>
+</html>

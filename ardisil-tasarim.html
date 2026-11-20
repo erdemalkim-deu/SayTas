@@ -1,0 +1,580 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ardışıl devre tasarımı — Sayısal Tasarım</title>
+
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/reveal.js/5.1.0/reveal.min.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Source+Code+Pro:wght@400;500&family=Source+Sans+3:wght@400;600&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
+
+<link rel="stylesheet" href="assets/css/ders.css">
+<link rel="stylesheet" href="assets/css/ardisil.css">
+<style>
+  table.imp td { min-width: 4.2em; font-size: 0.92em; }
+</style>
+<meta name="yayin" content="2026-11-20T12:17:30">
+</head>
+<body>
+<div class="ders-ust"><a href="index.html">← Ders ana sayfası</a></div>
+<div class="reveal">
+<div class="slides">
+
+<section class="cover">
+  <div class="slide-body">
+    <div class="course">Sayısal tasarım · 10. hafta</div>
+    <h1>Durum indirgeme ve ardışıl devre tasarımı</h1>
+    <p>Tasarım, analizin tersidir: sözel bir tanımdan durum diyagramına, oradan durum tablosuna, flip-flop giriş denklemlerine ve devreye ulaşırız. Yol boyunca durum sayısını azaltır ve durumlara ikili kodlar atarız.</p>
+    <ol class="icindekiler">
+      <li>Durum indirgeme, eşdeğer durumlar</li>
+      <li>İmplikasyon tablosu</li>
+      <li>Durum ataması ve maliyete etkisi</li>
+      <li>Tasarım prosedürü</li>
+      <li>Dizi algılayıcı: Moore ve Mealy</li>
+      <li>D flip-floplarla tasarım</li>
+      <li>JK ile tasarım; yukarı/aşağı sayıcı</li>
+      <li>T flip-floplarla tasarım: sayıcı</li>
+      <li>Kullanılmayan durumlar, kendini başlatma</li>
+      <li>Sık hatalar, alıştırmalar, çalışma soruları</li>
+    </ol>
+    <p class="keys">Adım adım çözümler için <kbd>→</kbd> ya da <kbd>Boşluk</kbd>. Konu sırası: M. Morris Mano, <em>Digital Design</em>, Bölüm 5.7–5.8.</p>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Durum indirgeme</h2><span class="ctx">İndirgeme</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">Yedi durumlu bu Mealy makinesi, dışarıdan aynı giriş-çıkış davranışını daha az durumla gösterebilir mi?</li>
+      <li class="fragment">Dışarıdan yalnızca giriş ve çıkış dizileri görülür. Aynı giriş dizisine aynı çıkış dizisini veren iki makine birbirinin yerine kullanılabilir.</li>
+      <li class="fragment">Durum sayısı azalırsa flip-flop sayısı azalabilir: $m$ flip-flop en çok $2^m$ durum taşır. Yedi durum 3, beş durum yine 3 flip-flop ister; ama durumlar azaldıkça kullanılmayan kodlar artar ve devre sadeleşir.</li>
+      <li class="fragment"><b>Eşdeğerlik:</b> iki durum, her giriş için <i>aynı çıkışı</i> veriyor ve <i>aynı ya da eşdeğer</i> durumlara gidiyorsa eşdeğerdir. Biri silinebilir.</li>
+      <li class="fragment">Tabloda $e$ ve $g$ satırları tamamen aynı: ikisi de $x=0$'da $a$'ya, $x=1$'de $f$'ye gider ve çıkışları $0, 1$.</li>
+      <li class="fragment sonuc">Diyagramda okları izleyin: $e$ ve $g$'den çıkan oklar aynı yerlere gider ve aynı etiketi taşır.</li>
+    </ol>
+    <div class="gorsel">
+      <div class="yan">
+        <table class="ard-t">
+          <tr><th></th><th class="grp sep" colspan="2">Sonraki durum</th><th class="grp sep" colspan="2">Çıkış</th></tr>
+          <tr><th>Şimdiki</th><th class="sep">x = 0</th><th>x = 1</th><th class="sep">x = 0</th><th>x = 1</th></tr>
+          <tr><td>a</td><td class="sep">a</td><td>b</td><td class="sep">0</td><td>0</td></tr>
+          <tr><td>b</td><td class="sep">c</td><td>d</td><td class="sep">0</td><td>0</td></tr>
+          <tr><td>c</td><td class="sep">a</td><td>d</td><td class="sep">0</td><td>0</td></tr>
+          <tr><td>d</td><td class="sep">e</td><td>f</td><td class="sep">0</td><td>1</td></tr>
+          <tr><td>e</td><td class="sep">a</td><td>f</td><td class="sep">0</td><td>1</td></tr>
+          <tr><td>f</td><td class="sep">g</td><td>f</td><td class="sep">0</td><td>1</td></tr>
+          <tr><td>g</td><td class="sep">a</td><td>f</td><td class="sep">0</td><td>1</td></tr>
+        </table>
+        <svg class="ard-durum" data-sabit="ilk" aria-label="Yedi durumlu durum diyagramı" style="flex:1 1 18em"></svg>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Eşdeğer durumların bulunması</h2><span class="ctx">İndirgeme</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">Aynı satırları bulup silme işlemi, yeni aynı satır kalmayana kadar tekrarlanır.</li>
+      <li class="fragment">1. adım: $e$ ve $g$ aynı. $g$ silinir; $g$'ye giden her ok $e$'ye yönlendirilir. $f$'nin satırı “$g, f$” yerine “$e, f$” olur.</li>
+      <li class="fragment">2. adım: Artık $d$ (“$e, f$ / $0, 1$”) ile $f$ (“$e, f$ / $0, 1$”) aynı. $f$ silinir, yerine $d$ yazılır.</li>
+      <li class="fragment">$d$'nin satırı “$e, d$”, $e$'nin satırı “$a, d$” olur. Başka aynı satır kalmadı.</li>
+      <li class="fragment">Sonuç: 7 durum → 5 durum. Kontrol: “a” durumundan başlayan herhangi bir giriş dizisi, örneğin 0101 0110 1001 0, her iki tabloda aynı çıkış dizisini verir.</li>
+      <li class="fragment sonuc">Not: bu “aynı satır” yöntemi çoğu ders örneği için yeterlidir. Genel durumda eşdeğerlik, birbirine bağımlı durum çiftleri için ima tablosu (implication table) ya da bölmeleme yöntemiyle bulunur.</li>
+    </ol>
+    <div class="gorsel">
+      <div class="yan">
+        <table class="ard-t">
+          <tr><th></th><th class="grp sep" colspan="2">Sonraki durum</th><th class="grp sep" colspan="2">Çıkış</th></tr>
+          <tr><th>Şimdiki</th><th class="sep">x = 0</th><th>x = 1</th><th class="sep">x = 0</th><th>x = 1</th></tr>
+          <tr><td>a</td><td class="sep">a</td><td>b</td><td class="sep">0</td><td>0</td></tr>
+          <tr><td>b</td><td class="sep">c</td><td>d</td><td class="sep">0</td><td>0</td></tr>
+          <tr><td>c</td><td class="sep">a</td><td>d</td><td class="sep">0</td><td>0</td></tr>
+          <tr><td>d</td><td class="sep">e</td><td>d</td><td class="sep">0</td><td>1</td></tr>
+          <tr><td>e</td><td class="sep">a</td><td>d</td><td class="sep">0</td><td>1</td></tr>
+        </table>
+        <svg class="ard-durum" data-sabit="son" aria-label="İndirgenmiş beş durumlu diyagram" style="flex:1 1 18em"></svg>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Aynı satır yöntemi yetmediğinde</h2><span class="ctx">İndirgeme</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">Bu altı durumlu makinede hiçbir iki satır tıpatıp aynı değil. Yine de eşdeğer durum var mı?</li>
+      <li class="fragment">$b$, $c$, $e$ satırlarının çıkışları aynı (0, 1), ama sonraki durumları farklı: $b \to c, c$; $c \to e, b$; $e \to c, e$.</li>
+      <li class="fragment">$b$ ile $c$ eşdeğer olabilir mi? Bunun için ($x = 0$'da) $c$ ile $e$'nin ve ($x = 1$'de) $c$ ile $b$'nin eşdeğer olması gerekir. Koşullar birbirine bağlı, döngüsel.</li>
+      <li class="fragment">Aynı satır yöntemi bu döngüyü çözemez: hiçbir satır diğerinin kopyası olmadığı için hiçbir şey silinmez.</li>
+      <li class="fragment">Doğru soru: “Bu iki durumu <b>ayırt eden</b> bir giriş dizisi var mı?” Yoksa eşdeğerdirler.</li>
+      <li class="fragment sonuc">Bunu sistemli olarak bulan araç <b>implikasyon (ima) tablosudur</b>: her durum çifti için “eşdeğer olabilmek için hangi çiftlerin eşdeğer olması gerekir” yazılır.</li>
+    </ol>
+    <div class="gorsel">
+      <div class="yan">
+        <table class="ard-t">
+          <tr><th></th><th class="grp sep" colspan="2">Sonraki durum</th><th class="grp sep" colspan="2">Çıkış</th></tr>
+          <tr><th>Şimdiki</th><th class="sep">x = 0</th><th>x = 1</th><th class="sep">x = 0</th><th>x = 1</th></tr>
+          <tr><td>a</td><td class="sep">f</td><td>b</td><td class="sep">0</td><td>1</td></tr>
+          <tr><td>b</td><td class="sep">c</td><td>c</td><td class="sep">0</td><td>1</td></tr>
+          <tr><td>c</td><td class="sep">e</td><td>b</td><td class="sep">0</td><td>1</td></tr>
+          <tr><td>d</td><td class="sep">a</td><td>c</td><td class="sep">1</td><td>0</td></tr>
+          <tr><td>e</td><td class="sep">c</td><td>e</td><td class="sep">0</td><td>1</td></tr>
+          <tr><td>f</td><td class="sep">d</td><td>f</td><td class="sep">0</td><td>0</td></tr>
+        </table>
+        <svg class="ard-durum" data-sabit="imp6" aria-label="Altı durumlu makinenin durum diyagramı" style="flex:1 1 18em"></svg>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>İmplikasyon tablosu: kurulum</h2><span class="ctx">İndirgeme</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">Her durum çifti için bir hücre (alt üçgen). Hücreler nasıl doldurulur?</li>
+      <li class="fragment">Çıkışları farklı olan çiftler kesinlikle eşdeğer değildir: <b>X</b>. Burada $d$ ve $f$'nin çıkışları diğerlerinden farklı: $d$ ve $f$'nin bütün hücreleri X.</li>
+      <li class="fragment">Çıkışları aynı olan çiftlere, eşdeğer olmaları için gereken sonraki durum çiftleri yazılır. Örnek $(a, b)$: $x = 0$'da $(f, c)$, $x = 1$'de $(b, c)$.</li>
+      <li class="fragment">Aynı duruma giden ya da çiftin kendisini gerektiren koşullar yazılmaz: $(b, c)$ hücresine $x = 1$'deki $(c, b)$ yazılmaz, yalnızca $(c, e)$ kalır.</li>
+      <li class="fragment">$(b, e)$: $x = 0$'da $(c, c)$ aynı durum, $x = 1$'de $(c, e)$. Hücreye “c,e” yazılır.</li>
+      <li class="fragment sonuc">Tablo kurulunca her hücre ya X'tir ya da bir koşul listesidir. Sonraki adım koşulları kontrol etmektir.</li>
+    </ol>
+    <div class="gorsel">
+      <table class="ard-t imp"><tr><th></th><th>a</th><th>b</th><th>c</th><th>d</th><th>e</th></tr><tr><th>b</th><td>c,f · b,c</td><td></td><td></td><td></td><td></td></tr><tr><th>c</th><td>e,f</td><td>c,e</td><td></td><td></td><td></td></tr><tr><th>d</th><td class="bad">X</td><td class="bad">X</td><td class="bad">X</td><td></td><td></td></tr><tr><th>e</th><td>c,f · b,e</td><td>c,e</td><td>b,e</td><td class="bad">X</td><td></td></tr><tr><th>f</th><td class="bad">X</td><td class="bad">X</td><td class="bad">X</td><td class="bad">X</td><td class="bad">X</td></tr></table>
+      <p class="not">Satır ve sütun başlıkları durum adları; hücre ($i$, $j$), $i$ ile $j$ çiftidir. “c,f · b,c”: $(c, f)$ ve $(b, c)$ eşdeğer olmalı.</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>İmplikasyon tablosu: işaretleme ve sonuç</h2><span class="ctx">İndirgeme</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">Koşullu hücreleri tarayın: koşullarından biri X olan hücre de X olur. Değişiklik kalmayana kadar tekrarlayın.</li>
+      <li class="fragment">1. tur: $(a, b)$ hücresi $(c, f)$'yi gerektiriyor; $(c, f)$ X → $(a, b)$ X. Aynı nedenle $(a, c)$ ($e, f$ X) ve $(a, e)$ ($c, f$ X) de X.</li>
+      <li class="fragment">2. tur: kalan hücreler $(b, c)$, $(b, e)$, $(c, e)$ yalnızca birbirlerini gerektiriyor ve hiçbiri X değil. Değişiklik yok, işlem biter.</li>
+      <li class="fragment">X olmayan hücreler eşdeğer çiftlerdir: $b \equiv c$, $b \equiv e$, $c \equiv e$. Yani $\{b, c, e\}$ tek bir durumdur.</li>
+      <li class="fragment">İndirgenmiş makine: $a, b, d, f$. $c$ ve $e$ yerine her yerde $b$ yazılır; $b$'nin satırı $b, b$ olur.</li>
+      <li class="fragment sonuc">6 durum → 4 durum: 3 flip-flop yerine 2. Karşılaştırma: aynı satır yöntemi burada hiçbir durumu silemezdi.</li>
+    </ol>
+    <div class="gorsel">
+      <table class="ard-t imp"><tr><th></th><th>a</th><th>b</th><th>c</th><th>d</th><th>e</th></tr><tr><th>b</th><td class="bad">X <span class="dim">(c,f · b,c)</span></td><td></td><td></td><td></td><td></td></tr><tr><th>c</th><td class="bad">X <span class="dim">(e,f)</span></td><td class="okc">c,e</td><td></td><td></td><td></td></tr><tr><th>d</th><td class="bad">X</td><td class="bad">X</td><td class="bad">X</td><td></td><td></td></tr><tr><th>e</th><td class="bad">X <span class="dim">(c,f · b,e)</span></td><td class="okc">c,e</td><td class="okc">b,e</td><td class="bad">X</td><td></td></tr><tr><th>f</th><td class="bad">X</td><td class="bad">X</td><td class="bad">X</td><td class="bad">X</td><td class="bad">X</td></tr></table>
+      <div class="yan">
+        <table class="ard-t">
+          <tr><th></th><th class="grp sep" colspan="2">Sonraki</th><th class="grp sep" colspan="2">Çıkış</th></tr>
+          <tr><th>Şimdiki</th><th class="sep">x = 0</th><th>x = 1</th><th class="sep">x = 0</th><th>x = 1</th></tr>
+          <tr><td>a</td><td class="sep">f</td><td>b</td><td class="sep">0</td><td>1</td></tr>
+          <tr><td>b</td><td class="sep">b</td><td>b</td><td class="sep">0</td><td>1</td></tr>
+          <tr><td>d</td><td class="sep">a</td><td>b</td><td class="sep">1</td><td>0</td></tr>
+          <tr><td>f</td><td class="sep">d</td><td>f</td><td class="sep">0</td><td>0</td></tr>
+        </table>
+        <svg class="ard-durum" data-sabit="imp4" aria-label="İndirgenmiş dört durumlu makine" style="flex:1 1 14em"></svg>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Tahtada çözelim: eşdeğerliği diziyle sınamak</h2><span class="ctx">İndirgeme</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">$a$ ile $b$'nin eşdeğer olmadığını gösteren bir giriş dizisi bulun (altı durumlu tablo).</li>
+      <li class="fragment">İmplikasyon tablosu bize yolu söyler: $(a, b)$, $(c, f)$ yüzünden X oldu; $(c, f)$ ise çıkışları farklı olduğu için X.</li>
+      <li class="fragment">$x = 0$ verelim: $a \to f$, $b \to c$; iki makine de 0 çıkarır. Şimdi biri $f$'de, diğeri $c$'de.</li>
+      <li class="fragment">$x = 1$ verelim: $f$ 0 çıkarır, $c$ 1 çıkarır. Fark ortaya çıktı.</li>
+      <li class="fragment">Ayırt eden dizi: 0 1. $a$'dan çıkışlar 0 0, $b$'den 0 1.</li>
+      <li class="fragment sonuc">Eşdeğer çiftler ($b, c$ gibi) için böyle bir dizi yoktur: hangi diziyi verirseniz verin aynı çıkışları üretirler.</li>
+    </ol>
+    <div class="gorsel">
+      <div class="yan">
+        <table class="ard-t">
+          <tr><th></th><th class="grp sep" colspan="2">Sonraki durum</th><th class="grp sep" colspan="2">Çıkış</th></tr>
+          <tr><th>Şimdiki</th><th class="sep">x = 0</th><th>x = 1</th><th class="sep">x = 0</th><th>x = 1</th></tr>
+          <tr><td>a</td><td class="sep">f</td><td>b</td><td class="sep">0</td><td>1</td></tr>
+          <tr><td>b</td><td class="sep">c</td><td>c</td><td class="sep">0</td><td>1</td></tr>
+          <tr><td>c</td><td class="sep">e</td><td>b</td><td class="sep">0</td><td>1</td></tr>
+          <tr><td>d</td><td class="sep">a</td><td>c</td><td class="sep">1</td><td>0</td></tr>
+          <tr><td>e</td><td class="sep">c</td><td>e</td><td class="sep">0</td><td>1</td></tr>
+          <tr><td>f</td><td class="sep">d</td><td>f</td><td class="sep">0</td><td>0</td></tr>
+        </table>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Durum ataması</h2><span class="ctx">Atama</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">Harflerle adlandırılmış durumlara ikili kodlar verin. $k$ durum için en az $\lceil \log_2 k \rceil$ bit gerekir.</li>
+      <li class="fragment"><b>İkili atama:</b> durumlara sırayla 000, 001, 010, … verilir. En az flip-flop.</li>
+      <li class="fragment"><b>Gray kodu:</b> komşu durumların kodları tek bitte farklıdır; ardışık ilerleyen makinelerde giriş denklemleri sadeleşebilir.</li>
+      <li class="fragment"><b>Bir-sıcak (one-hot):</b> her durum için bir flip-flop; her an yalnızca biri 1. Daha çok flip-flop, ama çok basit giriş denklemleri (ASM tasarımında kullanılacak).</li>
+      <li class="fragment">Beş durum için 3 bit yeter; 101, 110, 111 kodları kullanılmaz ve tasarımda önemsiz terim (X) olur.</li>
+      <li class="fragment sonuc">Farklı atamalar farklı karmaşıklıkta devreler verir. En iyisini bulmanın genel bir kuralı yoktur; küçük problemlerde birkaç atama denenir.</li>
+    </ol>
+    <div class="gorsel">
+      <table class="ard-t">
+        <tr><th>Durum</th><th class="sep">İkili</th><th class="sep">Gray</th><th class="sep">Bir-sıcak</th></tr>
+        <tr><td>a</td><td class="sep">000</td><td class="sep">000</td><td class="sep">00001</td></tr>
+        <tr><td>b</td><td class="sep">001</td><td class="sep">001</td><td class="sep">00010</td></tr>
+        <tr><td>c</td><td class="sep">010</td><td class="sep">011</td><td class="sep">00100</td></tr>
+        <tr><td>d</td><td class="sep">011</td><td class="sep">010</td><td class="sep">01000</td></tr>
+        <tr><td>e</td><td class="sep">100</td><td class="sep">110</td><td class="sep">10000</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Atamanın maliyete etkisi (1)</h2><span class="ctx">Atama</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">İndirgenmiş dört durumlu makineyi ($a, b, d, f$) D flip-floplarla gerçekleyeceğiz. Durumlara hangi kodları verelim?</li>
+      <li class="fragment">Dört durum, iki bit: $a$'yı 00 sabitlesek bile geri kalan üç durum için $3! = 6$ farklı atama var.</li>
+      <li class="fragment">Her atama farklı bir ikili durum tablosu, dolayısıyla farklı $D_A$, $D_B$, $y$ denklemleri verir.</li>
+      <li class="fragment">Maliyet ölçüsü olarak denklemlerdeki toplam literal sayısını (kapı girişlerini) kullanalım.</li>
+      <li class="fragment">Sağdaki üç atamayı karşılaştıracağız: 1. sıralı ($b = 01, d = 10, f = 11$), 2. Gray sırası ($b = 01, d = 11, f = 10$), 3. karışık ($b = 11, d = 01, f = 10$).</li>
+      <li class="fragment sonuc">Sonraki slaytta her atamanın haritalardan çıkan en sade denklemleri.</li>
+    </ol>
+    <div class="gorsel">
+      <table class="ard-t">
+        <tr><th>Durum</th><th class="sep">Atama 1</th><th class="sep">Atama 2</th><th class="sep">Atama 3</th></tr>
+        <tr><td>a</td><td class="sep">00</td><td class="sep">00</td><td class="sep">00</td></tr>
+        <tr><td>b</td><td class="sep">01</td><td class="sep">01</td><td class="sep">11</td></tr>
+        <tr><td>d</td><td class="sep">10</td><td class="sep">11</td><td class="sep">01</td></tr>
+        <tr><td>f</td><td class="sep">11</td><td class="sep">10</td><td class="sep">10</td></tr>
+      </table>
+      <svg class="ard-durum" data-sabit="imp4" aria-label="Dört durumlu makine"></svg>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Atamanın maliyete etkisi (2)</h2><span class="ctx">Atama</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">Üç atamanın en sade denklemleri (değişken sırası $A, B, x$):</li>
+      <li class="fragment"><b>Atama 1:</b> $D_A = AB + \overline{A}\,\overline{B}\,\overline{x}$, $D_B = x + \overline{A}$, $y = \overline{A}x + A\overline{B}\,\overline{x}$. Toplam <b>12</b> literal.</li>
+      <li class="fragment"><b>Atama 2:</b> $D_A = \overline{B}\,\overline{x} + A\overline{B}$, $D_B = Bx + \overline{A}x + \overline{A}B + A\overline{B}\,\overline{x}$, $y = \overline{A}x + AB\overline{x}$. Toplam <b>18</b> literal.</li>
+      <li class="fragment"><b>Atama 3:</b> $D_A = x + \overline{A}\,\overline{B} + AB$, $D_B = Bx + \overline{A}x + A\overline{x}$, $y = \overline{A}\,\overline{B}x + \overline{A}B\overline{x} + ABx$. Toplam <b>20</b> literal.</li>
+      <li class="fragment">Aynı makine, yalnızca kodlar değişince %67 daha pahalı bir devreye dönüşebiliyor. Bu örnekte Gray sırası en iyisi değil.</li>
+      <li class="fragment sonuc">Kural yok, ama iyi bir sezgi: aynı duruma giden ya da aynı durumdan gelen durumlara komşu (tek bitte farklı) kodlar vermek haritalarda büyük gruplar oluşturur.</li>
+    </ol>
+    <div class="gorsel">
+      <table class="ard-t">
+        <tr><th>Atama</th><th class="sep">$D_A$</th><th class="sep">$D_B$</th><th class="sep">$y$</th><th class="sep">Literal</th></tr>
+        <tr><td>1</td><td class="sep">5</td><td class="sep">2</td><td class="sep">5</td><td class="sep okc">12</td></tr>
+        <tr><td>2</td><td class="sep">4</td><td class="sep">9</td><td class="sep">5</td><td class="sep">18</td></tr>
+        <tr><td>3</td><td class="sep">5</td><td class="sep">6</td><td class="sep">9</td><td class="sep">20</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Tasarım prosedürü</h2><span class="ctx">Tasarım</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">Sözel bir tanımdan çalışan bir saatli ardışıl devreye.</li>
+      <li class="fragment">Tanımdan bir durum diyagramı çıkarın (Mealy ya da Moore).</li>
+      <li class="fragment">Gerekirse durumları indirgeyin.</li>
+      <li class="fragment">Durumlara ikili kodlar atayın.</li>
+      <li class="fragment">İkili kodlanmış durum tablosunu kurun ve flip-flop türünü seçin.</li>
+      <li class="fragment">Flip-flop giriş denklemlerini ve çıkış denklemlerini bulun: D'de doğrudan sonraki durum sütunlarından, JK ve T'de uyarma tablosuyla. Karnaugh haritalarıyla sadeleştirin.</li>
+      <li class="fragment sonuc">Devreyi çizin; kullanılmayan durumların davranışını kontrol edin.</li>
+    </ol>
+    <div class="gorsel">
+      <table class="ard-t">
+        <tr><th>Q(t)</th><th>Q(t+1)</th><th class="sep">D</th><th class="sep">T</th><th class="sep">J</th><th>K</th></tr>
+        <tr><td>0</td><td>0</td><td class="sep">0</td><td class="sep">0</td><td class="sep">0</td><td>X</td></tr>
+        <tr><td>0</td><td>1</td><td class="sep">1</td><td class="sep">1</td><td class="sep">1</td><td>X</td></tr>
+        <tr><td>1</td><td>0</td><td class="sep">0</td><td class="sep">1</td><td class="sep">X</td><td>1</td></tr>
+        <tr><td>1</td><td>1</td><td class="sep">1</td><td class="sep">0</td><td class="sep">X</td><td>0</td></tr>
+      </table>
+      <p class="not">Uyarma tabloları (8. hafta): istenen geçiş için gereken flip-flop girişleri.</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Dizi algılayıcı</h2><span class="ctx">Tasarım örneği</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">Seri girişte art arda <b>üç ya da daha fazla</b> 1 geldiğinde $y = 1$ veren bir devre tasarlayın.</li>
+      <li class="fragment">Durumlar, şimdiye kadar art arda gelen 1 sayısını hatırlar: $S_0$ (hiç), $S_1$ (bir), $S_2$ (iki), $S_3$ (üç ya da daha fazla).</li>
+      <li class="fragment">$x = 1$: bir sonraki duruma geçilir; $S_3$'te kalınır. $x = 0$: dizi bozulur, $S_0$'a dönülür.</li>
+      <li class="fragment">Moore makinesi: çıkış durumda. $S_3$'te $y = 1$, diğerlerinde 0.</li>
+      <li class="fragment">Dört durum: iki flip-flop $A, B$. İkili atama: $S_0 = 00$, $S_1 = 01$, $S_2 = 10$, $S_3 = 11$.</li>
+      <li class="fragment sonuc">Sağdaki panelde 1'leri ve 0'ları verip saatleyin; durumu diyagramda izleyin.</li>
+    </ol>
+    <div class="gorsel">
+      <svg class="ard-durum" data-sim="uc1" aria-label="Üç ardışık 1 algılayıcısının durum diyagramı"></svg>
+      <div class="ard-sim" data-sim="uc1"></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>D flip-floplarla tasarım</h2><span class="ctx">Tasarım örneği</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">Dizi algılayıcının giriş ve çıkış denklemlerini bulun.</li>
+      <li class="fragment">D flip-flopta $D_A = A(t+1)$, $D_B = B(t+1)$: sonraki durum sütunları doğrudan haritalara aktarılır.</li>
+      <li class="fragment">$A(t+1) = \sum m(3, 5, 7)$ (değişken sırası $A, B, x$). Haritada iki ikili: $D_A = Ax + Bx$.</li>
+      <li class="fragment">$B(t+1) = \sum m(1, 5, 7)$: $D_B = Ax + \overline{B}x$.</li>
+      <li class="fragment">Çıkış: $y = AB$.</li>
+      <li class="fragment sonuc">Sağdaki haritada $D_A$'yı kendiniz bulun; ardından $D_B$ için aynı yöntemi deneyin.</li>
+    </ol>
+    <div class="gorsel">
+      <div class="yan">
+        <table class="ard-t ard-tablo" data-sim="uc1"></table>
+      </div>
+      <div class="kmap" data-vars="A,B,x" data-minterms="3,5,7"></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Mealy dizi algılayıcı: durum diyagramı</h2><span class="ctx">Tasarım örneği</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">Seri girişte <b>110</b> dizisi (örtüşmeli) tamamlandığı çevrimde $y = 1$ veren bir Mealy makinesi tasarlayın.</li>
+      <li class="fragment">Durumlar, dizinin ne kadarının görüldüğünü hatırlar: $S_0$ (hiç), $S_1$ (“1”), $S_2$ (“11”).</li>
+      <li class="fragment">$S_0$: 1 gelirse $S_1$, 0 gelirse $S_0$. &nbsp; $S_1$: 1 gelirse $S_2$, 0 gelirse dizi bozulur: $S_0$.</li>
+      <li class="fragment">$S_2$: 1 gelirse son iki bit yine “11”: $S_2$'de kalınır. 0 gelirse <b>110 tamamlandı</b>: $y = 1$ ve $S_0$'a dönülür (“0” dizinin başlangıcı değil).</li>
+      <li class="fragment">Mealy olduğu için 3 durum yeter; aynı işi Moore makinesi 4 durumla yapardı (dördüncü durum “110 görüldü”).</li>
+      <li class="fragment sonuc">Atama: $S_0 = 00$, $S_1 = 01$, $S_2 = 10$; 11 kullanılmaz.</li>
+    </ol>
+    <div class="gorsel">
+      <svg class="ard-durum" data-sim="m110" aria-label="110 algılayıcısının durum diyagramı"></svg>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Mealy dizi algılayıcı: tablo ve denklemler</h2><span class="ctx">Tasarım örneği</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">İkili durum tablosundan D flip-flop giriş denklemlerini ve çıkış denklemini bulun (değişken sırası $A, B, x$; 110 ve 111 önemsiz).</li>
+      <li class="fragment">$A(t+1) = \sum m(3, 5) + d(6, 7)$: $S_1 \xrightarrow{1} S_2$ ve $S_2 \xrightarrow{1} S_2$.</li>
+      <li class="fragment">Haritada 3 ile 7 ve 5 ile 7 ikilileri: $D_A = Bx + Ax$.</li>
+      <li class="fragment">$B(t+1) = \sum m(1) + d(6, 7)$: yalnızca $S_0 \xrightarrow{1} S_1$. Önemsizler yardım etmez: $D_B = \overline{A}\,\overline{B}x$.</li>
+      <li class="fragment">$y = \sum m(4) + d(6, 7)$: 4 ile 6 ikilisi: $y = A\overline{x}$.</li>
+      <li class="fragment sonuc">Devre: iki D flip-flop, üç VE kapısı, bir VEYA kapısı. $D_A$ haritasını sağda kendiniz kurun.</li>
+    </ol>
+    <div class="gorsel">
+      <div class="yan">
+        <table class="ard-t ard-tablo" data-sim="m110"></table>
+      </div>
+      <div class="kmap" data-vars="A,B,x" data-minterms="3,5" data-dontcares="6,7"></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Mealy dizi algılayıcı: deneme ve kullanılmayan durum</h2><span class="ctx">Tasarım örneği</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">Tasarlanan devreyi deneyin ve kullanılmayan 11 durumunun davranışını kontrol edin.</li>
+      <li class="fragment">Panelde 1 1 0 dizisini verin: üçüncü bitte, saat vermeden önce $y = 1$ görülür (Mealy).</li>
+      <li class="fragment">1 1 1 0 dizisi de algılanır: fazladan 1'ler $S_2$'de bekletir.</li>
+      <li class="fragment">Kullanılmayan 11: $x = 0$ iken $D_A = 0$, $D_B = 0$ → $S_0$, ama $y = A\overline{x} = 1$: bir kez yanlış çıkış.</li>
+      <li class="fragment">$x = 1$ iken $D_A = 1$, $D_B = 0$ → $S_2$. Her iki durumda devre bir saatte geçerli bir duruma döner.</li>
+      <li class="fragment sonuc">Kendini düzeltir, ama yanlış çıkış kabul edilemiyorsa açılışta flip-floplar sıfırlanır.</li>
+    </ol>
+    <div class="gorsel">
+      <div class="ard-sim" data-sim="m110"></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>JK flip-floplarla tasarım</h2><span class="ctx">Tasarım örneği</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">Diyagramdaki dört durumlu, bir girişli makineyi JK flip-floplarla gerçekleyin.</li>
+      <li class="fragment">Durum tablosuna her flip-flop için $J$ ve $K$ sütunları eklenir. Her satırda $Q(t) \to Q(t+1)$ geçişine uyarma tablosu uygulanır.</li>
+      <li class="fragment">Örnek: $AB = 01$, $x = 0$ → 10. $A$: 0 → 1, yani $J_A = 1$, $K_A = X$. $B$: 1 → 0, yani $J_B = X$, $K_B = 1$.</li>
+      <li class="fragment">Sütunların yarısı X olduğu için haritalar çok sadeleşir: $J_A = B\overline{x}$, $K_A = Bx$.</li>
+      <li class="fragment">$J_B = x$, $K_B = \overline{A}\,\overline{x} + Ax = \overline{A \oplus x}$.</li>
+      <li class="fragment sonuc">Aynı makine D ile $D_A = A\overline{B} + B\overline{x}$, $D_B = \overline{A}x + \overline{B}x + AB\overline{x}$ verirdi. JK'nın denklemleri daha kısa, ama her flip-flop iki giriş ister.</li>
+    </ol>
+    <div class="gorsel">
+      <div class="yan">
+        <table class="ard-t ard-tablo" data-sim="jkOrnek"></table>
+        <svg class="ard-durum" data-sim="jkOrnek" aria-label="JK tasarım örneğinin durum diyagramı" style="flex:1 1 16em"></svg>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>JK ile tam tasarım: yukarı/aşağı sayıcı (tablo)</h2><span class="ctx">Tasarım örneği</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">2 bitlik bir sayıcı: $x = 0$ iken yukarı (00 → 01 → 10 → 11 → 00), $x = 1$ iken aşağı sayar. JK flip-floplarla tasarlayın.</li>
+      <li class="fragment">Durum = sayı ($AB$). Sonraki durum: $x = 0$ ise $AB + 1$, $x = 1$ ise $AB - 1$ (4'e göre).</li>
+      <li class="fragment">Her satırda iki flip-flopun geçişine JK uyarma tablosu uygulanır: $0 \to 0$: $0X$, $0 \to 1$: $1X$, $1 \to 0$: $X1$, $1 \to 1$: $X0$.</li>
+      <li class="fragment">Örnek: $AB = 01$, $x = 0$ → 10. $A$: $0 \to 1$ → $J_A = 1$, $K_A = X$. $B$: $1 \to 0$ → $J_B = X$, $K_B = 1$.</li>
+      <li class="fragment">Örnek: $AB = 00$, $x = 1$ → 11. $A$: $0 \to 1$ → $J_A = 1$, $K_A = X$. $B$: $0 \to 1$ → $J_B = 1$, $K_B = X$.</li>
+      <li class="fragment sonuc">$B$ her satırda değişir: $J_B$ ve $K_B$ sütunlarında yalnızca 1 ve X var.</li>
+    </ol>
+    <div class="gorsel">
+      <table class="ard-t ard-tablo" data-sim="jkUD"></table>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>JK ile tam tasarım: denklemler</h2><span class="ctx">Tasarım örneği</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">Dört giriş sütununu haritalarla sadeleştirin (önemsizler X).</li>
+      <li class="fragment">$J_B = \sum m(0, 1, 4, 5) + d(2, 3, 6, 7)$: haritanın tamamı 1 ya da X → $J_B = 1$. Aynı biçimde $K_B = 1$.</li>
+      <li class="fragment">$J_A = \sum m(1, 2) + d(4, 5, 6, 7)$: $\overline{B}x + B\overline{x} = B \oplus x$.</li>
+      <li class="fragment">$K_A = \sum m(5, 6) + d(0, 1, 2, 3)$: yine $B \oplus x$.</li>
+      <li class="fragment">Sonuç: $J_B = K_B = 1$ ($B$ hep tümlenir), $J_A = K_A = B \oplus x$ ($A$, yukarı sayarken $B = 1$ ise, aşağı sayarken $B = 0$ ise tümlenir).</li>
+      <li class="fragment sonuc">$J = K$ çıkması, her iki flip-flopun aslında bir T flip-flop gibi kullanıldığını gösterir: $T_A = B \oplus x$, $T_B = 1$. $J_A$ haritasını sağda deneyin.</li>
+    </ol>
+    <div class="gorsel">
+      <div class="yan">
+        <div class="ard-sim" data-sim="jkUD"></div>
+      </div>
+      <div class="kmap" data-vars="A,B,x" data-minterms="1,2" data-dontcares="4,5,6,7"></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>T flip-floplarla tasarım: sayıcı</h2><span class="ctx">Tasarım örneği</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">3 bitlik bir ikili sayıcı tasarlayın: her saat kenarında 000 → 001 → … → 111 → 000.</li>
+      <li class="fragment">Girişi olmayan, durumları sabit sırayla dolaşan bir devre. Çıkış, durumun kendisi.</li>
+      <li class="fragment">T uyarması: bir bit değişecekse $T = 1$. Her saatte $A_0$ değişir: $T_{A_0} = 1$.</li>
+      <li class="fragment">$A_1$, $A_0 = 1$ olduğu her geçişte değişir: $T_{A_1} = A_0$.</li>
+      <li class="fragment">$A_2$, alttaki iki bit 11 iken değişir: $T_{A_2} = A_1A_0$.</li>
+      <li class="fragment sonuc">Genel kural: bir bit, altındaki bütün bitler 1 iken tümlenir. Sayıcılar 11. ve 12. haftanın konusu.</li>
+    </ol>
+    <div class="gorsel">
+      <div class="yan">
+        <table class="ard-t ard-tablo" data-sim="sayT"></table>
+        <div class="ard-sim" data-sim="sayT"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Kullanılmayan durumlar</h2><span class="ctx">Tasarım</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">101 dizisini (örtüşmeli) algılayan Mealy makinesi üç durum ister: $S_0 = 00$, $S_1 = 01$ (“1”), $S_2 = 10$ (“10”). 11 kodu kullanılmaz.</li>
+      <li class="fragment">Tasarımda 11 satırları önemsizdir (X). Haritalar: $D_A = B\overline{x}$, $D_B = x$, $y = Ax$.</li>
+      <li class="fragment">Ama gürültü ya da açılış anında devre 11'e düşebilir. Bu durumda ne olur? Denklemleri 11 için hesaplayın.</li>
+      <li class="fragment">$AB = 11$, $x = 0$: $D_A = 1$, $D_B = 0$ → 10 ($S_2$). $x = 1$: $D_A = 0$, $D_B = 1$ → 01 ($S_1$).</li>
+      <li class="fragment">Devre tek saatte geçerli bir duruma döner: <b>kendini düzelten</b> bir devre. Ancak 11'de $x = 1$ iken $y = 1$ olur: bir kez yanlış çıkış.</li>
+      <li class="fragment sonuc">Kritik sistemlerde X'ler yerine kullanılmayan durumlar açıkça bilinen bir duruma (ör. $S_0$) yönlendirilir ya da flip-floplar açılışta sıfırlanır.</li>
+    </ol>
+    <div class="gorsel">
+      <div class="yan">
+        <svg class="ard-durum" data-sim="dz101" aria-label="101 algılayıcısı ve kullanılmayan 11 durumu" style="flex:1 1 16em"></svg>
+        <div class="ard-sim" data-sim="dz101"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Kendini başlatma: altı durumlu sayıcı</h2><span class="ctx">Kullanılmayan durumlar</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">000 → 001 → 011 → 111 → 110 → 100 → 000 dizisini (3 bitlik Johnson sayıcı) D flip-floplarla tasarlayın; kullanılmayan 010 ve 101'i X alın.</li>
+      <li class="fragment">Haritalar X'lerle çok sadeleşir: $D_A = B$, $D_B = C$, $D_C = \overline{A}$. Üç flip-flop, tek bir DEĞİL kapısı.</li>
+      <li class="fragment">Şimdi kullanılmayan durumları denklemlerle hesaplayalım. 010: $D_A = 1$, $D_B = 0$, $D_C = 1$ → 101.</li>
+      <li class="fragment">101: $D_A = 0$, $D_B = 1$, $D_C = 0$ → 010.</li>
+      <li class="fragment">010 ↔ 101 kendi aralarında dönüp duruyor! Devre açılışta bu iki durumdan birine düşerse ana diziye hiç dönmez.</li>
+      <li class="fragment sonuc">Bu devre <b>kendini başlatmaz</b>. Diyagramda ana döngünün dışındaki ikili döngüyü görün; panelde başlangıcı değiştirmek için durumu 010'a getirmeyi deneyin (Sıfırla 000 yapar).</li>
+    </ol>
+    <div class="gorsel">
+      <svg class="ard-durum" data-sim="johnson3" aria-label="Johnson sayıcı: ana döngü ve 010–101 döngüsü"></svg>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Kendini başlatmayan devreyi düzeltmek</h2><span class="ctx">Kullanılmayan durumlar</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">Kullanılmayan durumlardan en az birinin sonraki durumunu X yerine açıkça seçerek devreyi kendini başlatır hâle getirin.</li>
+      <li class="fragment">Fikir: 010 ya da 101'in sonraki durumunu ana döngüdeki bir duruma yönlendirmek; döngü kırılır.</li>
+      <li class="fragment">Seçim: 101 → 011 (ana döngüde). $D_C$ haritasında 101 hücresi artık X değil, 1.</li>
+      <li class="fragment">Yeni harita: $D_C = \overline{A} + \overline{B}C$. $D_A$ ve $D_B$ değişmez. Maliyet: yalnızca 2 literal fazlası.</li>
+      <li class="fragment">Kontrol: 010 → 101 → 011 → ana döngü. 101 → 011 → ana döngü. Ana döngünün kendisi değişmedi.</li>
+      <li class="fragment sonuc">Genel yöntem: tasarımdan sonra kullanılmayan her durumu denklemlerle izleyin; bir döngüde kalan varsa X'lerden birini belirli bir değere çevirip yeniden sadeleştirin.</li>
+    </ol>
+    <div class="gorsel">
+      <svg class="ard-durum" data-sim="johnson3d" aria-label="Düzeltilmiş Johnson sayıcı: bütün durumlar ana döngüye ulaşır"></svg>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Tasarımda sık yapılan hatalar</h2><span class="ctx">Özet</span></div>
+  <ol class="adim">
+    <li><b>Dizi algılayıcıda yanlış geri dönüş:</b> dizi bozulduğunda hep başa dönmek yanlıştır. Son gelen bitlerin dizinin en uzun hangi başlangıcıyla bittiğine bakın (örtüşme).</li>
+    <li><b>Mealy ile Moore'u karıştırmak:</b> Moore'da çıkış duruma yazılır ve dizi tamamlandığında yeni bir duruma geçilir; Mealy'de çıkış geçiş okuna yazılır.</li>
+    <li><b>İndirgemede yalnızca aynı satırlara bakmak:</b> birbirine döngüsel bağlı eşdeğer durumlar implikasyon tablosuyla bulunur.</li>
+    <li><b>JK/T'de uyarma tablosu yerine sonraki durumu yazmak:</b> D dışındaki türlerde giriş sütunları uyarma tablosundan gelir.</li>
+    <li><b>X'leri unutmak:</b> kullanılmayan durumlar ve uyarma tablosundaki X'ler haritaya işlenmezse denklemler gereksiz büyür.</li>
+    <li><b>Kullanılmayan durumları kontrol etmemek:</b> tasarım bitince her kullanılmayan durumu denklemlerle izleyin; kendini başlatma ve yanlış çıkış kontrolü.</li>
+  </ol>
+</section>
+
+<section>
+  <div class="head"><h2>Alıştırma: durum indirgeme</h2><span class="ctx">Yeni soru'ya basın</span></div>
+  <div class="ard" data-tur="indirgeme"></div>
+</section>
+
+<section>
+  <div class="head"><h2>Alıştırma: dizi algılayıcı tasarımı</h2><span class="ctx">Yeni soru'ya basın</span></div>
+  <div class="ard" data-tur="dizi-algilayici"></div>
+</section>
+
+<section>
+  <div class="head"><h2>Alıştırma: JK / T flip-floplarla tasarım</h2><span class="ctx">Yeni soru'ya basın</span></div>
+  <div class="ard" data-tur="jk-tasarim"></div>
+</section>
+
+<section>
+  <div class="head"><h2>Çalışma soruları</h2><span class="ctx">Haftanın tekrarı</span></div>
+  <ol class="adim">
+    <li>İki durumun eşdeğer olması için ne gerekir? <span class="fragment sonuc">Her giriş için aynı çıkışı vermeleri ve aynı ya da eşdeğer durumlara gitmeleri.</span></li>
+    <li>İmplikasyon tablosunda bir hücre ne zaman X olur? <span class="fragment sonuc">Çıkışlar farklıysa ya da gerektirdiği çiftlerden biri X ise.</span></li>
+    <li>9 durumlu bir makine için en az kaç flip-flop gerekir? <span class="fragment sonuc">$\lceil \log_2 9 \rceil = 4$.</span></li>
+    <li>“1011” dizisini (örtüşmeli) algılayan Mealy makinesinde kaç durum vardır? <span class="fragment sonuc">4 ($S_0$, “1”, “10”, “101”).</span></li>
+    <li>JK uyarma tablosunda $1 \to 0$ geçişi? <span class="fragment sonuc">$J = X$, $K = 1$.</span></li>
+    <li>D flip-flopla tasarımda giriş denklemi nereden okunur? <span class="fragment sonuc">Doğrudan sonraki durum sütunundan: $D = Q(t+1)$.</span></li>
+    <li>Bir devrenin kendini başlatıp başlatmadığı nasıl anlaşılır? <span class="fragment sonuc">Kullanılmayan her durum denklemlerle izlenir; hepsi sonunda ana döngüye ulaşıyorsa kendini başlatır.</span></li>
+    <li>Durum atamasını değiştirmek devrenin davranışını değiştirir mi? <span class="fragment sonuc">Hayır; yalnızca kombinasyonel kısmın karmaşıklığını (maliyeti) değiştirir.</span></li>
+  </ol>
+</section>
+
+
+</div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/reveal.js/5.1.0/reveal.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+
+<script src="assets/js/ders.js"></script>
+<script src="assets/js/ardisil.js"></script>
+<script src="assets/js/ard-analiz.js"></script>
+<script src="assets/js/ard-tasarim.js"></script>
+</body>
+</html>

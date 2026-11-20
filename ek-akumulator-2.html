@@ -1,0 +1,335 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>İşlemci II: Basit-8 — Sayısal Tasarım</title>
+
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/reveal.js/5.1.0/reveal.min.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Source+Code+Pro:wght@400;500&family=Source+Sans+3:wght@400;600&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
+
+<link rel="stylesheet" href="assets/css/ders.css">
+<link rel="stylesheet" href="assets/css/ardisil.css">
+<style>
+  .cpu { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 0.6em 1.4em; flex: 1; min-height: 0; }
+  .cpu.cpu-tek { grid-template-columns: minmax(0, 1fr); }
+  .cpu.cpu-tek svg.cpu-svg { max-height: 50vh; }
+  .cpu-left, .cpu-right { display: flex; flex-direction: column; gap: 0.45em; min-width: 0; min-height: 0; }
+  .cpu-right { overflow: auto; }
+  svg.cpu-svg { width: 100%; height: auto; max-height: 58vh; }
+  .cpu-svg .lb, .cpu-asm .lb { fill: var(--ink); font: 13px "Source Code Pro", Consolas, monospace; }
+  .cpu-svg .lb.cpu-n { font-weight: 600; font-family: "Source Sans 3", system-ui, sans-serif; font-size: 14px; }
+  .cpu-svg .lb.cpu-v { font-size: 14px; }
+  .cpu-svg .lb.small, .cpu-asm .lb.small { font-size: 11.5px; }
+  .cpu-svg .lb.tiny, .cpu-asm .lb.tiny { font-size: 10px; fill: var(--muted); }
+  .cpu-box { fill: var(--panel); stroke: var(--ink); stroke-width: 1.4; }
+  .cpu-box.src { stroke: var(--accent); stroke-width: 3; fill: var(--sel); }
+  .cpu-box.dst { stroke: var(--ok); stroke-width: 3; fill: var(--ok-bg); }
+  .cpu-box.ctl { stroke-dasharray: 5 3; }
+  .cpu-bus { stroke: var(--rule); stroke-width: 9; stroke-linecap: round; }
+  .cpu-bus.on { stroke: var(--accent); opacity: 0.75; }
+  .cpu-l { fill: none; stroke: var(--muted); stroke-width: 1.6; }
+  .cpu-l.src { stroke: var(--accent); stroke-width: 3.5; }
+  .cpu-l.dst { stroke: var(--ok); stroke-width: 3.5; }
+  .cpu-led { fill: var(--panel); stroke: var(--muted); stroke-width: 1.4; }
+  .cpu-led.on { fill: #e0443a; stroke: #a32c25; }
+  .cpu-rtl { font: 600 0.95em "Source Code Pro", Consolas, monospace; color: var(--accent); min-height: 1.4em; }
+  .cpu-outlog { font: 0.8em "Source Code Pro", Consolas, monospace; color: var(--muted); min-height: 1.2em; }
+  .cpu-bar { align-items: center; }
+  .reveal select.cpu-sel { font: 0.8em "Source Sans 3", system-ui, sans-serif; padding: 0.35em 0.5em; border: 1px solid var(--rule); border-radius: 6px; background: var(--panel); color: var(--ink); }
+  table.cpu-mem { border-collapse: collapse; font-size: 0.7em; }
+  .cpu-mem th { color: var(--muted); font-weight: 600; padding: 0.1em 0.5em; border-bottom: 1px solid var(--rule); text-align: left; }
+  .cpu-mem td { padding: 0.05em 0.5em; font-family: "Source Code Pro", Consolas, monospace; white-space: nowrap; }
+  .cpu-mem tr.pc td { background: var(--sel); }
+  .cpu-mem tr.ar td { box-shadow: inset 0 -2px 0 var(--ok); }
+  .cpu-mem td.adr { color: var(--muted); }
+  .cpu-mem td.dis { color: var(--accent); }
+  .cpu-mem td.dim { color: var(--muted); }
+  .reveal input.cpu-in { font: 1em "Source Code Pro", Consolas, monospace; width: 7.5em; padding: 0 0.2em; border: 1px solid var(--rule); border-radius: 3px; background: var(--panel); color: var(--ink); }
+  .reveal input.cpu-in.bad { border-color: var(--err); background: var(--err-bg); }
+  .cpu-asmbox { display: flex; flex-direction: column; gap: 0.35em; }
+  .reveal textarea.cpu-ta { font: 0.72em "Source Code Pro", Consolas, monospace; background: var(--panel); color: var(--ink); border: 1px solid var(--rule); border-radius: 6px; padding: 0.4em; resize: vertical; }
+  table.cpu-isa { border-collapse: collapse; font-size: 0.72em; }
+  .cpu-isa th { color: var(--muted); font-weight: 600; text-align: left; padding: 0.15em 0.7em; border-bottom: 1px solid var(--rule); }
+  .cpu-isa td { padding: 0.08em 0.7em; font-family: "Source Code Pro", Consolas, monospace; white-space: nowrap; }
+  .cpu-isa td.kod { color: var(--accent); font-weight: 600; letter-spacing: 0.08em; }
+  .cpu-isa td.dim { font-family: "Source Sans 3", system-ui, sans-serif; color: var(--muted); }
+  .cpu-isa tr.grp-ust td { border-top: 1px solid var(--rule); }
+  table.bitler { border-collapse: collapse; font: 1em "Source Code Pro", Consolas, monospace; }
+  .bitler td { border: 1px solid var(--ink); padding: 0.25em 0.7em; text-align: center; }
+  .bitler td.op { background: var(--sel); }
+  .bitler th { color: var(--muted); font: 600 0.7em "Source Sans 3", system-ui, sans-serif; padding: 0.1em 0.3em; }
+  .gruplar { display: flex; gap: 0.8em; flex-wrap: wrap; }
+  .grup { border: 1px solid var(--rule); border-radius: 8px; padding: 0.5em 0.8em; background: var(--panel); font-size: 0.8em; min-width: 12em; }
+  .grup b { font-family: "Source Code Pro", Consolas, monospace; color: var(--accent); font-size: 1.15em; }
+  .grup ul { margin: 0.3em 0 0; padding-left: 1.1em; }
+  .cpu-ex input.ard-num { width: 7.5em; }
+  .wz .cpu { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); }
+  .wz svg.cpu-svg { max-height: 44vh; }
+  table.cpu-prog { font-size: 0.72em; }
+  .wz-desc { align-items: flex-start; }
+  .denk { font-size: 0.86em; line-height: 1.75; }
+  table.cpu-list { border-collapse: collapse; font-size: 0.74em; }
+  .cpu-list th { color: var(--muted); font-weight: 600; text-align: left; padding: 0.15em 0.7em; border-bottom: 1px solid var(--rule); }
+  .cpu-list td { padding: 0.06em 0.7em; font-family: "Source Code Pro", Consolas, monospace; white-space: nowrap; }
+  .cpu-list td.kod { color: var(--accent); letter-spacing: 0.06em; }
+  .cpu-list td.lbl { color: var(--ok); font-weight: 600; }
+  .cpu-list td.dim { color: var(--muted); font-family: "Source Sans 3", system-ui, sans-serif; }
+  svg.cpu-asm { width: 100%; height: auto; max-height: 64vh; }
+  .cpu-asm .asm-st { fill: var(--panel); stroke: var(--ink); stroke-width: 1.4; }
+  .cpu-asm .asm-blk { fill: none; stroke: var(--rule); stroke-width: 1.2; stroke-dasharray: 6 4; }
+  .cpu-asm .asm-ln { fill: none; stroke: var(--ink); stroke-width: 1.3; }
+  .tekrar { columns: 2; column-gap: 2em; font-size: 0.8em; line-height: 1.45; padding-left: 1.6em; margin: 0; }
+  .tekrar li { margin-bottom: 0.35em; break-inside: avoid; }
+</style>
+<meta name="yayin" content="2026-11-20T12:17:30">
+</head>
+<body>
+<div class="ders-ust"><a href="index.html">← Ders ana sayfası</a></div>
+<div class="reveal">
+<div class="slides">
+
+<section class="cover">
+  <div class="slide-body">
+    <div class="course">Sayısal tasarım · Ek sunum</div>
+    <h1>İşlemci II: kontrol birimi ve programlama</h1>
+    <p>Geçen hafta Basit-8'in veri yolunu ve komut kümesini kurduk. Bu hafta onu yöneten kontrol birimini Boole denklemleriyle tasarlıyor, sonra makine dilinde programlar yazıp çalıştırıyoruz.</p>
+    <ol class="icindekiler">
+      <li>Kontrol birimi: dizi sayacı ve kod çözücüler</li>
+      <li>Zamanlama sinyalleri</li>
+      <li>Kontrol sinyali denklemleri</li>
+      <li>Veri yolu seçimi</li>
+      <li>ASM diyagramı</li>
+      <li>Makine dili ve assembly</li>
+      <li>Örnek programlar: toplama, döngü, çarpım, en büyük</li>
+      <li>Tam simülasyon ve çevirici</li>
+      <li>Alıştırmalar</li>
+      <li>Dönem tekrarı</li>
+    </ol>
+    <p class="keys">Adım adım çözümler için <kbd>→</kbd> ya da <kbd>Boşluk</kbd>.</p>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Kontrol birimi</h2><span class="ctx">Kontrol</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">Kontrol birimi, her saat çevriminde hangi mikro işlemin yapılacağını belirleyen bir ardışıl devredir. Hangi parçalardan oluşur?</li>
+      <li class="fragment"><b>Dizi sayacı (SC):</b> 3 bitlik senkron sayıcı (12. hafta). Her saatte bir artar; $SC\_CLR = 1$ ise 0'a döner.</li>
+      <li class="fragment"><b>Zaman kod çözücüsü:</b> 3×8 kod çözücü, SC'den $T_0 \ldots T_7$ üretir. Basit-8 yalnız $T_0$–$T_4$'ü kullanır.</li>
+      <li class="fragment"><b>İşlem kodu çözücüsü:</b> 4×16 kod çözücü, $IR(4\text{–}7)$'den $D_0 \ldots D_{15}$ üretir. Her an yalnız bir $D_i = 1$.</li>
+      <li class="fragment"><b>Kontrol mantığı:</b> $T_j$, $D_i$, bayraklar ve birkaç IR bitinden kontrol sinyallerini üreten iki seviyeli kapılar.</li>
+      <li class="fragment"><b>S flip-flopu:</b> $S = 1$ iken saat yazmaçlara ulaşır. HLT, $S \leftarrow 0$ yaparak makineyi durdurur.</li>
+      <li class="fragment sonuc">Bu, 11. haftadaki “dizi yazmacı + kod çözücü” yöntemidir: durum = $T_j$, ASM blokları = komutlar.</li>
+    </ol>
+    <div class="gorsel">
+      <table class="ard-t">
+        <tr><th>Parça</th><th class="sep">Girişler</th><th class="sep">Çıkışlar</th></tr>
+        <tr><td>SC (3 bit sayıcı)</td><td class="sep">saat, SC_CLR</td><td class="sep">sayım</td></tr>
+        <tr><td>3×8 kod çözücü</td><td class="sep">SC</td><td class="sep">T0 … T7</td></tr>
+        <tr><td>4×16 kod çözücü</td><td class="sep">IR(4–7)</td><td class="sep">D0 … D15</td></tr>
+        <tr><td>Kontrol mantığı</td><td class="sep">T, D, IR(4–7), Z, C, N</td><td class="sep">LD, INC, OKU, YAZ, S2S1S0, …</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Zamanlama sinyalleri</h2><span class="ctx">Kontrol</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">Üç komutluk bir dizi: LDA, STA, JMP. Zaman sinyalleri nasıl görünür?</li>
+      <li class="fragment">Her yükselen kenarda SC bir artar; yalnız bir $T_j$ 1'dir.</li>
+      <li class="fragment">LDA bir veri komutudur: $T_0$–$T_4$, beş çevrim. $T_4$'te $SC\_CLR = 1$ olur.</li>
+      <li class="fragment">STA ve JMP yürütmeyi $T_3$'te bitirir: $SC\_CLR$, $T_3$'te 1 olur ve sonraki kenarda $T_0$ gelir.</li>
+      <li class="fragment sonuc">Komutların süreleri farklı olabilir; kontrol birimi her komutun sonunda SC'yi sıfırlayarak bunu kendisi ayarlar.</li>
+    </ol>
+    <div class="gorsel">
+      <svg class="ard-dalga" data-dalga="cpuT" aria-label="LDA, STA, JMP için T0–T4 sinyalleri"></svg>
+      <p class="not">1–5. çevrimler LDA, 6–9 STA, 10–13 JMP.</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Kontrol sinyali denklemleri</h2><span class="ctx">Tahtada</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">Mikro işlem tablosundaki her sinyal için: “hangi $T_j$'de ve hangi komutlarda 1?” sorusunu sorup VE–VEYA ifadesini yazın.</li>
+      <li class="fragment">Kısaltma: $a = D_0 + D_2 + D_3 + D_4 + D_5 + D_6$ (bellekten okuyan veri komutları). Veri komutlarının hepsi $a + D_7 = \overline{IR_7}\,\overline{D_1}$.</li>
+      <li class="fragment">$AR\_LD = T_0 + T_2$, &nbsp; $IR\_LD = PC\_INC = T_1$</li>
+      <li class="fragment">$DR\_LD = T_3\,\overline{IR_7}\,\overline{D_1}$, &nbsp; $OKU = T_1 + T_3\,a$, &nbsp; $YAZ = T_3D_1$</li>
+      <li class="fragment">$AC\_LD = T_4 + T_3(D_{12} + D_{13})$. ($T_4$ yalnız veri komutlarında oluşur, bu yüzden $D$ gerekmez.)</li>
+      <li class="fragment">$PC\_LD = T_3\,IR_7\overline{IR_6}\cdot k$, &nbsp; $k = $ çoklayıcı$(1, Z, C, N;\ IR_5IR_4)$</li>
+      <li class="fragment">$OUT\_LD = T_3D_{14}$, &nbsp; $DUR = T_3D_{15}$, &nbsp; $SC\_CLR = T_4 + T_3(D_1 + IR_7)$</li>
+      <li class="fragment sonuc">Bayraklar: $Z$ ve $N$, $AC\_LD$ ile birlikte yüklenir; $C\_LD = T_4(D_2 + D_3) + T_3(D_{12} + D_{13})$.</li>
+    </ol>
+    <div class="gorsel">
+      <div class="gruplar">
+        <div class="grup"><b>Kod seçiminin getirisi</b><ul><li>“Dallanma”: $IR_7\overline{IR_6}$ (tek kapı)</li><li>“T3'te bitir”: $D_1 + IR_7$</li><li>Koşul: 4×1 çoklayıcı, seçme $IR_5IR_4$</li><li>ALU işlevi: doğrudan $IR_6IR_5IR_4$</li><li>Kaydırma yönü: $IR_4$</li></ul></div>
+      </div>
+      <p class="not">Kodlar rastgele seçilseydi örneğin dallanma sinyali dört farklı $D_i$'nin VEYA'sı olurdu; burada iki bitin VE'si yetiyor.</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Veri yolu seçimi</h2><span class="ctx">Tahtada</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">Çoklayıcının seçme girişleri $S_2S_1S_0$ nasıl üretilir? Önce her kaynak için “yola ne zaman çıkar?” sinyali, sonra bir kodlayıcı.</li>
+      <li class="fragment">$x_1$ (AR) $= T_3\,IR_7\overline{IR_6}$ &nbsp; (dallanma: $PC \leftarrow AR$)</li>
+      <li class="fragment">$x_2$ (PC) $= T_0$ &nbsp; ($AR \leftarrow PC$)</li>
+      <li class="fragment">$x_3$ (AC) $= T_3(D_1 + D_{14})$ &nbsp; (STA, OUT)</li>
+      <li class="fragment">$x_4$ (IR) $= T_2 + T_3D_7$ &nbsp; ($AR \leftarrow IR$, LDI)</li>
+      <li class="fragment">$x_5$ (M) $= T_1 + T_3\,a$ &nbsp; (getirme, işlenen okuma)</li>
+      <li class="fragment">Aynı anda en fazla bir $x_i = 1$ olduğundan basit bir kodlayıcı yeter (7. hafta): $S_0 = x_1 + x_3 + x_5$, $S_1 = x_2 + x_3$, $S_2 = x_4 + x_5$.</li>
+      <li class="fragment sonuc">Kontrol biriminin tamamı: bir sayıcı, iki kod çözücü, bir 4×1 çoklayıcı, bir kodlayıcı ve yirmi kadar VE/VEYA kapısı. Dönemin bütün konuları tek devrede.</li>
+    </ol>
+    <div class="gorsel">
+      <table class="ard-t">
+        <tr><th>$x_i = 1$</th><th class="sep">$S_2$</th><th>$S_1$</th><th>$S_0$</th><th class="sep">Yol</th></tr>
+        <tr><td>hiçbiri</td><td class="sep">0</td><td>0</td><td>0</td><td class="sep">boş</td></tr>
+        <tr><td>$x_1$</td><td class="sep">0</td><td>0</td><td>1</td><td class="sep">AR</td></tr>
+        <tr><td>$x_2$</td><td class="sep">0</td><td>1</td><td>0</td><td class="sep">PC</td></tr>
+        <tr><td>$x_3$</td><td class="sep">0</td><td>1</td><td>1</td><td class="sep">AC</td></tr>
+        <tr><td>$x_4$</td><td class="sep">1</td><td>0</td><td>0</td><td class="sep">IR</td></tr>
+        <tr><td>$x_5$</td><td class="sep">1</td><td>0</td><td>1</td><td class="sep">M</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Kontrol biriminin ASM diyagramı</h2><span class="ctx">Kontrol</span></div>
+  <div class="konu mx-konu">
+    <ol class="adim">
+      <li class="soru">11. haftanın ASM gösterimiyle kontrol birimi: her $T_j$ bir durum kutusu, işlem koduna göre ayrılan yollar karar kutuları.</li>
+      <li class="fragment">$T_0$, $T_1$, $T_2$ koşulsuz bir zincir: getir ve çöz.</li>
+      <li class="fragment">$T_3$ bloğunda ilk karar $IR_7$: veri komutu mu, kontrol komutu mu?</li>
+      <li class="fragment">Veri komutlarında STA ayrılır; diğerleri DR'yi yükleyip $T_4$'e geçer.</li>
+      <li class="fragment">Kontrol komutlarında $IR_6$: dallanma ya da işlenensiz komut. Koşul ve işlem $IR_5IR_4$ ile seçilir.</li>
+      <li class="fragment sonuc">Her yol $SC \leftarrow 0$ ile $T_0$'a döner. Diyagram, denklemlerin görsel karşılığıdır.</li>
+    </ol>
+    <div class="gorsel"><svg class="cpu-asm"></svg></div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Makine dili ve assembly</h2><span class="ctx">Programlama</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">Makine dili ikili kodlardır; assembly onların okunabilir karşılığı. Çevirici (assembler) birini diğerine çevirir; biz bunu elle yapacağız.</li>
+      <li class="fragment">Bir satır: <code>ETİKET: KOMUT işlenen ; açıklama</code>. Etiket, o satırın adresine verilen addır.</li>
+      <li class="fragment"><code>DB n</code> bir komut değil, belleğe veri koyar (bir bayt). Negatif sayılar ikiye tümleyenle yazılır.</li>
+      <li class="fragment"><b>1. geçiş:</b> satırları 0'dan başlayarak sırayla numaralandır; her etikete adresini ver.</li>
+      <li class="fragment"><b>2. geçiş:</b> her satırda işlem kodunu tablodan bul, işleneni (sayı ya da etiketin adresi) 4 bite çevir, yan yana yaz.</li>
+      <li class="fragment sonuc">Sonuç 16 baytlık bir bellek görüntüsüdür. İki geçiş gerekir, çünkü bir dallanma kendisinden sonra tanımlanan bir etikete atlayabilir.</li>
+    </ol>
+    <div class="gorsel">
+      <table class="cpu-list" data-program="toplama"></table>
+      <p class="not">X, Y ve TOP etiketleri 5, 6 ve 7 numaralı adreslerdir: <code>LDA X</code> = <code>LDA 5</code> = 0000 0101.</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Örnek: geri sayım döngüsü</h2><span class="ctx">Programlama</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">AC'ye 5 koy; her turda çıkışa yaz ve 1 azalt; 0'a gelince dur.</li>
+      <li class="fragment">LDI ile küçük sabitler bellek kullanmadan yüklenir. Ama 1 çıkarmak için 1 sayısı bellekte olmalı: <code>BIR: DB 1</code>.</li>
+      <li class="fragment"><code>SUB BIR</code> sonucu AC'ye yazar ve $Z$'yi günceller. <code>JZ SON</code>: sonuç 0 ise döngüden çık.</li>
+      <li class="fragment"><code>JMP DON</code>: geriye dallanma, döngünün kendisi.</li>
+      <li class="fragment sonuc">Çıkış sırası: 5, 4, 3, 2, 1, 0. Döngü 5 kez döner; program toplam 22 komut ve 94 saat çevrimi sürer.</li>
+    </ol>
+    <div class="gorsel"><table class="cpu-list" data-program="geri"></table></div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Örnek: ardışık toplamayla çarpım</h2><span class="ctx">Programlama</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">Basit-8'de çarpma komutu yok. $P = A \times B$'yi, A'yı B kez toplayarak hesaplayın.</li>
+      <li class="fragment">Döngü başında B'yi yükle: <code>LDA B</code>. LDA da $Z$'yi günceller; B = 0 ise <code>JZ BITTI</code>.</li>
+      <li class="fragment">B'yi bir azaltıp geri yaz: <code>SUB BIR</code>, <code>STA B</code>.</li>
+      <li class="fragment">P'ye A ekle: <code>LDA P</code>, <code>ADD A</code>, <code>STA P</code>. Sonra başa dön.</li>
+      <li class="fragment">Program 11 komut + 4 veri = 15 bayt; bellekte 1 bayt boş kalır.</li>
+      <li class="fragment sonuc">$6 \times 7 = 42$: döngü 7 kez döner. Sonuç 255'i aşarsa yalnız alt 8 bit kalır (taşma). Program 61 komut, 274 saat çevrimi sürer; sıralı çarpıcı (donanım) aynı işi birkaç çevrimde yapar.</li>
+    </ol>
+    <div class="gorsel"><table class="cpu-list" data-program="carpim"></table></div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Örnek: iki sayıdan büyüğü</h2><span class="ctx">Programlama</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">X ve Y'den büyük olanı çıkışa yazın (işaretsiz).</li>
+      <li class="fragment">Karşılaştırma = çıkarma: <code>LDA X</code>, <code>SUB Y</code>. Sonuç önemli değil, bayraklar önemli.</li>
+      <li class="fragment">$AC + \overline{Y} + 1$'de son elde $C = 1$ ise ödünç yoktur: $X \ge Y$.</li>
+      <li class="fragment"><code>JC XBUY</code>: $X \ge Y$ ise X'i yükleyen satıra; değilse Y'yi yükle ve <code>JMP YAZ</code>.</li>
+      <li class="fragment sonuc">X = 37, Y = 58: $37 - 58$ ödünç ister, $C = 0$, dallanma olmaz, çıkışa 58 yazılır. İşaretli sayılar için $N$ bayrağı ve JN kullanılır (taşmaya dikkat).</li>
+    </ol>
+    <div class="gorsel"><table class="cpu-list" data-program="buyuk"></table></div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Tam simülasyon ve çevirici</h2><span class="ctx">Assembly yazıp çalıştırın</span></div>
+  <div class="cpu-sim" data-program="carpim" data-cevirici="1"></div>
+</section>
+
+<section>
+  <div class="head"><h2>Alıştırma: programı izle</h2><span class="ctx">Yeni soru'ya basın</span></div>
+  <div class="ard" data-tur="cpu-izle"></div>
+</section>
+
+<section>
+  <div class="head"><h2>Alıştırma: kontrol sinyalleri</h2><span class="ctx">Yeni soru'ya basın</span></div>
+  <div class="ard" data-tur="cpu-mikro"></div>
+</section>
+
+<section>
+  <div class="head"><h2>Alıştırma: makine kodu</h2><span class="ctx">Tekrar</span></div>
+  <div class="ard" data-tur="cpu-kodla"></div>
+</section>
+
+<section>
+  <div class="head"><h2>Dönem tekrarı: bir işlemciye giden yol</h2><span class="ctx">14 hafta</span></div>
+  <ol class="tekrar">
+    <li><b>Sayı sistemleri:</b> ikili sayılar, tümleyenler → AC'deki sayılar, SUB, $N$ bayrağı</li>
+    <li><b>Kodlar ve Boole cebri:</b> ikili kodlar → işlem kodları</li>
+    <li><b>Boole fonksiyonları ve kapılar:</b> kontrol sinyali denklemleri</li>
+    <li><b>Karnaugh haritaları:</b> denklemlerin sadeleştirilmesi</li>
+    <li><b>VEDEĞİL/VEYADEĞİL, XOR:</b> gerçekleme, $Z$ için VEYADEĞİL, ALU'daki XOR</li>
+    <li><b>Kombinasyonel devreler I:</b> toplayıcı-çıkarıcı → ALU</li>
+    <li><b>Kombinasyonel devreler II:</b> kod çözücü, kodlayıcı, çoklayıcı → kontrol birimi, veri yolu</li>
+    <li><b>Flip-floplar:</b> bayraklar, S flip-flopu</li>
+    <li><b>Ardışıl devre analizi:</b> durum tablosu, zamanlama</li>
+    <li><b>Ardışıl devre tasarımı:</b> kontrol birimi bir durum makinesidir</li>
+    <li><b>Yazmaçlar ve sayıcılar:</b> AC, DR, IR, PC, SC (RAM: 13. hafta)</li>
+    <li><b>RTL ve ASM:</b> mikro işlemler, kontrol biriminin ASM diyagramı</li>
+    <li><b>İşlemci I:</b> veri yolu, komut kümesi, işlem kodlarının seçimi</li>
+    <li><b>İşlemci II:</b> kontrol birimi, makine dili, programlar</li>
+  </ol>
+</section>
+
+</div>
+
+</div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/reveal.js/5.1.0/reveal.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+
+<script src="assets/js/ders.js"></script>
+<script src="assets/js/ardisil.js"></script>
+<script src="assets/js/ard-basit8.js"></script>
+</body>
+</html>

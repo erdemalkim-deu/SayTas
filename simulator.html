@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Basit-RISC simülatörü — Sayısal Tasarım</title>
+
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/reveal.js/5.1.0/reveal.min.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Source+Code+Pro:wght@400;500&family=Source+Sans+3:wght@400;600&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
+
+<link rel="stylesheet" href="assets/css/ders.css">
+<link rel="stylesheet" href="assets/css/ardisil.css">
+<style>
+  .reveal section.tam > .slide-inner { padding-bottom: 0; }
+  details.ozet { font-size: 0.78em; margin-top: 0.8em; border: 1px solid var(--rule); border-radius: 6px; padding: 0.4em 0.8em; background: var(--panel); }
+  details.ozet summary { cursor: pointer; font-weight: 600; }
+  details.ozet table { border-collapse: collapse; margin-top: 0.4em; }
+  details.ozet td, details.ozet th { padding: 0.1em 0.7em; text-align: left; font-family: "Source Code Pro", Consolas, monospace; }
+  details.ozet th { font-family: inherit; color: var(--muted); }
+  .reveal .controls, .reveal .slide-number { display: none !important; }
+</style>
+<meta name="yayin" content="2026-11-20T12:17:30">
+</head>
+<body>
+<div class="ders-ust"><a href="index.html">← Ders ana sayfası</a></div>
+<div class="reveal">
+<div class="slides">
+
+<section class="tam">
+  <div class="head"><h2>Basit-RISC simülatörü</h2><span class="ctx">İlk kez mi? Önce <a href="assembly-rehber.html">assembly rehberini</a> okuyun · Yazın → Çevir → Aşama / Komut / Çalıştır</span></div>
+  <div class="rs-sim" data-mod="tam" data-program="toplam" data-url="1"></div>
+  <details class="ozet">
+    <summary>Komut kümesi özeti (8 bit: işlem kodu 4 | Rd 2 | Rs 2)</summary>
+    <table>
+      <tr><th>Kod</th><th>Komut</th><th>Anlamı</th></tr>
+      <tr><td>0000–0100</td><td>ADD/SUB/AND/OR/XOR Rd, Rs</td><td>Rd ← Rd işlem Rs (Z, C, N)</td></tr>
+      <tr><td>0101</td><td>MOV Rd, Rs</td><td>Rd ← Rs</td></tr>
+      <tr><td>0110 / 0111</td><td>LD Rd, (Rs) / ST Rd, (Rs)</td><td>Rd ← DM[Rs] / DM[Rs] ← Rd</td></tr>
+      <tr><td>1000 / 1001</td><td>LI k / LUI k</td><td>R0 ← 0000kkkk / R0 ← kkkk R0[3:0]</td></tr>
+      <tr><td>1010</td><td>SHL/SHR/INC/DEC Rd</td><td>tekli işlemler</td></tr>
+      <tr><td>1011</td><td>J / JZ / JC / JN Rs</td><td>koşul sağlanırsa PC ← Rs</td></tr>
+      <tr><td>1100–1110</td><td>BR / BZ / BNZ etiket</td><td>PC ← PC + uzaklık (−8…+7)</td></tr>
+      <tr><td>1111</td><td>OUT Rs / IN Rd / NOP / HLT</td><td>sistem</td></tr>
+      <tr><td>sözde</td><td>LDI Rd, n · CLR Rd</td><td>LI/LUI/MOV'a açılır (R0 bozulur) · XOR Rd, Rd</td></tr>
+    </table>
+    <p>Etiket: <code>DONGU:</code> · yorum: <code>;</code> · yönergeler: <code>.data</code> (veri bölümü), <code>.code</code> (komut bölümü), <code>X: DB 5, 7</code> (bayt koy), <code>.org 10</code> (veri adresi) · sayılar: <code>12</code>, <code>0x0C</code>, <code>0b1100</code>. Program seçicideki “Kendi programım” ile boş bir kutuyla başlayabilirsiniz.</p>
+  </details>
+</section>
+
+</div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/reveal.js/5.1.0/reveal.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+
+<script src="assets/js/ders.js"></script>
+<script src="assets/js/ardisil.js"></script>
+<script src="assets/js/ard-risc.js"></script>
+</body>
+</html>

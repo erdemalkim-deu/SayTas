@@ -1,0 +1,637 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Asenkron ardışıl devreler — Sayısal Tasarım</title>
+
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/reveal.js/5.1.0/reveal.min.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Source+Code+Pro:wght@400;500&family=Source+Sans+3:wght@400;600&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
+
+<link rel="stylesheet" href="assets/css/ders.css">
+<link rel="stylesheet" href="assets/css/ardisil.css">
+<style>
+  /* kararlı durum: kalın daire (projeksiyonda belirgin) */
+  .asn-k { display: inline-block; min-width: 1.9em; padding: 0.02em 0.35em; border: 3px solid var(--ink); border-radius: 999px; font-weight: 800; line-height: 1.25; }
+  table.asn-t td { min-width: 3.2em; }
+  table.asn-t td.asn-simdi { background: var(--sel); box-shadow: inset 0 0 0 4px var(--accent); }
+  .asn-panel { display: flex; flex-direction: column; gap: 0.4em; font-size: 0.85em; }
+  .asn-durum { gap: 0.4em 1em; }
+  .asn-rozet { font-weight: 700; padding: 0.1em 0.6em; border-radius: 6px; border: 2px solid currentColor; }
+  .asn-rozet.evet { color: var(--ok); background: var(--ok-bg); }
+  .asn-rozet.hayir { color: var(--err); background: var(--err-bg); }
+  .asn-gecmis { font-family: "Source Code Pro", Consolas, monospace; font-size: 0.85em; }
+  svg.asn-dalga { width: 100%; height: auto; max-height: 34vh; }
+  .asn-dalga .wave { fill: none; stroke: var(--ink); stroke-width: 2.8; }
+  .asn-dalga .wave.out { stroke: var(--accent); stroke-width: 3.4; }
+  .asn-dalga .edge { stroke: var(--muted); stroke-width: 1.2; stroke-dasharray: 3 3; }
+  .asn-dalga .asn-glitch { fill: var(--err-bg); stroke: var(--err); stroke-width: 2.5; }
+  .asn-dalga .lb { fill: var(--ink); font: 600 13px "Source Code Pro", Consolas, monospace; }
+  .asn-dalga .lb.tiny { font-size: 10px; fill: var(--muted); }
+  table.asn-harita-t td { position: relative; min-width: 2.6em; height: 2.2em; font-size: 1.05em; }
+  .asn-harita-t .asn-hv { font-weight: 800; }
+  .asn-harita-t td.dim .asn-hv { color: var(--muted); font-weight: 600; }
+  .asn-harita-t .asn-etiket { position: absolute; right: 0.2em; bottom: 0.05em; font-size: 0.6em; color: var(--accent); font-weight: 800; }
+  .asn-harita-t .asn-mt { position: absolute; left: 0.2em; top: 0.05em; font-size: 0.5em; color: var(--muted); }
+  .asn-harita-t td.asn-cift { background: var(--err-bg); box-shadow: inset 0 0 0 4px var(--err); }
+  ol.asn-terimler { margin: 0; padding-left: 1.5em; font-size: 0.9em; }
+  .seg.chips.asn-yanlis { box-shadow: 0 0 0 3px var(--err); }
+  table.cok-satir td { min-width: 3em; font-weight: 700; }
+  html table.asn-genis td, html table.asn-genis th { white-space: normal; }
+</style>
+<meta name="yayin" content="2026-11-20T12:17:30">
+</head>
+<body>
+<div class="ders-ust"><a href="index.html">← Ders ana sayfası</a></div>
+<div class="reveal">
+<div class="slides">
+
+<section class="cover">
+  <div class="slide-body">
+    <div class="course">Sayısal tasarım · Ek sunum</div>
+    <h1>Asenkron ardışıl devreler</h1>
+    <p>Saat yok: durum, girişler değiştiği anda ve yalnızca kapıların gecikmesiyle değişir. Bu, hızlı ve az güç harcayan devreler verir, ama yarışlar ve tehlikeler gibi senkron devrelerde görmediğimiz sorunları da beraberinde getirir.</p>
+    <ol class="icindekiler">
+      <li>Giriş: temel mod, y ve Y, gecikme modeli</li>
+      <li>Analiz: geçiş tablosu ve akış tablosu</li>
+      <li>Yarışlar ve döngüler</li>
+      <li>Mandallı devreler</li>
+      <li>Tasarım prosedürü: ilkel akış tablosu</li>
+      <li>Akış tablosunun indirgenmesi, birleştirme</li>
+      <li>Yarışsız durum ataması</li>
+      <li>Tehlikeler: statik, dinamik, esas</li>
+      <li>Tasarım örneği: ikiye bölen devre</li>
+      <li>Alıştırmalar ve çalışma soruları</li>
+    </ol>
+    <p class="keys">Adım adım çözümler için <kbd>→</kbd> ya da <kbd>Boşluk</kbd>. Konu sırası: M. Morris Mano, <em>Digital Design</em>, asenkron ardışıl devreler bölümü.</p>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Senkron ve asenkron ardışıl devreler</h2><span class="ctx">Giriş</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">Senkron devrede durum yalnızca saat kenarında değişir. Saati kaldırırsak ne olur?</li>
+      <li class="fragment"><b>Asenkron</b> devrede bellek elemanı, kombinasyonel devrenin çıkışından girişine geri dönen <b>geri besleme</b> yolu ve bu yoldaki <b>gecikmedir</b>. Ayrı flip-flop ya da saat yoktur (mandal kullanılabilir).</li>
+      <li class="fragment">Durum, bir giriş değiştiği anda değişmeye başlar ve devre yeni bir <b>kararlı</b> duruma oturana kadar kendi kendine ilerler.</li>
+      <li class="fragment"><b>Üstünlükleri:</b> saat dağıtımı yok, daha hızlı tepki, daha az güç; sistemler arası el sıkışma ve saat üreten devrelerin kendisi de asenkrondur.</li>
+      <li class="fragment"><b>Zorlukları:</b> ara durumlar gecikmelere bağlıdır. Birden fazla durum değişkeni aynı anda değişmek isterse <b>yarış</b>, kapı gecikmeleri kısa süreli yanlış değer üretirse <b>tehlike</b> oluşur.</li>
+      <li class="fragment sonuc">Bu sunumun bütün yöntemleri bu iki sorunu kontrol altında tutmak içindir.</li>
+    </ol>
+    <div class="gorsel">
+      <table class="ard-t asn-genis">
+        <tr><th></th><th class="sep">Senkron</th><th class="sep">Asenkron</th></tr>
+        <tr><td>Bellek</td><td class="sep">flip-flop</td><td class="sep">geri besleme + gecikme (ya da mandal)</td></tr>
+        <tr><td>Durum değişimi</td><td class="sep">saat kenarında</td><td class="sep">giriş değişince, hemen</td></tr>
+        <tr><td>Ara değerler</td><td class="sep">saat periyodunda söner</td><td class="sep">gecikmelere bağlı, önemli</td></tr>
+        <tr><td>Tasarım aracı</td><td class="sep">durum tablosu</td><td class="sep">geçiş ve akış tablosu</td></tr>
+        <tr><td>Tipik sorun</td><td class="sep">kurulma/tutma zamanı</td><td class="sep">yarış, tehlike</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Temel mod, y ve Y, gecikme modeli</h2><span class="ctx">Giriş</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">Asenkron devreyi bir kombinasyonel devre ve geri besleme yollarındaki gecikmeler olarak modelleriz.</li>
+      <li class="fragment"><b>Uyarma değişkenleri</b> $Y_1, Y_2, \ldots$: kombinasyonel devrenin geri beslenen çıkışları.</li>
+      <li class="fragment"><b>İkincil değişkenler</b> $y_1, y_2, \ldots$: aynı sinyallerin gecikmeden geçmiş hâlleri; devrenin şimdiki durumunu tutarlar. Kombinasyonel devrenin girişleri: dış girişler ve $y$'ler.</li>
+      <li class="fragment">Gecikme modeli: tüm kapı gecikmeleri geri besleme yolundaki bir $\Delta$ kutusunda toplanmış sayılır. Gecikme geçince $y \leftarrow Y$.</li>
+      <li class="fragment"><b>Kararlı durum:</b> $y = Y$. Bu durumda hiçbir şey değişmez. $y \neq Y$ ise devre <b>kararsız</b>dır ve ilerler.</li>
+      <li class="fragment"><b>Temel mod:</b> bir anda yalnızca bir giriş değişir ve devre kararlı hâle gelmeden yeni bir giriş değişmez. Bütün analiz ve tasarım bu varsayıma dayanır.</li>
+      <li class="fragment sonuc">$n$ ikincil değişkenli bir devrenin $2^n$ durumu vardır; aynı durum, girişlere göre kararlı da kararsız da olabilir.</li>
+    </ol>
+    <div class="gorsel">
+      <svg class="devre" data-asn-cizim="analiz" aria-label="İki geri besleme yolu olan asenkron devre"></svg>
+      <p class="not">Örnek devre: $Y_1 = xy_1 + \overline{x}y_2$, $Y_2 = x\overline{y_1} + \overline{x}y_2$. $\Delta$ kutuları geri besleme gecikmesini gösterir.</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Analiz: geçiş tablosu</h2><span class="ctx">Analiz prosedürü</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">Devre: $Y_1 = xy_1 + \overline{x}y_2$, $Y_2 = x\overline{y_1} + \overline{x}y_2$. Davranışını bulun.</li>
+      <li class="fragment"><b>1. Geri besleme yollarını bulun</b> ve kesin: kesilen her yolun kombinasyonel tarafı $Y_i$, öteki tarafı $y_i$.</li>
+      <li class="fragment"><b>2. $Y$ denklemlerini</b> girişler ve $y$'ler cinsinden yazın (burada verildi).</li>
+      <li class="fragment"><b>3. Geçiş tablosu:</b> satırlar $y_1y_2$, sütunlar giriş, hücreler $Y_1Y_2$. Satırlar Gray sırasında: 00, 01, 11, 10.</li>
+      <li class="fragment">$x = 0$ iken $Y_1 = y_2$, $Y_2 = y_2$: 00 → 00, 01 → 11, 11 → 11, 10 → 00.</li>
+      <li class="fragment">$x = 1$ iken $Y_1 = y_1$, $Y_2 = \overline{y_1}$: 00 → 01, 01 → 01, 11 → 10, 10 → 10.</li>
+      <li class="fragment"><b>4. Kararlı durumları daire içine alın:</b> hücre değeri satırın koduna eşit olanlar. Her sütunda iki kararlı durum var.</li>
+      <li class="fragment sonuc">Daire içindeki hücrelerde devre durur; ötekilerde aynı sütunda başka bir satıra geçer.</li>
+    </ol>
+    <div class="gorsel">
+      <div class="asn-tablo" data-devre="analiz" data-cikis="0"></div>
+      <p class="not">Daire: kararlı durum ($Y = y$). Daire içinde olmayan hücre, devrenin o girişte gideceği satırı söyler.</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Akış tablosu ve kararlıdan kararlıya geçiş</h2><span class="ctx">Analiz prosedürü</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">İkili kodlar yerine durum adları yazılırsa geçiş tablosu <b>akış tablosu</b> olur: a = 00, b = 01, c = 11, d = 10.</li>
+      <li class="fragment">Devre a'da kararlı ($x = 0$). $x$ 1 olunca aynı satırda $x = 1$ sütununa geçilir: hücre b, kararsız.</li>
+      <li class="fragment">Gecikme geçince devre b satırına iner; b, $x = 1$ sütununda kararlı. <b>a → b</b>.</li>
+      <li class="fragment">$x$ 0 olunca: b satırı $x = 0$ sütunu c → c kararlı. Sonra $x = 1$: c → d. Sonra $x = 0$: d → a.</li>
+      <li class="fragment">Durumlar a → b → c → d → a diye döner; $z = y_1$ çıkışı a, b'de 0, c, d'de 1. $z$, $x$'in her <b>düşen</b> kenarında tümlenir.</li>
+      <li class="fragment sonuc">Bu devre girişin frekansını ikiye böler. Sunumun sonunda bu devreyi baştan tasarlayacağız.</li>
+    </ol>
+    <div class="gorsel">
+      <div class="asn-tablo" data-devre="analiz" data-akis="1"></div>
+      <div class="asn-sim" data-devre="analiz"></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Tahtada çözelim: tek geri beslemeli devre</h2><span class="ctx">Analiz</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">$Y = x_1x_2 + x_1y$ devresini analiz edin: geçiş tablosu, kararlı durumlar ve devrenin ne yaptığı.</li>
+      <li class="fragment">$y = 0$ satırı: sütunlar $x_1x_2 = 00, 01, 11, 10$ için $Y = 0, 0, 1, 0$. Kararlı: 00, 01, 10.</li>
+      <li class="fragment">$y = 1$ satırı: $Y = 0, 0, 1, 1$. Kararlı: 11, 10.</li>
+      <li class="fragment">$x_1x_2 = 10$ sütununda iki kararlı durum var ($y = 0$ ve $y = 1$): devre aynı girişte iki farklı durumda bulunabilir, yani bellek var.</li>
+      <li class="fragment">$y = 0$, girişler 10 iken $x_2$ 1 olursa: $Y = 1$ → $y = 1$. $x_2$ yeniden 0 olsa da $y = 1$ kalır.</li>
+      <li class="fragment">$x_1 = 0$ olunca ($x_1x_2$ = 00 ya da 01) $Y = 0$ → $y = 0$.</li>
+      <li class="fragment sonuc">Devre, $x_1 = 1$ olduğu sürece $x_2$'nin en az bir kez 1 olduğunu hatırlar; $x_1 = 0$ onu sıfırlar.</li>
+    </ol>
+    <div class="gorsel">
+      <div class="asn-tablo" data-devre="tahta1"></div>
+      <div class="asn-sim" data-devre="tahta1"></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Yarışlar: kritik ve kritik olmayan</h2><span class="ctx">Analiz</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">Bir giriş değişimi iki ikincil değişkenin birden değişmesini isterse ($00 \to 11$ gibi) hangisinin önce değişeceği gecikmelere bağlıdır: <b>yarış</b>.</li>
+      <li class="fragment">Üç olasılık: ikisi aynı anda (00 → 11), önce $y_1$ (00 → 10 → …), önce $y_2$ (00 → 01 → …).</li>
+      <li class="fragment"><b>Kritik olmayan yarış:</b> üç yol da aynı kararlı duruma varır. Soldaki tabloda $x = 1$ sütununda 00 → 11: 10 de 01 de 11'e gider. Sonuç 11.</li>
+      <li class="fragment"><b>Kritik yarış:</b> varılan durum gecikmelere bağlıdır. Sağdaki tabloda 01, $x = 1$'de kararlı: önce $y_2$ değişirse devre 01'de kalır, aksi hâlde 11'e varır.</li>
+      <li class="fragment">Kritik yarış kabul edilemez: aynı devre, iki örnekte farklı davranır. Tasarımda durum ataması kritik yarış oluşmayacak biçimde seçilir.</li>
+      <li class="fragment sonuc">Paneldeki seçimle "önce $y_1$", "önce $y_2$" ve "aynı anda" durumlarını deneyin.</li>
+    </ol>
+    <div class="gorsel">
+      <div class="yan">
+        <div><p class="not"><b>Kritik olmayan</b></p><div class="asn-tablo" data-devre="yarisN"></div></div>
+        <div><p class="not"><b>Kritik</b></p><div class="asn-tablo" data-devre="yarisK"></div></div>
+      </div>
+      <div class="asn-sim" data-devre="yarisK"></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Döngü ve salınım</h2><span class="ctx">Analiz</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">Bir giriş değişiminden sonra devre, her adımda tek bit değişerek birkaç kararsız durumdan geçebilir.</li>
+      <li class="fragment"><b>Döngü (cycle):</b> kararsız durumların tek bir dizisi. Tabloda $x = 1$ olunca 00 → 01 → 11 → 10; 10, $x = 1$'de kararlı.</li>
+      <li class="fragment">Her adımda yalnızca bir bit değiştiği için yol gecikmelerden bağımsızdır; döngü yarış değildir ve sorun çıkarmaz.</li>
+      <li class="fragment">Kasıtlı olarak kullanılabilir: kritik yarışı önlemenin bir yolu, iki bitlik geçişi tek bitlik adımlardan oluşan bir döngüye çevirmektir.</li>
+      <li class="fragment"><b>Salınım:</b> döngü hiçbir kararlı duruma ulaşmazsa devre durmadan durum değiştirir. Örneğin $x = 1$ sütununda hiç kararlı durum yoksa.</li>
+      <li class="fragment sonuc">Temel modda çalışan bir devrenin her giriş sütununda, ulaşılabilen bir kararlı durum olmalıdır.</li>
+    </ol>
+    <div class="gorsel">
+      <div class="asn-tablo" data-devre="dongu"></div>
+      <div class="asn-sim" data-devre="dongu"></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Tahtada çözelim: yarış mı, döngü mü?</h2><span class="ctx">Analiz</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">Önceki slayttaki kritik tablo (sağdaki): devre 00'da, $x = 0$ iken kararlı. $x$ 1 olur. Olasılıkları tek tek izleyin.</li>
+      <li class="fragment">00 satırı, $x = 1$ sütunu: 11. İki bit birden değişmek istiyor: yarış.</li>
+      <li class="fragment">Aynı anda: 00 → 11; 11 satırı $x = 1$'de 11: kararlı. Son durum <b>11</b>.</li>
+      <li class="fragment">Önce $y_1$: 00 → 10; 10 satırı $x = 1$'de 11 → 11 kararlı. Son durum <b>11</b>.</li>
+      <li class="fragment">Önce $y_2$: 00 → 01; 01 satırı $x = 1$'de 01: kararlı. Son durum <b>01</b>.</li>
+      <li class="fragment sonuc">Sonuçlar farklı: <b>kritik yarış</b>. Döngü tablosunda ise her adım tek bitlik olduğu için tek bir yol vardır.</li>
+    </ol>
+    <div class="gorsel">
+      <div class="asn-tablo" data-devre="yarisK"></div>
+      <table class="ard-t">
+        <tr><th>Olasılık</th><th class="sep">Yol</th><th class="sep">Son</th></tr>
+        <tr><td>aynı anda</td><td class="sep">00 → 11</td><td class="sep">11</td></tr>
+        <tr><td>önce y₁</td><td class="sep">00 → 10 → 11</td><td class="sep">11</td></tr>
+        <tr><td>önce y₂</td><td class="sep">00 → 01</td><td class="sep">01</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>SR mandal: geçiş tablosuyla analiz</h2><span class="ctx">Mandallı devreler</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">VEYADEĞİL SR mandal da bir asenkron devredir. Tek geri besleme yoluyla modelleyelim.</li>
+      <li class="fragment">$Q = \overline{R + \overline{Q}}$, $\overline{Q} = \overline{S + Q}$. Geri beslemeyi $Q$'dan keselim: $Y = \overline{R + \overline{S + y}} = (S + y)\overline{R} = S\overline{R} + \overline{R}y$.</li>
+      <li class="fragment">Geçiş tablosu (sütunlar $SR$): $y = 0$ satırı 0, 0, 0, 1; $y = 1$ satırı 1, 0, 0, 1.</li>
+      <li class="fragment">$SR = 00$: iki satır da kararlı (bellek). $SR = 10$: $Y = 1$ (kur). $SR = 01$: $Y = 0$ (sıfırla).</li>
+      <li class="fragment">$SR = 11$: $Y = 0$, ama gerçekte iki çıkış da 0 olur ve 11'den 00'a geçişte iki geri besleme yolu yarışır: <b>kritik yarış</b>. Bu yüzden $SR = 0$ koşulu konur.</li>
+      <li class="fragment sonuc">$SR = 0$ iken denklem sadeleşir: $Y = S + \overline{R}y$. Bu, SR mandalın karakteristik denklemidir.</li>
+    </ol>
+    <div class="gorsel">
+      <div class="asn-tablo" data-devre="srmandal"></div>
+      <div class="asn-sim" data-devre="srmandal"></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Tahtada çözelim: SR mandallı asenkron devre</h2><span class="ctx">Mandallı devreler</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">İki SR mandal: $S_1 = x_1y_2$, $R_1 = \overline{x_1}\,\overline{x_2}$, $S_2 = x_1x_2$, $R_2 = \overline{x_2}y_1$. Geçiş tablosunu bulun.</li>
+      <li class="fragment">Önce $SR = 0$ koşulu: $S_1R_1 = x_1y_2\overline{x_1}\,\overline{x_2} = 0$, $S_2R_2 = x_1x_2\overline{x_2}y_1 = 0$. Her girişte sağlanıyor.</li>
+      <li class="fragment">Her mandal için $Y = S + \overline{R}y$: $Y_1 = x_1y_2 + (x_1 + x_2)y_1$, $Y_2 = x_1x_2 + (x_2 + \overline{y_1})y_2$.</li>
+      <li class="fragment">Tabloyu doldurun (sağda). Kararlı durumlar: 00 (girişler 00, 01, 10), 01 (00, 01), 11 (01, 11), 10 (01, 10).</li>
+      <li class="fragment">Devre 11'de, girişler 01 iken kararlı. $x_2$ 0 olursa (girişler 00): hücre 00 → iki bit birden değişmek istiyor.</li>
+      <li class="fragment">Önce $y_1$ değişirse 01'e gider ve orada kalır; önce $y_2$ değişirse 10'dan 00'a gider. <b>Kritik yarış</b>.</li>
+      <li class="fragment sonuc">Analiz yalnızca tabloyu bulmak değildir: yarışları da aramak gerekir. Bu devre, bu geçişte güvenilir değildir.</li>
+    </ol>
+    <div class="gorsel">
+      <div class="asn-tablo" data-devre="mandalli"></div>
+      <div class="asn-sim" data-devre="mandalli"></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Tasarım prosedürü</h2><span class="ctx">Tasarım</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">Sözel bir tanımdan tehlikesiz ve yarışsız bir asenkron devreye giden adımlar:</li>
+      <li class="fragment"><b>1. İlkel akış tablosu:</b> her satırda yalnızca bir kararlı durum. Her giriş kombinasyonu ve hatırlanması gereken her geçmiş için ayrı bir durum.</li>
+      <li class="fragment"><b>2. İndirgeme:</b> eşdeğer durumları birleştir, sonra uyumlu satırları birleştirerek satır sayısını azalt.</li>
+      <li class="fragment"><b>3. Durum ataması:</b> satırlara ikili kod ver; birbirine geçilen satırlar tek bitte farklı olsun (gerekirse ek satır kullan). Kritik yarış kalmasın.</li>
+      <li class="fragment"><b>4. Geçiş tablosu ve çıkış tablosu:</b> akış tablosundaki adların yerine kodları yaz.</li>
+      <li class="fragment"><b>5. Lojik:</b> her $Y$ için haritadan sadeleştir; statik tehlikeleri fazlalık terimleriyle gider. Ya da SR mandallarla gerçekle.</li>
+      <li class="fragment sonuc">Senkron tasarımdan farkı: flip-flop yok, ama atama ve tehlike adımları zorunlu.</li>
+    </ol>
+    <div class="gorsel">
+      <table class="ard-t">
+        <tr><th>Adım</th><th class="sep">Senkron</th><th class="sep">Asenkron</th></tr>
+        <tr><td>Tablo</td><td class="sep">durum tablosu</td><td class="sep">ilkel akış tablosu</td></tr>
+        <tr><td>İndirgeme</td><td class="sep">eşdeğer durumlar</td><td class="sep">eşdeğer + uyumlu satırlar</td></tr>
+        <tr><td>Atama</td><td class="sep">maliyet için</td><td class="sep">yarışsız olmalı</td></tr>
+        <tr><td>Bellek</td><td class="sep">flip-flop girişleri</td><td class="sep">Y denklemleri (ya da SR)</td></tr>
+        <tr><td>Ek kontrol</td><td class="sep">—</td><td class="sep">tehlikeler</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Kapılı mandal: ilkel akış tablosu</h2><span class="ctx">Tasarım</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">Girişler $D$ ve $G$, çıkış $Q$: $G = 1$ iken $Q = D$; $G = 0$ iken $Q$ son değerini korur. Asenkron olarak tasarlayın.</li>
+      <li class="fragment">Her giriş kombinasyonu ve çıkış değeri için bir kararlı durum: $G = 1$ iken $Q$ girişle belirlenir (a: $DG = 01$, $Q = 0$; b: $DG = 11$, $Q = 1$).</li>
+      <li class="fragment">$G = 0$ iken $Q$ geçmişe bağlıdır; her giriş için iki durum: c ($DG = 00$, $Q = 0$), d ($10$, $Q = 0$), e ($10$, $Q = 1$), f ($00$, $Q = 1$).</li>
+      <li class="fragment">Her kararlı durumdan yalnızca tek giriş değişimiyle gidilen hücreler doldurulur; iki giriş birden değişemeyeceği için öteki hücreler önemsizdir (–).</li>
+      <li class="fragment">Örnek: b ($DG = 11$) iken $G$ 0 olursa ($DG = 10$) $Q = 1$ korunmalı: e. $D$ 0 olursa ($DG = 01$): a.</li>
+      <li class="fragment sonuc">Altı satır, her birinde tek kararlı durum: ilkel akış tablosu.</li>
+    </ol>
+    <div class="gorsel">
+      <table class="ard-t asn-t">
+        <tr><th>durum \ DG</th><th class="sep">00</th><th class="sep">01</th><th class="sep">11</th><th class="sep">10</th><th class="sep">Q</th></tr>
+        <tr><th>a</th><td class="sep">c</td><td class="sep"><span class="asn-k">a</span></td><td class="sep">b</td><td class="sep">–</td><td class="sep">0</td></tr>
+        <tr><th>b</th><td class="sep">–</td><td class="sep">a</td><td class="sep"><span class="asn-k">b</span></td><td class="sep">e</td><td class="sep">1</td></tr>
+        <tr><th>c</th><td class="sep"><span class="asn-k">c</span></td><td class="sep">a</td><td class="sep">–</td><td class="sep">d</td><td class="sep">0</td></tr>
+        <tr><th>d</th><td class="sep">c</td><td class="sep">–</td><td class="sep">b</td><td class="sep"><span class="asn-k">d</span></td><td class="sep">0</td></tr>
+        <tr><th>e</th><td class="sep">f</td><td class="sep">–</td><td class="sep">b</td><td class="sep"><span class="asn-k">e</span></td><td class="sep">1</td></tr>
+        <tr><th>f</th><td class="sep"><span class="asn-k">f</span></td><td class="sep">a</td><td class="sep">–</td><td class="sep">e</td><td class="sep">1</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Uyumlu satırlar ve birleştirme diyagramı</h2><span class="ctx">İndirgeme</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">İki satır <b>uyumlu</b>dur: her sütunda ya aynı durum yazılıdır ya da en az birinde önemsiz (–) vardır. Uyumlu satırlar tek satırda birleştirilebilir.</li>
+      <li class="fragment">Eşdeğer durumlar (senkron devrelerdeki gibi) önce birleştirilir. Önemsizli tablolarda eşdeğerlik yerine uyumluluk kullanılır.</li>
+      <li class="fragment">Uyumlu çiftler: (a,b), (a,c), (a,d), (b,e), (b,f), (c,d), (e,f). Örneğin a ile e uyumlu değil: 00 sütununda c ve f.</li>
+      <li class="fragment"><b>Birleştirme diyagramı:</b> her durum bir nokta, her uyumlu çift bir çizgi. Herkesin herkesle bağlı olduğu kümeler <b>maksimal uyumlular</b>: (a,c,d), (b,e,f), (a,b).</li>
+      <li class="fragment">Bütün durumları kapsayan en az sayıda küme seçilir: (a,c,d) ve (b,e,f). İki satır yeter.</li>
+      <li class="fragment">Seçilen kümeler <b>kapalı</b> olmalıdır: birleştirilen satırların gerektirdiği geçişler de seçilen kümelerin içinde kalmalı. Burada sağlanıyor.</li>
+      <li class="fragment sonuc">Birleştirince her satırda birden fazla kararlı durum olur: 1. satır (c), (a), b, (d); 2. satır (f), a, (b), (e).</li>
+    </ol>
+    <div class="gorsel">
+      <table class="ard-t asn-t">
+        <tr><th>satır \ DG</th><th class="sep">00</th><th class="sep">01</th><th class="sep">11</th><th class="sep">10</th></tr>
+        <tr><th>a, c, d</th><td class="sep"><span class="asn-k">c</span></td><td class="sep"><span class="asn-k">a</span></td><td class="sep">b</td><td class="sep"><span class="asn-k">d</span></td></tr>
+        <tr><th>b, e, f</th><td class="sep"><span class="asn-k">f</span></td><td class="sep">a</td><td class="sep"><span class="asn-k">b</span></td><td class="sep"><span class="asn-k">e</span></td></tr>
+      </table>
+      <table class="ard-t">
+        <tr><th>Çift</th><th class="sep">Uyumlu mu?</th><th class="sep">Neden</th></tr>
+        <tr><td>a, c</td><td class="sep">evet</td><td class="sep">her sütunda aynı ya da –</td></tr>
+        <tr><td>a, e</td><td class="sep">hayır</td><td class="sep">00 sütunu: c ≠ f</td></tr>
+        <tr><td>c, f</td><td class="sep">hayır</td><td class="sep">00 sütunu: c ≠ f</td></tr>
+        <tr><td>d, e</td><td class="sep">hayır</td><td class="sep">10 sütunu: d ≠ e</td></tr>
+        <tr><td>b, e</td><td class="sep">evet</td><td class="sep">her sütunda aynı ya da –</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Kapılı mandal: atama ve lojik</h2><span class="ctx">Tasarım</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">İki satır bir ikincil değişkenle kodlanır: (a,c,d) → $y = 0$, (b,e,f) → $y = 1$. Çıkış $Q = y$.</li>
+      <li class="fragment">Geçiş tablosu: $y = 0$ satırı 0, 0, 1, 0; $y = 1$ satırı 1, 0, 1, 1 (sütunlar $DG$ = 00, 01, 11, 10).</li>
+      <li class="fragment">Haritadan: $Y = DG + \overline{G}y$. Tek değişken olduğu için yarış olamaz.</li>
+      <li class="fragment">Ama haritada $DGy = 111$ ve $101$ hücreleri (iki 1) farklı terimlerle kapsanıyor: $D = 1$, $Q = 1$ iken $G$ 1'den 0'a inerse bir an $Y = 0$ olabilir ve mandal yanlışlıkla sıfırlanır.</li>
+      <li class="fragment">Fazlalık (uzlaşma) terimi eklenir: $Y = DG + \overline{G}y + Dy$. Paneldeki devre bu tehlikesiz hâli kullanır.</li>
+      <li class="fragment"><b>SR mandalla gerçekleme:</b> SR uyarma tablosundan $S = DG$, $R = \overline{D}G$. $SR = 0$ her zaman sağlanır.</li>
+      <li class="fragment sonuc">Böylece, flip-flop derslerinde hazır kullandığımız D mandalı baştan tasarlamış olduk.</li>
+    </ol>
+    <div class="gorsel">
+      <div class="asn-tablo" data-devre="kapili"></div>
+      <div class="asn-harita" data-vars="D,G,y" data-on="1,5,6,7" data-terimler="11-,-01" data-cift="5,7"></div>
+      <p class="not">Harita sırası $D$ | $Gy$; hücrelerdeki küçük sayı, o 1'i kapsayan terimin numarası (1: $DG$, 2: $\overline{G}y$). Kırmızı: ortak terimi olmayan komşu 1'ler.</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>SR mandalla gerçekleme: uyarma tablosu</h2><span class="ctx">Mandallı devreler</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">Geçiş tablosundaki her $y \to Y$ değişimi için SR mandalın girişleri ne olmalı?</li>
+      <li class="fragment">SR uyarma tablosu: $0 \to 0$: $S = 0$, $R = X$; $0 \to 1$: $S = 1$, $R = 0$; $1 \to 0$: $S = 0$, $R = 1$; $1 \to 1$: $S = X$, $R = 0$.</li>
+      <li class="fragment">Kapılı mandal için hücre hücre: $y = 0$ satırı: 0X, 0X, 10, 0X; $y = 1$ satırı: X0, 01, X0, X0 (her hücrede $SR$).</li>
+      <li class="fragment">$S$ haritası: tek 1 ($y = 0$, $DG = 11$); $y = 1$ satırındaki X'lerle $S = DG$.</li>
+      <li class="fragment">$R$ haritası: tek 1 ($y = 1$, $DG = 01$); $y = 0$ satırındaki X'lerle $R = \overline{D}G$.</li>
+      <li class="fragment">Mandalın kendi geri beslemesi belleği tutar; bu yüzden S ve R denklemleri genellikle $Y$ denkleminden basittir.</li>
+      <li class="fragment sonuc">Dikkat: $S$ ya da $R$'de bir an 1'e sıçrayan bir hata (statik-0 tehlikesi) mandalı yanlış konuma geçirebilir; S ve R'nin de tehlikesiz olması gerekir.</li>
+    </ol>
+    <div class="gorsel">
+      <table class="ard-t">
+        <tr><th>y \ DG</th><th class="sep">00</th><th class="sep">01</th><th class="sep">11</th><th class="sep">10</th></tr>
+        <tr><th>0</th><td class="sep">0X</td><td class="sep">0X</td><td class="sep">10</td><td class="sep">0X</td></tr>
+        <tr><th>1</th><td class="sep">X0</td><td class="sep">01</td><td class="sep">X0</td><td class="sep">X0</td></tr>
+      </table>
+      <p class="not">Her hücrede $S\,R$. Sonuç: $S = DG$, $R = \overline{D}G$.</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Yarışsız durum ataması</h2><span class="ctx">Atama</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">Kritik yarışı önlemenin yolu: birbirine geçilen her iki satırın kodu yalnızca bir bitte farklı olmalı.</li>
+      <li class="fragment"><b>Geçiş diyagramı:</b> her satır bir nokta; akış tablosunda bir satırdan ötekine geçiş varsa iki nokta arasına çizgi.</li>
+      <li class="fragment">Bu çizgiler Karnaugh haritasındaki komşuluğa yerleştirilebiliyorsa (kare, küp) atama yarışsızdır.</li>
+      <li class="fragment">Sağdaki üç satırlı tabloda a↔b, b↔c ve a↔c geçişleri var: bir üçgen. İki bitle üç noktanın hepsini birbirine komşu yapmak imkânsız.</li>
+      <li class="fragment"><b>Çözüm: ek satır.</b> a = 00, b = 01, c = 11 ve kullanılmayan d = 10. a ile c arasındaki geçişler d üzerinden yapılır: a → d → c ve c → d → a.</li>
+      <li class="fragment">d satırı hiçbir girişte kararlı değildir; yalnızca aradan geçilen bir duraktır (döngü). Kullanılmayan hücreleri önemsizdir.</li>
+      <li class="fragment sonuc">Geçişler artık her adımda tek bit değiştiriyor: kritik yarış yok.</li>
+    </ol>
+    <div class="gorsel">
+      <table class="ard-t asn-t">
+        <tr><th>satır \ x₁x₂</th><th class="sep">00</th><th class="sep">01</th><th class="sep">11</th><th class="sep">10</th></tr>
+        <tr><th>a</th><td class="sep"><span class="asn-k">a</span></td><td class="sep"><span class="asn-k">a</span></td><td class="sep">b</td><td class="sep">c</td></tr>
+        <tr><th>b</th><td class="sep">a</td><td class="sep"><span class="asn-k">b</span></td><td class="sep"><span class="asn-k">b</span></td><td class="sep">c</td></tr>
+        <tr><th>c</th><td class="sep">a</td><td class="sep">b</td><td class="sep"><span class="asn-k">c</span></td><td class="sep"><span class="asn-k">c</span></td></tr>
+      </table>
+      <table class="ard-t asn-t">
+        <tr><th>y₁y₂ \ x₁x₂</th><th class="sep">00</th><th class="sep">01</th><th class="sep">11</th><th class="sep">10</th></tr>
+        <tr><th>a = 00</th><td class="sep"><span class="asn-k">a</span></td><td class="sep"><span class="asn-k">a</span></td><td class="sep">b</td><td class="sep"><b>d</b></td></tr>
+        <tr><th>b = 01</th><td class="sep">a</td><td class="sep"><span class="asn-k">b</span></td><td class="sep"><span class="asn-k">b</span></td><td class="sep">c</td></tr>
+        <tr><th>c = 11</th><td class="sep"><b>d</b></td><td class="sep">b</td><td class="sep"><span class="asn-k">c</span></td><td class="sep"><span class="asn-k">c</span></td></tr>
+        <tr><th>d = 10</th><td class="sep">a</td><td class="sep">–</td><td class="sep">–</td><td class="sep">c</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Tahtada çözelim: ek satırla atamayı doğrulayın</h2><span class="ctx">Atama</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">Yeni tabloda her geçişi izleyin ve her adımın tek bit olduğunu gösterin.</li>
+      <li class="fragment">a (00), girişler 01 → 11: b (01). 00 → 01: tek bit.</li>
+      <li class="fragment">a (00), girişler 00 → 10: d (10), sonra d satırında 10 sütunu: c (11). 00 → 10 → 11: iki adım, her biri tek bit.</li>
+      <li class="fragment">b (01), girişler 11 → 10: c (11). 01 → 11: tek bit. b, 01 → 00: a (00): tek bit.</li>
+      <li class="fragment">c (11), girişler 10 → 00: d (10), sonra d satırında 00 sütunu: a (00). 11 → 10 → 00.</li>
+      <li class="fragment">c (11), girişler 11 → 01: b (01): tek bit.</li>
+      <li class="fragment sonuc">Altı geçişin hepsi yarışsız. Bedeli: a ↔ c geçişleri bir gecikme daha uzun sürer.</li>
+    </ol>
+    <div class="gorsel">
+      <table class="ard-t">
+        <tr><th>Geçiş</th><th class="sep">Giriş</th><th class="sep">Yol</th><th class="sep">Adım</th></tr>
+        <tr><td>a → b</td><td class="sep">01 → 11</td><td class="sep">00 → 01</td><td class="sep">1</td></tr>
+        <tr><td>a → c</td><td class="sep">00 → 10</td><td class="sep">00 → 10 → 11</td><td class="sep">2</td></tr>
+        <tr><td>b → a</td><td class="sep">01 → 00</td><td class="sep">01 → 00</td><td class="sep">1</td></tr>
+        <tr><td>b → c</td><td class="sep">11 → 10</td><td class="sep">01 → 11</td><td class="sep">1</td></tr>
+        <tr><td>c → a</td><td class="sep">10 → 00</td><td class="sep">11 → 10 → 00</td><td class="sep">2</td></tr>
+        <tr><td>c → b</td><td class="sep">11 → 01</td><td class="sep">11 → 01</td><td class="sep">1</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Dört satırlı tablolar: çok satırlı atama</h2><span class="ctx">Atama</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">Dört satırın her biri diğer üçüne geçebiliyorsa (tam bağlı geçiş diyagramı) iki bit yetmez.</li>
+      <li class="fragment">Bir yol: ek satırlar ekleyip bazı geçişleri onların üzerinden yönlendirmek (üç satırlı örnekteki gibi). Bunun için üç ikincil değişken gerekir.</li>
+      <li class="fragment"><b>Çok satırlı atama:</b> her duruma iki eşdeğer kod verilir ($a_1, a_2$ gibi). Kodlar öyle seçilir ki her kod, diğer üç durumun birer koduna komşu olsun.</li>
+      <li class="fragment">Sağdaki 3 değişkenli düzende: $a_1 = 000$'ın komşuları 001 ($b_1$), 010 ($d_1$), 100 ($c_2$). Diğer kodlar için de aynı özellik geçerli.</li>
+      <li class="fragment">Akış tablosunda her durumun iki satırı aynı kararlı durumları taşır; geçişte en yakın kod seçilir.</li>
+      <li class="fragment sonuc">Böylece her geçiş tek bitlik olur. Bedel: daha fazla ikincil değişken ve daha büyük lojik.</li>
+    </ol>
+    <div class="gorsel">
+      <table class="ard-t cok-satir">
+        <tr><th>y₁ \ y₂y₃</th><th class="sep">00</th><th class="sep">01</th><th class="sep">11</th><th class="sep">10</th></tr>
+        <tr><th>0</th><td class="sep">a₁</td><td class="sep">b₁</td><td class="sep">c₁</td><td class="sep">d₁</td></tr>
+        <tr><th>1</th><td class="sep">c₂</td><td class="sep">d₂</td><td class="sep">a₂</td><td class="sep">b₂</td></tr>
+      </table>
+      <p class="not">Her hücrenin üç komşusu (satırda iki yan, sütunda öteki satır; kenarlar bağlı) diğer üç durumun birer kodudur.</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Tehlikeler: statik ve dinamik</h2><span class="ctx">Tehlikeler</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">Kapı gecikmeleri yüzünden, çıkışın değişmemesi gereken bir geçişte çıkış kısa süreliğine yanlış değer alabilir: <b>tehlike</b> (hazard).</li>
+      <li class="fragment"><b>Statik-1 tehlike:</b> çıkış 1'de kalmalıyken bir an 0 olur (1 → 0 → 1).</li>
+      <li class="fragment"><b>Statik-0 tehlike:</b> çıkış 0'da kalmalıyken bir an 1 olur (0 → 1 → 0).</li>
+      <li class="fragment"><b>Dinamik tehlike:</b> çıkış bir kez değişmesi gerekirken birkaç kez değişir (1 → 0 → 1 → 0). Çok seviyeli devrelerde görülür.</li>
+      <li class="fragment">Örnek: $F = \overline{x}z + xy$, $y = z = 1$ ve $x$ 1'den 0'a iniyor. $F$ 1'de kalmalı. Ama $xy$ hemen 0 olurken $\overline{x}$ bir DEĞİL gecikmesi sonra 1 olur: arada iki terim de 0.</li>
+      <li class="fragment sonuc">Kombinasyonel devrede bu kısa hata çoğu zaman zararsızdır; asenkron devrede ise geri besleme onu yakalar ve devreyi yanlış bir kararlı duruma götürebilir.</li>
+    </ol>
+    <div class="gorsel">
+      <svg class="asn-dalga" data-asn-dalga="tehlike" aria-label="Statik-1 tehlike dalga biçimi"></svg>
+      <p class="not">Birim kapı gecikmeleri. Kırmızı kutu: F'nin kısa süreli 0 olduğu an (statik-1 tehlike).</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Tehlikenin bulunması ve giderilmesi</h2><span class="ctx">Tehlikeler</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">İki seviyeli bir çarpımlar toplamında statik-1 tehlike nerede olabilir?</li>
+      <li class="fragment">Haritada <b>komşu</b> iki 1 hücresi, aynı terim tarafından kapsanmıyorsa, aralarındaki geçişte bir terim düşerken öteki henüz yükselmemiş olabilir.</li>
+      <li class="fragment">$F = \overline{x}z + xy$: 011 ($\overline{x}z$) ile 111 ($xy$) komşu ve ortak terimleri yok. Tehlike burada.</li>
+      <li class="fragment"><b>Giderme:</b> bu iki hücreyi birlikte kapsayan terimi ekleyin: $yz$. $F = \overline{x}z + xy + yz$.</li>
+      <li class="fragment">$yz$, uzlaşma teoreminin fazlalık terimidir: fonksiyonu değiştirmez, ama $y = z = 1$ iken $x$ ne yaparsa yapsın $F$'yi 1'de tutar.</li>
+      <li class="fragment">Kural: her komşu 1 çiftinin ortak bir terimde bulunması statik-1 tehlikeleri giderir. Toplamlar çarpımında aynı kural 0'lar için statik-0 tehlikeleri giderir.</li>
+      <li class="fragment sonuc">Asenkron devrelerin $Y$ denklemleri bu yüzden en sade değil, <b>tehlikesiz</b> yazılır.</li>
+    </ol>
+    <div class="gorsel">
+      <div class="yan">
+        <div class="asn-harita" data-vars="x,y,z" data-on="1,3,6,7" data-terimler="0-1,11-" data-cift="3,7"></div>
+        <div class="asn-harita" data-vars="x,y,z" data-on="1,3,6,7" data-terimler="0-1,11-,-11"></div>
+      </div>
+      <svg class="asn-dalga" data-asn-dalga="giderilmis" aria-label="Fazlalık terimiyle tehlikesiz dalga biçimi"></svg>
+      <p class="not">İlk haritada tehlikeli çift (1: $\overline{x}z$, 2: $xy$). İkinci haritada 3 numaralı $yz$ eklenmiş; dalga biçiminde F artık hiç 0'a inmiyor.</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Tahtada çözelim: dört değişkenli tehlike</h2><span class="ctx">Tehlikeler</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">$F(A,B,C,D) = \sum m(0,1,2,3,5,7,13,15)$. En sade ifadeyi bulun, tehlikeleri gösterin ve giderin.</li>
+      <li class="fragment">En sade: $F = \overline{A}\,\overline{B} + BD$ (0–3 dörtlüsü ve 5, 7, 13, 15 dörtlüsü).</li>
+      <li class="fragment">Komşu 1 çiftlerine bakın: 1 (0001) ile 5 (0101), 3 (0011) ile 7 (0111). Her çiftin bir hücresi $\overline{A}\,\overline{B}$'de, öteki $BD$'de.</li>
+      <li class="fragment">İki tehlikeli geçiş: $A = 0$, $D = 1$ iken $B$ değişince.</li>
+      <li class="fragment">İki çifti birden kapsayan terim: $\overline{A}D$ (1, 3, 5, 7).</li>
+      <li class="fragment sonuc">Tehlikesiz: $F = \overline{A}\,\overline{B} + BD + \overline{A}D$. Tek bir fazlalık terimi iki tehlikeyi birden giderdi.</li>
+    </ol>
+    <div class="gorsel">
+      <div class="yan">
+        <div class="asn-harita" data-vars="A,B,C,D" data-on="0,1,2,3,5,7,13,15" data-terimler="00--,-1-1" data-cift="1,5,3,7"></div>
+        <div class="asn-harita" data-vars="A,B,C,D" data-on="0,1,2,3,5,7,13,15" data-terimler="00--,-1-1,0--1"></div>
+      </div>
+      <p class="not">1: $\overline{A}\,\overline{B}$, 2: $BD$, 3: $\overline{A}D$. İlk haritadaki kırmızı hücreler tehlikeli çiftleri gösterir.</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Asenkron devrelerde tehlike ve esas tehlike</h2><span class="ctx">Tehlikeler</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">Geri besleme, kısa bir hatayı kalıcı hâle getirebilir.</li>
+      <li class="fragment">Kapılı mandal: $Y = DG + \overline{G}y$. $D = 1$, $y = 1$ iken $G$ 1'den 0'a inerse $Y$ bir an 0 olabilir; bu 0 geri beslemeyle $y$'ye ulaşırsa mandal 0'da kalır. Yanlış ve kalıcı.</li>
+      <li class="fragment">Fazlalık terimi $Dy$ eklenince geçiş boyunca $Y = 1$ kalır: $Y = DG + \overline{G}y + Dy$.</li>
+      <li class="fragment"><b>Mandalla gerçekleme:</b> SR mandal girişlerinde statik-1 tehlike zararsızdır (S bir an 0 olsa da $SR = 00$ durumu korur), ama statik-0 tehlikesi (S ya da R'de bir an 1) zararlıdır.</li>
+      <li class="fragment"><b>Esas tehlike (essential hazard):</b> bir giriş değişiminin bir kısmı geri besleme yolundan daha geç ulaşırsa devre yanlış duruma gidebilir. Akış tablosunun yapısından kaynaklanır; fazlalık terimiyle giderilemez.</li>
+      <li class="fragment sonuc">Esas tehlike, geri besleme yollarına gecikme eklenerek (girişin her yere önce ulaşması sağlanarak) önlenir.</li>
+    </ol>
+    <div class="gorsel">
+      <div class="asn-sim" data-devre="kapili" data-baslangic="1"></div>
+      <p class="not">Paneldeki devre tehlikesiz denklemi kullanır. D = 1, G = 1 yapın (Q = 1), sonra G'yi 0 yapın: Q korunur.</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Tasarım örneği: ikiye bölen devre (1)</h2><span class="ctx">Tasarım örneği</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">Giriş $x$, çıkış $z$: $z$, $x$'in her düşen kenarında (1 → 0) tümlensin; başka zaman değişmesin. Asenkron olarak tasarlayın.</li>
+      <li class="fragment">Hatırlanacaklar: $x$'in değeri ve $z$'nin değeri. Dört kararlı durum: a ($x = 0$, $z = 0$), b ($x = 1$, $z = 0$), c ($x = 0$, $z = 1$), d ($x = 1$, $z = 1$).</li>
+      <li class="fragment">a'dan $x$ 1 olunca: $z$ değişmez → b. b'den $x$ 0 olunca: düşen kenar, $z$ tümlenir → c.</li>
+      <li class="fragment">c'den $x$ 1 olunca → d. d'den $x$ 0 olunca: $z$ tümlenir → a.</li>
+      <li class="fragment">İlkel akış tablosunda dört satır var. Uyumlu satır var mı? a ile b: $x = 0$ sütununda a ve c → hayır. Hiçbir çift uyumlu değil.</li>
+      <li class="fragment sonuc">Dört satır kalır: iki ikincil değişken gerekir.</li>
+    </ol>
+    <div class="gorsel">
+      <table class="ard-t asn-t">
+        <tr><th>durum \ x</th><th class="sep">0</th><th class="sep">1</th><th class="sep">z</th></tr>
+        <tr><th>a</th><td class="sep"><span class="asn-k">a</span></td><td class="sep">b</td><td class="sep">0</td></tr>
+        <tr><th>b</th><td class="sep">c</td><td class="sep"><span class="asn-k">b</span></td><td class="sep">0</td></tr>
+        <tr><th>c</th><td class="sep"><span class="asn-k">c</span></td><td class="sep">d</td><td class="sep">1</td></tr>
+        <tr><th>d</th><td class="sep">a</td><td class="sep"><span class="asn-k">d</span></td><td class="sep">1</td></tr>
+      </table>
+      <p class="not">Geçiş diyagramı bir halka: a – b – c – d – a. Her nokta yalnızca iki komşusuna bağlı.</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Tasarım örneği: ikiye bölen devre (2)</h2><span class="ctx">Tasarım örneği</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">Halka biçimindeki geçiş diyagramı Gray koduyla yarışsız atanır.</li>
+      <li class="fragment">Atama: a = 00, b = 01, c = 11, d = 10. Her geçiş tek bit: 00 → 01 → 11 → 10 → 00.</li>
+      <li class="fragment">Geçiş tablosu: $x = 0$ sütunu 00, 11, 11, 00; $x = 1$ sütunu 01, 01, 10, 10 (satırlar 00, 01, 11, 10).</li>
+      <li class="fragment">Haritalardan: $Y_1 = xy_1 + \overline{x}y_2$, $Y_2 = x\overline{y_1} + \overline{x}y_2$, çıkış $z = y_1$.</li>
+      <li class="fragment">Bu, sunumun başında analiz ettiğimiz devrenin ta kendisi! Analiz ile tasarım birbirinin tersi.</li>
+      <li class="fragment">Tehlikeler: $Y_1$'de $y_1 = y_2 = 1$ iken $x$ değişince (ek terim $y_1y_2$); $Y_2$'de $y_1 = 0$, $y_2 = 1$ iken (ek terim $\overline{y_1}y_2$).</li>
+      <li class="fragment sonuc">Tehlikesiz: $Y_1 = xy_1 + \overline{x}y_2 + y_1y_2$, $Y_2 = x\overline{y_1} + \overline{x}y_2 + \overline{y_1}y_2$.</li>
+    </ol>
+    <div class="gorsel">
+      <div class="asn-tablo" data-devre="analiz" data-akis="1"></div>
+      <div class="asn-sim" data-devre="analiz"></div>
+      <p class="not">x'i 1, 0, 1, 0 yapıp her seferinde "Kararlı hâle gelene kadar"a basın: z yalnızca x'in 1 → 0 geçişlerinde değişir.</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Alıştırma: geçiş tablosu ve kararlı durumlar</h2><span class="ctx">Yeni soru'ya basın</span></div>
+  <div class="ard" data-tur="asn-akis"></div>
+</section>
+
+<section>
+  <div class="head"><h2>Alıştırma: yarış kritik mi?</h2><span class="ctx">Yeni soru'ya basın</span></div>
+  <div class="ard" data-tur="asn-yaris"></div>
+</section>
+
+<section>
+  <div class="head"><h2>Alıştırma: statik-1 tehlike</h2><span class="ctx">Yeni soru'ya basın</span></div>
+  <div class="ard" data-tur="asn-tehlike"></div>
+</section>
+
+<section>
+  <div class="head"><h2>Çalışma soruları</h2><span class="ctx">Tekrar</span></div>
+  <ol class="adim">
+    <li>Asenkron devrede kararlı durum nasıl tanınır? <span class="fragment sonuc">Uyarma değişkenleri ikincil değişkenlere eşittir: $Y = y$.</span></li>
+    <li>Temel modda çalışmanın iki koşulu nedir? <span class="fragment sonuc">Bir anda yalnız bir giriş değişir; devre kararlı olmadan yeni bir değişiklik olmaz.</span></li>
+    <li>Kritik yarış ile kritik olmayan yarışın farkı? <span class="fragment sonuc">Kritik olmayanda hangi değişken önce değişirse değişsin aynı kararlı duruma varılır; kritikte varılan durum gecikmelere bağlıdır.</span></li>
+    <li>Döngü neden zararsızdır? <span class="fragment sonuc">Her adımda tek değişken değişir; yol gecikmelerden bağımsızdır ve sonunda kararlı duruma varılır.</span></li>
+    <li>İlkel akış tablosunun özelliği nedir? <span class="fragment sonuc">Her satırda yalnızca bir kararlı durum vardır.</span></li>
+    <li>İki satır ne zaman uyumludur? <span class="fragment sonuc">Her sütunda ya aynı durum ya da en az birinde önemsiz vardır (ve çıkışlar çelişmez).</span></li>
+    <li>Üç satırın hepsi birbirine geçiyorsa yarışsız atama nasıl yapılır? <span class="fragment sonuc">Kullanılmayan dördüncü kod ek satır olarak araya konur; uzak geçişler onun üzerinden tek bitlik adımlarla yapılır.</span></li>
+    <li>$F = AB + \overline{A}C$'deki statik-1 tehlike nasıl giderilir? <span class="fragment sonuc">$B = C = 1$ iken $A$ değişince oluşur; fazlalık terimi $BC$ eklenir: $F = AB + \overline{A}C + BC$.</span></li>
+  </ol>
+</section>
+
+</div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/reveal.js/5.1.0/reveal.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+
+<script src="assets/js/ders.js"></script>
+<script src="assets/js/ardisil.js"></script>
+<script src="assets/js/ard-asenkron.js"></script>
+</body>
+</html>

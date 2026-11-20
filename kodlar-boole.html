@@ -1,0 +1,606 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>İkili kodlar ve Boole cebri — Sayısal Tasarım</title>
+
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/reveal.js/5.1.0/reveal.min.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Source+Code+Pro:wght@400;500&family=Source+Sans+3:wght@400;600&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
+
+<link rel="stylesheet" href="assets/css/ders.css">
+<link rel="stylesheet" href="assets/css/ardisil.css">
+<style>
+  .vo-t td input.ard-num { text-align: center; }
+  .hesap.sag td { text-align: right; }
+  .hesap td.elde { color: var(--muted); font-size: 0.8em; }
+  svg.vo-kapilar { max-height: 22vh; }
+
+  /* çalışma soruları: cevaplar tıklayınca açılır */
+  ol.calisma { font-size: 0.98em; line-height: 1.5; margin: 0; padding-left: 1.6em; max-width: 78ch; columns: 1; }
+  ol.calisma li { margin-bottom: 0.55em; }
+  ol.calisma details { display: inline; margin-left: 0.4em; }
+  ol.calisma summary { display: inline; cursor: pointer; color: var(--accent); font-weight: 700; font-size: 0.9em; list-style: none; }
+  ol.calisma summary::-webkit-details-marker { display: none; }
+  ol.calisma summary::before { content: "▸ "; }
+  ol.calisma details[open] summary::before { content: "▾ "; }
+  ol.calisma details[open] { display: block; margin: 0.25em 0 0.2em 0.6em; padding: 0.3em 0.7em; border-left: 4px solid var(--ok); background: var(--ok-bg); color: var(--ink); }
+</style>
+<meta name="yayin" content="2026-11-20T12:17:30">
+</head>
+<body>
+<div class="ders-ust"><a href="index.html">← Ders ana sayfası</a></div>
+<div class="reveal">
+<div class="slides">
+
+<section class="cover">
+  <div class="slide-body">
+    <div class="course">Sayısal tasarım · 2. hafta</div>
+    <h1>İkili kodlar ve Boole cebri</h1>
+    <p>Rakamlar ve karakterler bitlerle kodlanır; bitler üzerindeki işlemler ise Boole cebrinin kurallarına uyar. Bu hafta yaygın ikili kodları ve Boole cebrinin aksiyom ve teoremlerini görüyoruz.</p>
+    <ol class="icindekiler">
+      <li>BCD kodu; BCD ile ikilinin karşılaştırılması</li>
+      <li>BCD toplama (tek ve üç basamaklı)</li>
+      <li>Diğer ondalık kodlar; kendini tümleyen kodlar</li>
+      <li>Gray kodu: yansıtma ile üretme, ikili ↔ Gray</li>
+      <li>ASCII ve eşlik biti</li>
+      <li>İkili mantık ve kapılar</li>
+      <li>Boole cebrinin aksiyomları</li>
+      <li>Temel teoremler, ikilik ve aksiyomlarla ispat</li>
+      <li>Teoremlerle sadeleştirme, uzlaşma teoremi</li>
+      <li>De Morgan, $n$ değişkenli hâli ve tümleyen alma</li>
+      <li>İşlem önceliği</li>
+      <li>Çalışma soruları</li>
+      <li>Alıştırmalar: kodlar, BCD toplama, tümleyen ve ikilik, eşdeğerlik</li>
+    </ol>
+    <p class="keys">Adım adım çözümler için <kbd>→</kbd> ya da <kbd>Boşluk</kbd>. Konu sırası: M. Morris Mano, <em>Digital Design</em>, Bölüm 1.7–1.9 ve 2.1–2.4.</p>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>BCD kodu</h2><span class="ctx">İkili kodlar</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">İnsanlar onluk sayılarla çalışır. Onluk rakamlar bitlerle nasıl kodlanır?</li>
+      <li class="fragment">10 farklı rakam için en az 4 bit gerekir ($2^3 = 8 \lt 10 \le 16 = 2^4$). 16 kombinasyondan 10'u kullanılır, 6'sı boşta kalır.</li>
+      <li class="fragment"><b>BCD (ikili kodlanmış onluk):</b> her rakam kendi 4 bitlik ikili karşılığıyla yazılır. Ağırlıklar 8, 4, 2, 1'dir.</li>
+      <li class="fragment">Örnek: $(185)_{10} = (0001\;1000\;0101)_{BCD}$.</li>
+      <li class="fragment">Aynı sayının ikili karşılığı ise $(10111001)_2$'dir: BCD 12 bit, ikili 8 bit kullanır.</li>
+      <li class="fragment">$1010$–$1111$ kombinasyonları BCD'de geçersizdir.</li>
+      <li class="fragment sonuc">BCD bir sayı sistemi değil, bir <b>kod</b>dur: yalnızca onluk rakamların ikili temsilidir. Hesap makineleri ve göstergeler BCD ile çalışır.</li>
+    </ol>
+    <div class="gorsel">
+      <table class="ard-t">
+        <tr><th>Rakam</th><th class="sep">BCD</th><th class="sep">Rakam</th><th class="sep">BCD</th></tr>
+        <tr><td>0</td><td class="sep">0000</td><td class="sep">5</td><td class="sep">0101</td></tr>
+        <tr><td>1</td><td class="sep">0001</td><td class="sep">6</td><td class="sep">0110</td></tr>
+        <tr><td>2</td><td class="sep">0010</td><td class="sep">7</td><td class="sep">0111</td></tr>
+        <tr><td>3</td><td class="sep">0011</td><td class="sep">8</td><td class="sep">1000</td></tr>
+        <tr><td>4</td><td class="sep">0100</td><td class="sep">9</td><td class="sep">1001</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>BCD ile ikilinin karşılaştırılması</h2><span class="ctx">İkili kodlar</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">$(185)_{10}$ sayısını BCD ve ikili olarak yazıp karşılaştırın.</li>
+      <li class="fragment">BCD: her onluk basamak ayrı ayrı 4 bitle yazılır: $1 \to 0001$, $8 \to 1000$, $5 \to 0101$. Sonuç $0001\;1000\;0101$ (12 bit).</li>
+      <li class="fragment">İkili: sayının tamamı ikiye çevrilir: $185 = 128 + 32 + 16 + 8 + 1 = 10111001$ (8 bit).</li>
+      <li class="fragment">BCD daha çok bit harcar: her 4 bitlik grupta 16 koddan yalnızca 10'u kullanılır; $1010$–$1111$ geçersizdir.</li>
+      <li class="fragment">Karşılığında onluk giriş/çıkış kolaydır: hesap makinesi tuşları ve göstergeler basamak basamak çalışır, çevirme gerekmez.</li>
+      <li class="fragment sonuc">Dikkat: BCD bir sayı sistemi değil, bir koddur. $0001\;1000\;0101$ ikili sayı olarak okunursa 389 olur, 185 değil.</li>
+    </ol>
+    <div class="gorsel">
+      <table class="ard-t">
+        <tr><th>Gösterim</th><th class="sep">Bitler</th><th class="sep">Bit sayısı</th></tr>
+        <tr><td>BCD</td><td class="sep">0001 1000 0101</td><td class="sep">12</td></tr>
+        <tr><td>İkili</td><td class="sep">1011 1001</td><td class="sep">8</td></tr>
+      </table>
+      <p class="not">Genel olarak $n$ onluk basamak BCD'de $4n$ bit, ikilide yaklaşık $3.32\,n$ bit gerektirir.</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>BCD toplama</h2><span class="ctx">İkili kodlar</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">İki BCD rakamı toplandığında sonuç neden düzeltme ister?</li>
+      <li class="fragment">İki rakam ve bir elde en fazla $9 + 9 + 1 = 19$ eder. 4 bitlik ikili toplam 0–15 aralığını gösterir.</li>
+      <li class="fragment">Toplam $\le 9$ ise düzeltme gerekmez: $4 + 5 = 1001$.</li>
+      <li class="fragment">Toplam $\ge 10$ ise geçersiz altı kombinasyonu atlamak için $6 = 0110$ eklenir: $4 + 8 = 1100$, $1100 + 0110 = 1\,0010$ → rakam 2, elde 1 (yani 12).</li>
+      <li class="fragment">$8 + 9 = 1\,0001$: ikili toplam zaten elde üretti (16 ve üstü); yine $0110$ eklenir: $1\,0111$ → rakam 7, elde 1 (17).</li>
+      <li class="fragment">Çok basamaklı: $184 + 576$. Birler: $4 + 6 = 1010$ → $+0110$ → $0000$, elde 1. Onlar: $8 + 7 + 1 = 1\,0000$ → $+0110$ → $0110$, elde 1. Yüzler: $1 + 5 + 1 = 0111$.</li>
+      <li class="fragment sonuc">Sonuç $0111\;0110\;0000 = 760$. 6. haftadaki BCD toplayıcı devresi bu kuralı donanımda uygular.</li>
+    </ol>
+    <div class="gorsel">
+      <table class="ard-t">
+        <tr><th></th><th class="sep">yüzler</th><th class="sep">onlar</th><th class="sep">birler</th></tr>
+        <tr><th>Gelen elde</th><td class="sep">1</td><td class="sep">1</td><td class="sep">0</td></tr>
+        <tr><th>184</th><td class="sep">0001</td><td class="sep">1000</td><td class="sep">0100</td></tr>
+        <tr><th>576</th><td class="sep">0101</td><td class="sep">0111</td><td class="sep">0110</td></tr>
+        <tr><th>İkili toplam</th><td class="sep">0111</td><td class="sep">1 0000</td><td class="sep">1010</td></tr>
+        <tr><th>Düzeltme</th><td class="sep dim">yok</td><td class="sep">+0110</td><td class="sep">+0110</td></tr>
+        <tr><th>BCD sonuç</th><td class="sep">0111</td><td class="sep">0110</td><td class="sep">0000</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Tahtada çözelim: üç basamaklı BCD toplama</h2><span class="ctx">İkili kodlar</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">$489 + 377$ toplamını BCD ile yapın.</li>
+      <li class="fragment">$489 = 0100\;1000\;1001$, $377 = 0011\;0111\;0111$. Basamaklar sağdan sola, elde ile birlikte ikili toplanır.</li>
+      <li class="fragment">Birler: $1001 + 0111 = 1\,0000$ (16). 9'dan büyük → $0110$ eklenir: $1\,0110$ → basamak $0110$ (6), elde 1.</li>
+      <li class="fragment">Onlar: $1000 + 0111 + 1 = 1\,0000$ (16) → yine düzeltme: basamak $0110$ (6), elde 1.</li>
+      <li class="fragment">Yüzler: $0100 + 0011 + 1 = 1000$ (8) ≤ 9 → düzeltme yok.</li>
+      <li class="fragment sonuc">Sonuç $1000\;0110\;0110 = 866$. Düzeltme kuralı: ikili toplam 9'dan büyükse ya da elde üretmişse 6 eklenir; 6, kullanılmayan altı kodu atlatır.</li>
+    </ol>
+    <div class="gorsel">
+      <table class="ard-t">
+        <tr><th>Basamak</th><th class="sep">Toplam</th><th class="sep">İkili</th><th class="sep">Düzeltme</th><th class="sep">Sonuç</th><th>Elde</th></tr>
+        <tr><td>Birler</td><td class="sep">9 + 7 = 16</td><td class="sep">1 0000</td><td class="sep">+ 0110</td><td class="sep">0110</td><td>1</td></tr>
+        <tr><td>Onlar</td><td class="sep">8 + 7 + 1 = 16</td><td class="sep">1 0000</td><td class="sep">+ 0110</td><td class="sep">0110</td><td>1</td></tr>
+        <tr><td>Yüzler</td><td class="sep">4 + 3 + 1 = 8</td><td class="sep">0 1000</td><td class="sep">yok</td><td class="sep">1000</td><td>0</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Diğer ondalık kodlar</h2><span class="ctx">İkili kodlar</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">BCD tek ondalık kod değildir. 2421, excess-3 ve 84-2-1 kodları neden kullanılır?</li>
+      <li class="fragment"><b>Ağırlıklı kodlar:</b> 2421 ve 84-2-1'de her bitin bir ağırlığı vardır. 84-2-1'de ağırlıkların ikisi negatiftir: $0111 = 0 \cdot 8 + 4 - 2 - 1 = 1$.</li>
+      <li class="fragment"><b>Excess-3:</b> ağırlıksızdır; her rakamın BCD karşılığına 3 eklenir: $5 \to 1000$.</li>
+      <li class="fragment"><b>Kendini tümleyen kod:</b> bitleri tersine çevirmek rakamın 9'a tümleyenini verir. 2421, excess-3 ve 84-2-1 bu özelliktedir; BCD değildir.</li>
+      <li class="fragment">Örnek (excess-3): $395 = 0110\;1100\;1000$. Bitler tersine çevrilince $1001\;0011\;0111 = 604 = 999 - 395$.</li>
+      <li class="fragment sonuc">Kendini tümleyen kodlar ondalık çıkarmayı kolaylaştırır (9'a tümleyenle çıkarma tek bir tersleme işlemidir).</li>
+    </ol>
+    <div class="gorsel">
+      <table class="ard-t">
+        <tr><th>Rakam</th><th class="sep">BCD 8421</th><th class="sep">2421</th><th class="sep">Excess-3</th><th class="sep">84-2-1</th></tr>
+        <tr><td>0</td><td class="sep">0000</td><td class="sep">0000</td><td class="sep">0011</td><td class="sep">0000</td></tr>
+        <tr><td>1</td><td class="sep">0001</td><td class="sep">0001</td><td class="sep">0100</td><td class="sep">0111</td></tr>
+        <tr><td>2</td><td class="sep">0010</td><td class="sep">0010</td><td class="sep">0101</td><td class="sep">0110</td></tr>
+        <tr><td>3</td><td class="sep">0011</td><td class="sep">0011</td><td class="sep">0110</td><td class="sep">0101</td></tr>
+        <tr><td>4</td><td class="sep">0100</td><td class="sep">0100</td><td class="sep">0111</td><td class="sep">0100</td></tr>
+        <tr><td>5</td><td class="sep">0101</td><td class="sep">1011</td><td class="sep">1000</td><td class="sep">1011</td></tr>
+        <tr><td>6</td><td class="sep">0110</td><td class="sep">1100</td><td class="sep">1001</td><td class="sep">1010</td></tr>
+        <tr><td>7</td><td class="sep">0111</td><td class="sep">1101</td><td class="sep">1010</td><td class="sep">1001</td></tr>
+        <tr><td>8</td><td class="sep">1000</td><td class="sep">1110</td><td class="sep">1011</td><td class="sep">1000</td></tr>
+        <tr><td>9</td><td class="sep">1001</td><td class="sep">1111</td><td class="sep">1100</td><td class="sep">1111</td></tr>
+      </table>
+      <p class="not">Kendini tümleyen kodlarda $d$ ve $9-d$ satırları birbirinin bit bit tersidir (ör. 2421'de 3 = 0011, 6 = 1100).</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Tahtada çözelim: bir sayı dört kodda</h2><span class="ctx">İkili kodlar</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">$724$ sayısını 8421 (BCD), 2421, excess-3 ve 84−2−1 kodlarında yazın; kendini tümleme özelliğini 9'a tümleyeni (275) ile sınayın.</li>
+      <li class="fragment">8421 (BCD): $0111\;0010\;0100$. Ağırlıklar 8, 4, 2, 1.</li>
+      <li class="fragment">2421: $7 = 2 + 4 + 1 \to 1101$; $2 \to 0010$; $4 \to 0100$. Sonuç $1101\;0010\;0100$.</li>
+      <li class="fragment">Excess-3 (her basamağa 3 eklenir): $1010\;0101\;0111$. 84−2−1: $7 = 8 - 1 \to 1001$, $2 = 4 - 2 \to 0110$, $4 \to 0100$: $1001\;0110\;0100$.</li>
+      <li class="fragment">9'a tümleyen: $999 - 724 = 275$. Excess-3'te $275 = 0101\;1010\;1000$: 724'ün excess-3 kodunun bitleri tek tek tümlenmiş hâli.</li>
+      <li class="fragment sonuc">2421'de de aynısı olur: $275 = 0010\;1101\;1011$. 2421, excess-3 ve 84−2−1 <b>kendini tümleyen</b> kodlardır; 8421 değildir (724'ün tümlenmişi $1000\;1101\;1011$ BCD olarak geçersiz).</li>
+    </ol>
+    <div class="gorsel">
+      <table class="ard-t">
+        <tr><th>Kod</th><th class="sep">7</th><th>2</th><th>4</th><th class="sep">275 (9'a tümleyen)</th></tr>
+        <tr><td>8421</td><td class="sep">0111</td><td>0010</td><td>0100</td><td class="sep">0010 0111 0101</td></tr>
+        <tr><td>2421</td><td class="sep">1101</td><td>0010</td><td>0100</td><td class="sep">0010 1101 1011</td></tr>
+        <tr><td>Excess-3</td><td class="sep">1010</td><td>0101</td><td>0111</td><td class="sep">0101 1010 1000</td></tr>
+        <tr><td>84−2−1</td><td class="sep">1001</td><td>0110</td><td>0100</td><td class="sep">0110 1001 1011</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Gray kodu</h2><span class="ctx">İkili kodlar</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">Bir sayıdan sonrakine geçerken yalnızca bir bitin değiştiği bir kod tasarlayın.</li>
+      <li class="fragment">İkili sayımda $0111 \to 1000$ geçişinde dört bit birden değişir. Bitler tam aynı anda değişmezse ara değerler (ör. $1111$) kısa süreliğine görülebilir.</li>
+      <li class="fragment"><b>Gray kodunda</b> ardışık iki sayı yalnızca bir bitte farklıdır: $7 = 0100$, $8 = 1100$.</li>
+      <li class="fragment">İkiliden Gray'e: en anlamlı bit aynen kalır, diğerleri $g_i = b_i \oplus b_{i+1}$. Örnek: $b = 1011 \to g = 1110$.</li>
+      <li class="fragment">Gray'den ikiliye: $b_i = g_i \oplus b_{i+1}$ (soldan sağa). $g = 1110 \to b = 1, 1 \oplus 1 = 0, 1 \oplus 0 = 1, 0 \oplus 1 = 1$, yani $1011$.</li>
+      <li class="fragment sonuc">Kullanım: döner kodlayıcılar (mil konumu), asenkron sayaçlar arası aktarım. Karnaugh haritasının satır/sütun sırası da Gray sırasıdır (00, 01, 11, 10).</li>
+    </ol>
+    <div class="gorsel">
+      <div class="yan">
+        <table class="ard-t">
+          <tr><th>n</th><th class="sep">İkili</th><th class="sep">Gray</th><th class="sep">n</th><th class="sep">İkili</th><th class="sep">Gray</th></tr>
+          <tr><td>0</td><td class="sep">0000</td><td class="sep">0000</td><td class="sep">8</td><td class="sep">1000</td><td class="sep">1100</td></tr>
+          <tr><td>1</td><td class="sep">0001</td><td class="sep">0001</td><td class="sep">9</td><td class="sep">1001</td><td class="sep">1101</td></tr>
+          <tr><td>2</td><td class="sep">0010</td><td class="sep">0011</td><td class="sep">10</td><td class="sep">1010</td><td class="sep">1111</td></tr>
+          <tr><td>3</td><td class="sep">0011</td><td class="sep">0010</td><td class="sep">11</td><td class="sep">1011</td><td class="sep">1110</td></tr>
+          <tr><td>4</td><td class="sep">0100</td><td class="sep">0110</td><td class="sep">12</td><td class="sep">1100</td><td class="sep">1010</td></tr>
+          <tr><td>5</td><td class="sep">0101</td><td class="sep">0111</td><td class="sep">13</td><td class="sep">1101</td><td class="sep">1011</td></tr>
+          <tr><td>6</td><td class="sep">0110</td><td class="sep">0101</td><td class="sep">14</td><td class="sep">1110</td><td class="sep">1001</td></tr>
+          <tr><td>7</td><td class="sep">0111</td><td class="sep">0100</td><td class="sep">15</td><td class="sep">1111</td><td class="sep">1000</td></tr>
+        </table>
+        <div class="sim" data-sim="vogray"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Gray kodunun yansıtma ile üretilmesi</h2><span class="ctx">İkili kodlar</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">$n$ bitlik Gray kodu, $n-1$ bitlik koddan nasıl elde edilir?</li>
+      <li class="fragment">1 bit: $0, 1$.</li>
+      <li class="fragment">Listeyi aynaya tutar gibi ters sırayla altına yaz: $0, 1 \,|\, 1, 0$. Üst yarının önüne 0, alt yarının önüne 1 koy: $00, 01, 11, 10$.</li>
+      <li class="fragment">Aynısını tekrarla: 3 bit $000, 001, 011, 010, 110, 111, 101, 100$.</li>
+      <li class="fragment">Ardışık iki kod tek bir bitte farklıdır; son kodla ilk kod da (100 → 000). Bu yüzden döner konum algılayıcılarında ve Karnaugh haritasının satır/sütun sırasında kullanılır.</li>
+      <li class="fragment sonuc">Karnaugh haritasının kenarlarındaki 00, 01, 11, 10 sırası tam olarak 2 bitlik Gray kodudur (4. hafta).</li>
+    </ol>
+    <div class="gorsel">
+      <table class="ard-t">
+        <tr><th>Sıra</th><th class="sep">2 bit</th><th class="sep">3 bit</th><th class="sep">4 bit</th></tr>
+        <tr><td>0</td><td class="sep">00</td><td class="sep">000</td><td class="sep">0000</td></tr>
+        <tr><td>1</td><td class="sep">01</td><td class="sep">001</td><td class="sep">0001</td></tr>
+        <tr><td>2</td><td class="sep">11</td><td class="sep">011</td><td class="sep">0011</td></tr>
+        <tr><td>3</td><td class="sep">10</td><td class="sep">010</td><td class="sep">0010</td></tr>
+        <tr><td>4</td><td class="sep"></td><td class="sep">110</td><td class="sep">0110</td></tr>
+        <tr><td>5</td><td class="sep"></td><td class="sep">111</td><td class="sep">0111</td></tr>
+        <tr><td>6</td><td class="sep"></td><td class="sep">101</td><td class="sep">0101</td></tr>
+        <tr><td>7</td><td class="sep"></td><td class="sep">100</td><td class="sep">0100</td></tr>
+        <tr><td>8–15</td><td class="sep"></td><td class="sep"></td><td class="sep">1100 1101 1111 1110<br>1010 1011 1001 1000</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Tahtada çözelim: ikili ↔ Gray</h2><span class="ctx">İkili kodlar</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">$(10110110)_2$ sayısının Gray kodunu bulun; $(1101)_{\text{Gray}}$ kodunun ikili karşılığını bulun.</li>
+      <li class="fragment">İkiliden Gray'e: en anlamlı bit aynen yazılır; her sonraki Gray biti, ikilide o bit ile solundaki bitin XOR'udur: $g_i = b_{i+1} \oplus b_i$.</li>
+      <li class="fragment">$1 \;|\; 1\oplus0 = 1 \;|\; 0\oplus1 = 1 \;|\; 1\oplus1 = 0 \;|\; 1\oplus0 = 1 \;|\; 0\oplus1 = 1 \;|\; 1\oplus1 = 0 \;|\; 1\oplus0 = 1$ → $11101101$.</li>
+      <li class="fragment">Gray'den ikiliye: en anlamlı bit aynen; her sonraki ikili bit, bir önceki <b>ikili</b> bit ile o Gray bitinin XOR'udur: $b_i = b_{i+1} \oplus g_i$.</li>
+      <li class="fragment">$1101$: $b_3 = 1$; $b_2 = 1 \oplus 1 = 0$; $b_1 = 0 \oplus 0 = 0$; $b_0 = 0 \oplus 1 = 1$ → $(1001)_2 = 9$.</li>
+      <li class="fragment sonuc">Sağlama: 9'un Gray kodu $1001 \to 1,\, 1\oplus0,\, 0\oplus0,\, 0\oplus1 = 1101$. Sık yapılan hata: Gray'den ikiliye geçerken Gray bitlerini kendi aralarında XOR'lamak.</li>
+    </ol>
+    <div class="gorsel">
+      <table class="ard-t">
+        <tr><th>İkili $b$</th><td>1</td><td>0</td><td>1</td><td>1</td><td>0</td><td>1</td><td>1</td><td>0</td></tr>
+        <tr><th>Gray $g$</th><td>1</td><td>1</td><td>1</td><td>0</td><td>1</td><td>1</td><td>0</td><td>1</td></tr>
+      </table>
+      <table class="ard-t">
+        <tr><th>Gray $g$</th><td>1</td><td>1</td><td>0</td><td>1</td></tr>
+        <tr><th>İkili $b$</th><td>1</td><td>0</td><td>0</td><td>1</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>ASCII ve eşlik biti</h2><span class="ctx">İkili kodlar</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">Harfler, rakamlar ve işaretler nasıl kodlanır? İletimdeki tek bitlik hatalar nasıl fark edilir?</li>
+      <li class="fragment"><b>ASCII</b> 7 bitlik bir koddur: 128 karakter. 94 yazılabilir karakter, 34 kontrol karakteri (satır başı, satır sonu, …).</li>
+      <li class="fragment">Örnekler: $A = 100\,0001$ (41₁₆), $a = 110\,0001$ (61₁₆), $0 = 011\,0000$ (30₁₆). Büyük ve küçük harf yalnızca bir bitte farklıdır.</li>
+      <li class="fragment">Bilgisayarlar baytla çalıştığı için 8. bit genellikle <b>eşlik (parite) biti</b> olarak kullanılır.</li>
+      <li class="fragment"><b>Çift eşlik:</b> toplam 1 sayısı çift olacak şekilde seçilir. $A$ iki tane 1 içerir: $0\,1000001$. $T = 1010100$ üç tane 1 içerir: $1\,1010100$.</li>
+      <li class="fragment"><b>Tek eşlik:</b> toplam 1 sayısı tek: $A \to 1\,1000001$, $T \to 0\,1010100$.</li>
+      <li class="fragment sonuc">Alıcı 1'leri sayar; eşlik tutmazsa tek sayıda bit hatası vardır. İki bitlik hata fark edilmez; hatayı bulup düzeltmek için Hamming kodu gerekir (12. hafta).</li>
+    </ol>
+    <div class="gorsel">
+      <div class="sim" data-sim="voparite"></div>
+      <p class="not">Bitleri değiştirin: eşlik biti, 7 bitteki 1'lerin sayısının XOR'udur ($P_{çift} = b_6 \oplus b_5 \oplus \cdots \oplus b_0$).</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Tahtada çözelim: ASCII ve eşlik</h2><span class="ctx">İkili kodlar</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">“Ke5” karakterlerinin 7 bitlik ASCII kodlarını yazın; çift ve tek eşlikli 8 bitlik hâllerini bulun.</li>
+      <li class="fragment">K = $4B_{16}$ = $1001011$; e = $65_{16}$ = $1100101$; 5 = $35_{16}$ = $0110101$.</li>
+      <li class="fragment">Üçünde de dört tane 1 var. Çift eşlikte eşlik biti, toplam 1 sayısını çift yapar: 0 eklenir → $01001011$, $01100101$, $00110101$.</li>
+      <li class="fragment">Tek eşlikte eşlik biti 1 olur: $11001011$, $11100101$, $10110101$.</li>
+      <li class="fragment">Dikkat: “5” karakteri ile 5 sayısı farklıdır. Rakam karakterlerinin kodu $30_{16}$ + rakamdır: $0110101 \ne 0000101$.</li>
+      <li class="fragment sonuc">Alıcı 1'leri sayar; eşlik tutmazsa tek sayıda bit bozulmuştur. İki bit birden bozulursa eşlik yine tutar ve hata fark edilmez.</li>
+    </ol>
+    <div class="gorsel">
+      <table class="ard-t">
+        <tr><th>Karakter</th><th class="sep">Onaltılı</th><th class="sep">7 bit</th><th class="sep">Çift eşlik</th><th class="sep">Tek eşlik</th></tr>
+        <tr><td>K</td><td class="sep">4B</td><td class="sep">1001011</td><td class="sep">0 1001011</td><td class="sep">1 1001011</td></tr>
+        <tr><td>e</td><td class="sep">65</td><td class="sep">1100101</td><td class="sep">0 1100101</td><td class="sep">1 1100101</td></tr>
+        <tr><td>5</td><td class="sep">35</td><td class="sep">0110101</td><td class="sep">0 0110101</td><td class="sep">1 0110101</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>İkili mantık ve kapılar</h2><span class="ctx">Boole cebri</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">İkili değişkenler üzerinde tanımlı temel işlemler nelerdir?</li>
+      <li class="fragment"><b>VE (AND):</b> $x \cdot y$ ya da $xy$. Yalnızca $x = y = 1$ iken 1.</li>
+      <li class="fragment"><b>VEYA (OR):</b> $x + y$. En az biri 1 ise 1.</li>
+      <li class="fragment"><b>DEĞİL (NOT):</b> $x'$ ya da $\overline{x}$. Değeri tersine çevirir.</li>
+      <li class="fragment">Bu işlemler sayısal devrelerde <b>mantık kapıları</b> ile gerçekleşir. Kapının çıkışı girişleri değiştikten kısa bir süre sonra (yayılma gecikmesi) yeni değeri alır.</li>
+      <li class="fragment sonuc">$+$ burada toplama değil VEYA'dır: $1 + 1 = 1$. XOR ($x \oplus y$) girişler farklıyken 1 olan, sık kullanılan bir başka kapıdır.</li>
+    </ol>
+    <div class="gorsel">
+      <svg class="devre vo-kapilar" role="img" aria-label="VE, VEYA, DEĞİL ve XOR kapıları"></svg>
+      <div class="yan">
+        <table class="dt" data-sim="vokapi"></table>
+        <div class="sim" data-sim="vokapi"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Boole cebrinin aksiyomları</h2><span class="ctx">Boole cebri</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">Boole cebri, iki işlem ($+$ ve $\cdot$) tanımlı bir $B$ kümesi ve şu (Huntington) aksiyomlarıyla kurulur.</li>
+      <li class="fragment"><b>Kapanma:</b> $x, y \in B$ ise $x + y$ ve $x \cdot y$ de $B$'dedir.</li>
+      <li class="fragment"><b>Birim eleman:</b> $x + 0 = x$, &nbsp; $x \cdot 1 = x$.</li>
+      <li class="fragment"><b>Değişme:</b> $x + y = y + x$, &nbsp; $x \cdot y = y \cdot x$.</li>
+      <li class="fragment"><b>Dağılma:</b> $x(y + z) = xy + xz$ ve ayrıca $x + yz = (x + y)(x + z)$. İkincisi sıradan cebirde <i>geçerli değildir</i>.</li>
+      <li class="fragment"><b>Tümleyen:</b> her $x$ için $x + x' = 1$ ve $x \cdot x' = 0$ olan bir $x'$ vardır.</li>
+      <li class="fragment sonuc">En az iki farklı eleman vardır. İkili mantıkta $B = \{0, 1\}$; aksiyomların hepsi doğruluk tablosuyla doğrulanabilir.</li>
+    </ol>
+    <div class="gorsel">
+      <table class="ard-t">
+        <tr><th>x</th><th>y</th><th>z</th><th class="sep">y+z</th><th>x(y+z)</th><th class="sep">xy+xz</th><th class="sep">yz</th><th>x+yz</th><th class="sep">(x+y)(x+z)</th></tr>
+        <tr><td>0</td><td>0</td><td>0</td><td class="sep">0</td><td>0</td><td class="sep">0</td><td class="sep">0</td><td>0</td><td class="sep">0</td></tr>
+        <tr><td>0</td><td>0</td><td>1</td><td class="sep">1</td><td>0</td><td class="sep">0</td><td class="sep">0</td><td>0</td><td class="sep">0</td></tr>
+        <tr><td>0</td><td>1</td><td>0</td><td class="sep">1</td><td>0</td><td class="sep">0</td><td class="sep">0</td><td>0</td><td class="sep">0</td></tr>
+        <tr><td>0</td><td>1</td><td>1</td><td class="sep">1</td><td>0</td><td class="sep">0</td><td class="sep">1</td><td>1</td><td class="sep">1</td></tr>
+        <tr><td>1</td><td>0</td><td>0</td><td class="sep">0</td><td>0</td><td class="sep">0</td><td class="sep">0</td><td>1</td><td class="sep">1</td></tr>
+        <tr><td>1</td><td>0</td><td>1</td><td class="sep">1</td><td>1</td><td class="sep">1</td><td class="sep">0</td><td>1</td><td class="sep">1</td></tr>
+        <tr><td>1</td><td>1</td><td>0</td><td class="sep">1</td><td>1</td><td class="sep">1</td><td class="sep">0</td><td>1</td><td class="sep">1</td></tr>
+        <tr><td>1</td><td>1</td><td>1</td><td class="sep">1</td><td>1</td><td class="sep">1</td><td class="sep">1</td><td>1</td><td class="sep">1</td></tr>
+      </table>
+      <p class="not">İki dağılma kuralının doğruluk tablosuyla kanıtı: eşit olması gereken sütunlar her satırda aynı.</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Temel teoremler ve ikilik</h2><span class="ctx">Boole cebri</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">Aksiyomlardan türetilen teoremler ifadeleri sadeleştirmenin araçlarıdır.</li>
+      <li class="fragment"><b>İkilik (dualite) ilkesi:</b> bir özdeşlikte $+ \leftrightarrow \cdot$ ve $0 \leftrightarrow 1$ değiştirilirse yine geçerli bir özdeşlik elde edilir. Bu yüzden teoremler (a)–(b) çiftleri hâlinde gelir.</li>
+      <li class="fragment">Teorem 1a'nın kanıtı: $x + x = (x + x)\cdot 1 = (x + x)(x + x') = x + xx' = x + 0 = x$.</li>
+      <li class="fragment">Yutma (6a): $x + xy = x \cdot 1 + xy = x(1 + y) = x \cdot 1 = x$.</li>
+      <li class="fragment">Bir teorem kanıtlanınca ikiliği ayrıca kanıtlanmaz: 6a doğruysa 6b, $x(x + y) = x$ de doğrudur.</li>
+      <li class="fragment sonuc">Sadeleştirme örneği: $xy + x'z + yz$'de $yz$ terimi gereksizdir (uzlaşma teoremi): $xy + x'z + yz = xy + x'z$.</li>
+    </ol>
+    <div class="gorsel">
+      <table class="ard-t">
+        <tr><th></th><th class="sep">(a)</th><th class="sep">(b)</th></tr>
+        <tr><td class="dim">Aksiyom 2</td><td class="sep">x + 0 = x</td><td class="sep">x · 1 = x</td></tr>
+        <tr><td class="dim">Aksiyom 5</td><td class="sep">x + x' = 1</td><td class="sep">x · x' = 0</td></tr>
+        <tr><td class="dim">Teorem 1</td><td class="sep">x + x = x</td><td class="sep">x · x = x</td></tr>
+        <tr><td class="dim">Teorem 2</td><td class="sep">x + 1 = 1</td><td class="sep">x · 0 = 0</td></tr>
+        <tr><td class="dim">Teorem 3</td><td class="sep" colspan="2">(x')' = x</td></tr>
+        <tr><td class="dim">Aksiyom 3</td><td class="sep">x + y = y + x</td><td class="sep">xy = yx</td></tr>
+        <tr><td class="dim">Teorem 4</td><td class="sep">x+(y+z) = (x+y)+z</td><td class="sep">x(yz) = (xy)z</td></tr>
+        <tr><td class="dim">Aksiyom 4</td><td class="sep">x(y+z) = xy+xz</td><td class="sep">x+yz = (x+y)(x+z)</td></tr>
+        <tr><td class="dim">Teorem 5</td><td class="sep">(x+y)' = x'y'</td><td class="sep">(xy)' = x'+y'</td></tr>
+        <tr><td class="dim">Teorem 6</td><td class="sep">x + xy = x</td><td class="sep">x(x+y) = x</td></tr>
+      </table>
+      <div class="sim" data-sim="voyutma"></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Teoremlerin aksiyomlarla ispatı</h2><span class="ctx">Boole cebri</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">Üç temel teoremi yalnızca aksiyomları (özdeşlik, tümleyen, dağılma, değişme) kullanarak ispatlayın.</li>
+      <li class="fragment"><b>$x + x = x$:</b> $x + x = (x + x) \cdot 1 = (x + x)(x + x') = x + x x' = x + 0 = x$.</li>
+      <li class="fragment">Kullanılanlar sırasıyla: $1$ özdeşliği, tümleyen ($x + x' = 1$), $+$'nın $\cdot$ üzerine dağılması, tümleyen ($x x' = 0$), $0$ özdeşliği.</li>
+      <li class="fragment"><b>$x + 1 = 1$:</b> $x + 1 = 1 \cdot (x + 1) = (x + x')(x + 1) = x + x' \cdot 1 = x + x' = 1$.</li>
+      <li class="fragment"><b>Yutma $x + xy = x$:</b> $x + xy = x \cdot 1 + xy = x(1 + y) = x \cdot 1 = x$ (bir önceki teorem kullanıldı).</li>
+      <li class="fragment sonuc">Her ispatın <b>ikilisi</b> de geçerlidir: $+ \leftrightarrow \cdot$, $0 \leftrightarrow 1$ değiştirilir. Örneğin $x \cdot x = x$, $x \cdot 0 = 0$, $x(x + y) = x$ aynı adımlarla ispatlanır.</li>
+    </ol>
+    <div class="gorsel">
+      <table class="ard-t">
+        <tr><th>Adım</th><th class="sep">$x + x$</th><th class="sep">Gerekçe</th></tr>
+        <tr><td>1</td><td class="sep">$(x + x)\cdot 1$</td><td class="sep">özdeşlik</td></tr>
+        <tr><td>2</td><td class="sep">$(x + x)(x + x')$</td><td class="sep">tümleyen</td></tr>
+        <tr><td>3</td><td class="sep">$x + x x'$</td><td class="sep">dağılma</td></tr>
+        <tr><td>4</td><td class="sep">$x + 0$</td><td class="sep">tümleyen</td></tr>
+        <tr><td>5</td><td class="sep">$x$</td><td class="sep">özdeşlik</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Tahtada çözelim: teoremlerle sadeleştirme</h2><span class="ctx">Boole cebri</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">İspatlayın: (a) $xy + x'z + yz = xy + x'z$ &nbsp; (b) $(x + y)(x + y') = x$</li>
+      <li class="fragment">(a) Üçüncü terimi $1 = x + x'$ ile çarp: $yz = yz(x + x') = xyz + x'yz$.</li>
+      <li class="fragment">$xy + x'z + xyz + x'yz = xy(1 + z) + x'z(1 + y) = xy + x'z$.</li>
+      <li class="fragment">Bu <b>uzlaşma (consensus) teoremidir</b>: $x$ ve $x'$ içeren iki terim varken, kalan değişkenlerin çarpımı ($yz$) gereksizdir. Karnaugh haritasında bu terimin hücreleri diğer iki grupça zaten kapsanır.</li>
+      <li class="fragment">(b) Dağılma: $(x + y)(x + y') = x + yy' = x + 0 = x$.</li>
+      <li class="fragment sonuc">Sağlama için doğruluk tablosu her zaman yeterlidir: iki tarafın 8 satırda aynı değeri verdiği gösterilir.</li>
+    </ol>
+    <div class="gorsel">
+      <table class="dt elle">
+        <tr><th>x</th><th>y</th><th>z</th><th class="o">xy+x'z+yz</th><th class="o">xy+x'z</th></tr>
+        <tr><td>0</td><td>0</td><td>0</td><td class="o">0</td><td class="o">0</td></tr>
+        <tr><td>0</td><td>0</td><td>1</td><td class="o one">1</td><td class="o one">1</td></tr>
+        <tr><td>0</td><td>1</td><td>0</td><td class="o">0</td><td class="o">0</td></tr>
+        <tr><td>0</td><td>1</td><td>1</td><td class="o one">1</td><td class="o one">1</td></tr>
+        <tr><td>1</td><td>0</td><td>0</td><td class="o">0</td><td class="o">0</td></tr>
+        <tr><td>1</td><td>0</td><td>1</td><td class="o">0</td><td class="o">0</td></tr>
+        <tr><td>1</td><td>1</td><td>0</td><td class="o one">1</td><td class="o one">1</td></tr>
+        <tr><td>1</td><td>1</td><td>1</td><td class="o one">1</td><td class="o one">1</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>De Morgan ve tümleyen alma</h2><span class="ctx">Boole cebri</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">Bir fonksiyonun tümleyeni ($F'$) nasıl bulunur?</li>
+      <li class="fragment">De Morgan: $(x + y)' = x'y'$ ve $(xy)' = x' + y'$. Doğruluk tablosuyla kanıtlanır (sağda deneyin).</li>
+      <li class="fragment">Genelleştirilmiş biçim: $(A + B + C + \cdots)' = A'B'C'\cdots$ ve $(ABC\cdots)' = A' + B' + C' + \cdots$.</li>
+      <li class="fragment">Örnek: $F_1 = x'yz' + x'y'z$ ise $F_1' = (x + y' + z)(x + y + z')$.</li>
+      <li class="fragment"><b>Kısa yol:</b> $F$'nin ikiliğini al ($+ \leftrightarrow \cdot$) ve her değişkeni tümle. $F_2 = x(y'z' + yz)$ → ikilik $x + (y' + z')(y + z)$ → değişkenleri tümle: $F_2' = x' + (y + z)(y' + z')$.</li>
+      <li class="fragment sonuc">Dikkat: ikilik alırken işlem önceliği korunmalıdır; gerekirse ayraç eklenir.</li>
+    </ol>
+    <div class="gorsel">
+      <div class="yan">
+        <table class="dt" data-sim="vodemorgan"></table>
+        <div class="sim" data-sim="vodemorgan"></div>
+      </div>
+      <p class="not">$(x+y)'$ ile $x'y'$ sütunları ve $(xy)'$ ile $x'+y'$ sütunları her satırda aynıdır.</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>De Morgan'ın $n$ değişkenli hâli</h2><span class="ctx">Boole cebri</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">De Morgan iki değişkenden fazlasına nasıl genişler?</li>
+      <li class="fragment">İki değişkenli: $(x + y)' = x'y'$ ve $(xy)' = x' + y'$.</li>
+      <li class="fragment">Üç değişken için gruplayarak: $(A + B + C)' = (A + (B + C))' = A'(B + C)' = A'B'C'$.</li>
+      <li class="fragment">Genel kural: <b>toplamın tümleyeni tümleyenlerin çarpımı</b>, <b>çarpımın tümleyeni tümleyenlerin toplamıdır</b>: $(A + B + C + D)' = A'B'C'D'$, $(ABCD)' = A' + B' + C' + D'$.</li>
+      <li class="fragment">Kapı dilinde: 4 girişli VEYADEĞİL = girişleri tümlenmiş 4 girişli VE; 4 girişli VEDEĞİL = girişleri tümlenmiş 4 girişli VEYA.</li>
+      <li class="fragment sonuc">İç içe ifadelerde De Morgan dıştan içe uygulanır ve her seviyede $+ \leftrightarrow \cdot$ değişir; ayraçlar korunmalıdır.</li>
+    </ol>
+    <div class="gorsel">
+      <table class="dt elle">
+        <tr><th>A</th><th>B</th><th>C</th><th class="o">(A+B+C)'</th><th class="o">A'B'C'</th></tr>
+        <tr><td>0</td><td>0</td><td>0</td><td class="o one">1</td><td class="o one">1</td></tr>
+        <tr><td>0</td><td>0</td><td>1</td><td class="o">0</td><td class="o">0</td></tr>
+        <tr><td>0</td><td>1</td><td>0</td><td class="o">0</td><td class="o">0</td></tr>
+        <tr><td>…</td><td>…</td><td>…</td><td class="o">0</td><td class="o">0</td></tr>
+        <tr><td>1</td><td>1</td><td>1</td><td class="o">0</td><td class="o">0</td></tr>
+      </table>
+      <p class="not">İki taraf da yalnızca $A = B = C = 0$ satırında 1'dir.</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Tahtada çözelim: tümleyen ve ikilik</h2><span class="ctx">Boole cebri</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">$F = x(y'z' + yz)$ fonksiyonunun tümleyenini ve ikilisini bulun.</li>
+      <li class="fragment">Tümleyen, De Morgan ile dıştan içe: $F' = x' + (y'z' + yz)'$.</li>
+      <li class="fragment">$(y'z' + yz)' = (y'z')'(yz)' = (y + z)(y' + z')$. Sonuç: $F' = x' + (y + z)(y' + z')$.</li>
+      <li class="fragment"><b>Kısa yol:</b> tümleyen = ikilinin değişkenleri tümlenmiş hâli. İkili: $+ \leftrightarrow \cdot$ değiştir, değişkenlere dokunma: $F^D = x + (y' + z')(y + z)$.</li>
+      <li class="fragment">İkilide her değişken tümlenirse $x' + (y + z)(y' + z')$ çıkar; bu tam olarak $F'$'dir.</li>
+      <li class="fragment sonuc">Sağlama: $F$ yalnızca $xyz = 100$ ve $111$ satırlarında 1; $F' = x' + (y \oplus z)$ geri kalan altı satırda 1.</li>
+    </ol>
+    <div class="gorsel">
+      <table class="ard-t">
+        <tr><th></th><th class="sep">İfade</th></tr>
+        <tr><td>$F$</td><td class="sep">$x(y'z' + yz)$</td></tr>
+        <tr><td>$F^D$ (ikili)</td><td class="sep">$x + (y' + z')(y + z)$</td></tr>
+        <tr><td>$F'$ (tümleyen)</td><td class="sep">$x' + (y + z)(y' + z')$</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>İşlem önceliği ve Boole fonksiyonları</h2><span class="ctx">Boole cebri</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">$F = x'y + xz$ ifadesi hangi sırayla hesaplanır?</li>
+      <li class="fragment">Öncelik sırası: (1) ayraç, (2) DEĞİL, (3) VE, (4) VEYA.</li>
+      <li class="fragment">$(x + y)'$: önce ayraç içindeki VEYA, sonra tümleyen. $x'y'$: önce tümleyenler, sonra VE. (De Morgan ikisinin eşit olduğunu söyler.)</li>
+      <li class="fragment">$x = 0, y = 1, z = 1$ için: $x' = 1$; $x'y = 1$; $xz = 0$; $F = 1 + 0 = 1$.</li>
+      <li class="fragment">Bir Boole fonksiyonu doğruluk tablosuyla tek biçimde tanımlanır, ama aynı fonksiyonun <b>çok sayıda cebirsel ifadesi</b> vardır.</li>
+      <li class="fragment sonuc">Amaç, aynı fonksiyonu daha az terim ve değişkenle (yani daha az kapıyla) yazmaktır. 3. haftada bunu cebirle, 4. haftada Karnaugh haritasıyla yapacağız.</li>
+    </ol>
+    <div class="gorsel">
+      <table class="ard-t">
+        <tr><th>x</th><th>y</th><th>z</th><th class="sep">x'</th><th>x'y</th><th>xz</th><th class="sep">F = x'y + xz</th></tr>
+        <tr><td>0</td><td>0</td><td>0</td><td class="sep">1</td><td>0</td><td>0</td><td class="sep">0</td></tr>
+        <tr><td>0</td><td>0</td><td>1</td><td class="sep">1</td><td>0</td><td>0</td><td class="sep">0</td></tr>
+        <tr><td>0</td><td>1</td><td>0</td><td class="sep">1</td><td>1</td><td>0</td><td class="sep">1</td></tr>
+        <tr><td>0</td><td>1</td><td>1</td><td class="sep">1</td><td>1</td><td>0</td><td class="sep">1</td></tr>
+        <tr><td>1</td><td>0</td><td>0</td><td class="sep">0</td><td>0</td><td>0</td><td class="sep">0</td></tr>
+        <tr><td>1</td><td>0</td><td>1</td><td class="sep">0</td><td>0</td><td>1</td><td class="sep">1</td></tr>
+        <tr><td>1</td><td>1</td><td>0</td><td class="sep">0</td><td>0</td><td>0</td><td class="sep">0</td></tr>
+        <tr><td>1</td><td>1</td><td>1</td><td class="sep">0</td><td>0</td><td>1</td><td class="sep">1</td></tr>
+      </table>
+      <p class="not">Ara sütunlar öncelik sırasını gösterir: önce tümleyen, sonra VE terimleri, en son VEYA.</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Çalışma soruları</h2><span class="ctx">Cevaplar tıklayınca açılır</span></div>
+  <ol class="calisma">
+    <li>$9 + 8$ toplamını BCD ile yapın. <details><summary>Cevap</summary>$1001 + 1000 = 1\,0001$ (17 > 9) → $+0110$: $0001\;0111$ = 17</details></li>
+    <li>$563$ sayısını excess-3 kodunda yazın. <details><summary>Cevap</summary>$1000\;1001\;0110$</details></li>
+    <li>$(01101011)_{\text{Gray}}$ kodunun ikili karşılığı nedir? <details><summary>Cevap</summary>$01001101$</details></li>
+    <li>“A” karakterini ($41_{16}$) tek eşlikli 8 bit olarak yazın. <details><summary>Cevap</summary>$1000001$'de iki tane 1 var → eşlik biti 1: $11000001$</details></li>
+    <li>$x + x'y = x + y$ olduğunu ispatlayın. <details><summary>Cevap</summary>Dağılma: $x + x'y = (x + x')(x + y) = 1 \cdot (x + y) = x + y$</details></li>
+    <li>$x(y + z')$ ifadesinin ikilisini yazın. <details><summary>Cevap</summary>$x + yz'$</details></li>
+    <li>$(x + y')(x' + z)$ ifadesinin tümleyenini bulun. <details><summary>Cevap</summary>$x'y + xz'$</details></li>
+    <li>$(x + y)(x' + z)(y + z) = (x + y)(x' + z)$ olduğunu gösterin. <details><summary>Cevap</summary>Uzlaşma teoreminin ikilisi; doğruluk tablosunda iki taraf da $m(2,3,5,7)$ satırlarında 1'dir.</details></li>
+  </ol>
+</section>
+
+<section>
+  <div class="head"><h2>Alıştırma: ikili kodlar</h2><span class="ctx">Yeni soru'ya basın</span></div>
+  <div class="ard" data-tur="vo-kod"></div>
+</section>
+
+<section>
+  <div class="head"><h2>Alıştırma: BCD toplama</h2><span class="ctx">Yeni soru'ya basın</span></div>
+  <div class="ard" data-tur="vo-bcd"></div>
+</section>
+
+<section>
+  <div class="head"><h2>Alıştırma: tümleyen ve ikilik</h2><span class="ctx">Yeni soru'ya basın</span></div>
+  <div class="ard" data-tur="vo-boole"></div>
+</section>
+
+<section>
+  <div class="head"><h2>Alıştırma: iki ifade eşdeğer mi?</h2><span class="ctx">Yeni soru'ya basın</span></div>
+  <div class="ard" data-tur="vo-esdeger"></div>
+</section>
+
+</div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/reveal.js/5.1.0/reveal.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+
+<script src="assets/js/ders.js"></script>
+<script src="assets/js/ardisil.js"></script>
+<script src="assets/js/vo-sayi.js"></script>
+</body>
+</html>

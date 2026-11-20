@@ -1,0 +1,650 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Algoritmik durum makineleri ve kontrol birimi — Sayısal Tasarım</title>
+
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/reveal.js/5.1.0/reveal.min.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Source+Code+Pro:wght@400;500&family=Source+Sans+3:wght@400;600&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
+
+<link rel="stylesheet" href="assets/css/ders.css">
+<link rel="stylesheet" href="assets/css/ardisil.css">
+<style>
+  svg.devre.asm { max-height: 52vh; }
+  .devre .asm-durum.cur { fill: var(--sel); stroke: var(--accent); stroke-width: 2.6; }
+  .devre .asm-git { fill: var(--sel); stroke: var(--muted); stroke-width: 1; }
+  .devre .asm-uc { fill: var(--ink); }
+  .ard-t td .ard-num { width: 5.5em; }
+  table.asm-iz { font-size: 0.72em; }
+  .wz .seg.chips button .katex { font-size: 1em; }
+  .gorsel table.ard-t { align-self: flex-start; }
+  svg.ard-durum.kucuk { max-width: 14em !important; max-height: 24vh; flex: 0 1 14em; }
+  ol.calisma { font-size: 0.8em; line-height: 1.45; padding-left: 1.6em; margin: 0; columns: 2; column-gap: 2.6em; }
+  ol.calisma > li { margin-bottom: 0.7em; break-inside: avoid; }
+  ol.calisma details { margin-top: 0.25em; }
+  ol.calisma summary { cursor: pointer; color: var(--accent); font-weight: 700; }
+  ol.calisma details[open] { color: var(--ok); font-weight: 600; }
+</style>
+<meta name="yayin" content="2026-11-20T12:17:30">
+</head>
+<body>
+<div class="ders-ust"><a href="index.html">← Ders ana sayfası</a></div>
+<div class="reveal">
+<div class="slides">
+
+<section class="cover">
+  <div class="slide-body">
+    <div class="course">Sayısal tasarım · 11. hafta</div>
+    <h1>Algoritmik durum makineleri ve kontrol birimi</h1>
+    <p>9. ve 10. haftada durum makinelerini durum diyagramıyla çizdik. Bu hafta aynı makineleri bir algoritma gibi, akış şemasına benzeyen <b>ASM diyagramıyla</b> çiziyor ve kontrol birimini bu diyagramdan doğrudan gerçekliyoruz. Başlangıçta iki sayıcı türüyle sayıcı kavramını tamamlıyoruz.</p>
+    <ol class="icindekiler">
+      <li>Dalgalı sayıcı, yayılma gecikmesi, mod-N; tahtada: mod-12</li>
+      <li>Halka ve Johnson sayıcı, kod çözme; tahtada: 3 bitlik Johnson</li>
+      <li>Sayıcı türlerinin karşılaştırması</li>
+      <li>Durum diyagramından ASM diyagramına</li>
+      <li>ASM öğeleri, ASM bloğu ve zamanlama</li>
+      <li>Örnek: E, F ve A sayacı; zamanlama dizisi</li>
+      <li>Mealy ve Moore çıkışları ASM'de</li>
+      <li>Trafik ışığı: ASM'den durum tablosuna</li>
+      <li>Kontrol mantığı: ikili kodlama, one-hot, çoklayıcı</li>
+      <li>One-hot mı, ikili mi?; tahtada: üç durumlu denetleyici</li>
+      <li>Alıştırmalar ve çalışma soruları</li>
+    </ol>
+    <p class="keys">Adım adım çözümler için <kbd>→</kbd> ya da <kbd>Boşluk</kbd>. Konu sırası: M. Morris Mano, <em>Digital Design</em>, Bölüm 6.3 (dalgalı sayıcı), 6.5 (halka ve Johnson), 8.3–8.6. Yazmaçlar, senkron sayıcılar ve yazmaç aktarım gösterimi 12. haftada.</p>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Dalgalı (asenkron) sayıcı</h2><span class="ctx">Sayıcılar</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">T = 1 olan flip-floplarla en basit ikili sayıcı.</li>
+      <li class="fragment">Saat darbesi yalnızca en düşük anlamlı flip-flopa ($A_0$) gelir; $A_0$ her darbede tümlenir.</li>
+      <li class="fragment">Diğer her flip-flopun saati bir öncekinin çıkışıdır ve düşen kenarda tetiklenir: $A_i$, ancak $A_{i-1}$ 1'den 0'a geçtiğinde tümlenir.</li>
+      <li class="fragment">İkili saymanın kuralı tam budur: bir bit, kendinden düşük bit 1→0 olduğunda (elde oluştuğunda) değişir.</li>
+      <li class="fragment">Örnek $0111 \to 1000$: $A_0$ tümlenir, bu $A_1$'i, o $A_2$'yi, o da $A_3$'ü tetikler. Değişim bir dalga gibi ilerler.</li>
+      <li class="fragment">Aşağı sayıcı için her flip-flop öncekinin tümleyen çıkışıyla (ya da yükselen kenarda) tetiklenir.</li>
+      <li class="fragment sonuc">Basit ve ucuzdur, ama gecikmeler toplanır ve geçişte kısa süreli yanlış sayılar görünür. Hızlı sistemlerde senkron sayıcı kullanılır.</li>
+    </ol>
+    <div class="gorsel">
+      <div class="ard-sim" data-sim="dalgali"></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Dalgalı sayıcıda yayılma gecikmesi</h2><span class="ctx">Sayıcılar</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">4 bitlik dalgalı sayıcı 0111 (7) iken saat darbesi geliyor. Her flip-flopun yayılma gecikmesi $t_{pd} = 10$ ns. Çıkışta sırayla neler görünür?</li>
+      <li class="fragment">10 ns: $A_0$ tümlenir (1→0): çıkış 0110 (6). $A_0$'ın 1→0 geçişi $A_1$'i tetikler.</li>
+      <li class="fragment">20 ns: $A_1$ tümlenir (1→0): 0100 (4). Bu da $A_2$'yi tetikler.</li>
+      <li class="fragment">30 ns: $A_2$ tümlenir (1→0): 0000 (0). Bu da $A_3$'ü tetikler.</li>
+      <li class="fragment">40 ns: $A_3$ tümlenir (0→1): 1000 (8). Bir bit 0→1 geçtiği için dalga burada durur.</li>
+      <li class="fragment">Doğru değer (8) ancak 40 ns sonra oluşur; arada 6, 4 ve 0 kısa süreliğine görünür. Çıkışı çözen bir devre bu ara değerlerde yanlış darbeler (glitch) üretebilir.</li>
+      <li class="fragment">En kötü durum, bütün bitlerin değiştiği geçiştir (1111 → 0000): $n \cdot t_{pd} = 4 \cdot 10 = 40$ ns.</li>
+      <li class="fragment sonuc">Saat periyodu en az 40 ns olmalı: $f_{maks} = 1 / 40\,\text{ns} = 25$ MHz. Bit sayısı arttıkça dalgalı sayıcı yavaşlar; senkron sayıcıda ise bütün bitler aynı kenarda değişir.</li>
+    </ol>
+    <div class="gorsel">
+      <table class="ard-t">
+        <tr><th>Zaman</th><th class="sep">$A_3A_2A_1A_0$</th><th class="sep">Onluk</th><th class="sep">Olay</th></tr>
+        <tr><td>0 ns</td><td class="sep">0111</td><td class="sep">7</td><td class="sep dim">darbe geldi</td></tr>
+        <tr><td>10 ns</td><td class="sep">0110</td><td class="sep">6</td><td class="sep dim">$A_0$ tümlendi</td></tr>
+        <tr><td>20 ns</td><td class="sep">0100</td><td class="sep">4</td><td class="sep dim">$A_1$ tümlendi</td></tr>
+        <tr><td>30 ns</td><td class="sep">0000</td><td class="sep">0</td><td class="sep dim">$A_2$ tümlendi</td></tr>
+        <tr><td>40 ns</td><td class="sep">1000</td><td class="sep">8</td><td class="sep dim">$A_3$ tümlendi, kararlı</td></tr>
+      </table>
+      <p class="not">1111 → 0000 geçişinde de dört ara adım vardır: 1110, 1100, 1000, 0000. Ara değerler sayının hep altında kalır, çünkü 1'den 0'a dönen bitler önce, 0'dan 1'e dönen bit en son değişir.</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Mod-N dalgalı sayıcı: temizleme ile</h2><span class="ctx">Sayıcılar</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">0'dan 5'e sayıp 0'a dönen (mod-6) bir dalgalı sayıcı kurun.</li>
+      <li class="fragment">6 durum için $\lceil \log_2 6 \rceil = 3$ flip-flop gerekir. Sayıcı normalde 0–7 sayar; 6'ya (110) ulaştığı anda durdurulmalıdır.</li>
+      <li class="fragment">110 durumunu algılayın: bu durumda 1 olan bitler $A_2$ ve $A_1$'dir. 0–5 arasındaki hiçbir sayıda ikisi birden 1 değildir; bu yüzden iki girişli bir kapı yeter.</li>
+      <li class="fragment">$A_2$ ve $A_1$ bir VEDEĞİL kapısına girer; çıkışı bütün flip-flopların aktif-düşük asenkron temizleme girişine ($\overline{CLR}$) bağlanır.</li>
+      <li class="fragment">Sayıcı 101'den 110'a geçtiği anda VEDEĞİL çıkışı 0 olur, flip-floplar saati beklemeden sıfırlanır: 000. 110 yalnızca birkaç nanosaniye görünür.</li>
+      <li class="fragment">Genel kural: mod-N için N'in ikili karşılığındaki 1 bitleri bir VEDEĞİL kapısıyla algılanır. Mod-10 (BCD) için 1010 → $A_3$ ve $A_1$.</li>
+      <li class="fragment sonuc">Sakınca: N durumu kısa süreliğine de olsa oluşur ve temizleme darbesi çok kısadır. Güvenilir tasarımda senkron sayıcı ve senkron temizleme tercih edilir.</li>
+    </ol>
+    <div class="gorsel">
+      <div class="ard-sim" data-sim="mod6"></div>
+      <table class="ard-t">
+        <tr><th>Mod</th><th class="sep">Flip-flop</th><th class="sep">Algılanan durum</th><th class="sep">VEDEĞİL girişleri</th></tr>
+        <tr><td>6</td><td class="sep">3</td><td class="sep">110</td><td class="sep">$A_2, A_1$</td></tr>
+        <tr><td>10</td><td class="sep">4</td><td class="sep">1010</td><td class="sep">$A_3, A_1$</td></tr>
+        <tr><td>12</td><td class="sep">4</td><td class="sep">1100</td><td class="sep">$A_3, A_2$</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Tahtada çözelim: mod-12 dalgalı sayıcı</h2><span class="ctx">Sayıcılar</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">Saatin saatlerini sayan (0–11) bir dalgalı sayıcı tasarlayın. Flip-flop gecikmesi $t_{pd} = 15$ ns. Kaç flip-flop gerekir, hangi durum algılanır, en yüksek saat frekansı nedir?</li>
+      <li class="fragment">12 durum: $2^3 = 8 &lt; 12 \le 16 = 2^4$, yani 4 flip-flop.</li>
+      <li class="fragment">Sayıcı 11'den (1011) 12'ye (1100) geçerken temizlenmeli. 1100'de 1 olan bitler $A_3$ ve $A_2$; 0–11 arasında ikisi birden 1 olan sayı yoktur.</li>
+      <li class="fragment">Devre: $A_3$ ve $A_2$ → VEDEĞİL → dört flip-flopun $\overline{CLR}$ girişi. Sayma dizisi 0, 1, …, 11, 0, …</li>
+      <li class="fragment">En kötü durum: dört flip-flopun hepsinin değiştiği geçiş, $4 \cdot 15 = 60$ ns. (Temizleme kapısının gecikmesi de eklenirse süre biraz daha uzar.)</li>
+      <li class="fragment sonuc">$f_{maks} \approx 1 / 60\,\text{ns} \approx 16{,}7$ MHz.</li>
+    </ol>
+    <div class="gorsel">
+      <table class="ard-t">
+        <tr><th>Sayı</th><th class="sep">$A_3A_2A_1A_0$</th><th class="sep">$A_3A_2$</th><th class="sep">$\overline{CLR}$</th></tr>
+        <tr><td>0 … 3</td><td class="sep">00xx</td><td class="sep">00</td><td class="sep">1</td></tr>
+        <tr><td>4 … 7</td><td class="sep">01xx</td><td class="sep">01</td><td class="sep">1</td></tr>
+        <tr><td>8 … 11</td><td class="sep">10xx</td><td class="sep">10</td><td class="sep">1</td></tr>
+        <tr><td>12 (bir an)</td><td class="sep">1100</td><td class="sep">11</td><td class="sep">0 → sıfırla</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+
+<section>
+  <div class="head"><h2>Halka ve Johnson sayıcı</h2><span class="ctx">Sayıcılar</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">Kaydırmalı yazmaçtan sayıcı: zamanlama sinyalleri üretin.</li>
+      <li class="fragment"><b>Halka sayıcı:</b> döngüsel kaydırmalı yazmaçta tek bir 1 dolaşır (başta 1000). $n$ flip-flop, $n$ durum.</li>
+      <li class="fragment">Her an tek bir çıkış 1'dir: $T_0, T_1, T_2, T_3$ sırayla gelen zaman sinyalleridir. Kod çözücü gerekmez.</li>
+      <li class="fragment">Aynı sinyaller 2 bitlik bir sayıcı ve 2×4 kod çözücüyle de üretilebilir: daha az flip-flop, ama ek kod çözücü.</li>
+      <li class="fragment"><b>Johnson (switch-tail) sayıcı:</b> son flip-flopun <i>tümleyeni</i> ilk flip-flopa geri verilir. $n$ flip-flop, $2n$ durum.</li>
+      <li class="fragment">Her durum iki girişli tek bir VE kapısıyla çözülür (ör. $A'E'$ = 0000, $AE'$ = 1000).</li>
+      <li class="fragment sonuc">Johnson sayıcının kullanılmayan durumları ayrı bir döngü oluşturur; kendini başlatması için geri besleme düzeltilir ($D_C = (A + C)B$).</li>
+    </ol>
+    <div class="gorsel">
+      <div class="yan">
+        <div class="ard-sim" data-sim="halka"></div>
+        <svg class="ard-durum kucuk" data-sim="halka" aria-label="Halka sayıcı durum diyagramı"></svg>
+      </div>
+      <div class="yan">
+        <div class="ard-sim" data-sim="johnson"></div>
+        <svg class="ard-durum kucuk" data-sim="johnson" aria-label="Johnson sayıcı durum diyagramı"></svg>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Johnson sayıcının kod çözülmesi</h2><span class="ctx">Sayıcılar</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">4 flip-floplu Johnson sayıcı ($A, B, C, E$; sağa kaydırır, $A \leftarrow \overline{E}$) 8 durumdan geçer. Her durumu nasıl çözeriz?</li>
+      <li class="fragment">0000'dan başlayan dizi: 0000, 1000, 1100, 1110, 1111, 0111, 0011, 0001, sonra yine 0000.</li>
+      <li class="fragment">Her durumda 1'ler ve 0'lar iki blok hâlindedir; aradaki tek “sınır”, iki komşu bitle bulunur.</li>
+      <li class="fragment">1100: B = 1 ve C = 0 olan tek durum budur → $B\overline{C}$. 0011: B = 0, C = 1 olan tek durum → $\overline{B}C$.</li>
+      <li class="fragment">Uçlardaki durumlar için ilk ve son bit kullanılır: 0000 → $\overline{A}\,\overline{E}$, 1111 → $AE$.</li>
+      <li class="fragment sonuc">Sonuç: 8 durumun her biri <b>iki girişli</b> tek bir VE kapısıyla çözülür. Aynı işi ikili sayıcı yapsaydı 3 flip-flop ve 3×8 kod çözücü (üç girişli kapılar) gerekirdi.</li>
+    </ol>
+    <div class="gorsel">
+      <table class="ard-t">
+        <tr><th>Sıra</th><th class="sep">$ABCE$</th><th class="sep">Çözen kapı</th></tr>
+        <tr><td>0</td><td class="sep">0000</td><td class="sep">$\overline{A}\,\overline{E}$</td></tr>
+        <tr><td>1</td><td class="sep">1000</td><td class="sep">$A\overline{B}$</td></tr>
+        <tr><td>2</td><td class="sep">1100</td><td class="sep">$B\overline{C}$</td></tr>
+        <tr><td>3</td><td class="sep">1110</td><td class="sep">$C\overline{E}$</td></tr>
+        <tr><td>4</td><td class="sep">1111</td><td class="sep">$AE$</td></tr>
+        <tr><td>5</td><td class="sep">0111</td><td class="sep">$\overline{A}B$</td></tr>
+        <tr><td>6</td><td class="sep">0011</td><td class="sep">$\overline{B}C$</td></tr>
+        <tr><td>7</td><td class="sep">0001</td><td class="sep">$\overline{C}E$</td></tr>
+      </table>
+      <p class="not">Her kapı, dizideki 8 durumdan yalnızca birinde 1 olur (kullanılmayan 8 durum hiç oluşmuyorsa).</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Tahtada çözelim: 3 bitlik Johnson sayıcı</h2><span class="ctx">Sayıcılar</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">3 flip-floplu ($A, B, C$; $A \leftarrow \overline{C}$, sağa kaydırır) Johnson sayıcının durum dizisini, kod çözücü kapılarını ve kullanılmayan durumlarını bulun.</li>
+      <li class="fragment">Durum sayısı $2n = 6$: 000 → 100 → 110 → 111 → 011 → 001 → 000.</li>
+      <li class="fragment">Kod çözücü: 000: $\overline{A}\,\overline{C}$, 100: $A\overline{B}$, 110: $B\overline{C}$, 111: $AC$, 011: $\overline{A}B$, 001: $\overline{B}C$.</li>
+      <li class="fragment">Kullanılmayan durumlar: 010 ve 101. 010'dan: $A = \overline{C} = 1$, $B = A = 0$, $C = B = 1$ → 101. 101'den: $A = 0$, $B = 1$, $C = 0$ → 010.</li>
+      <li class="fragment">Yani 010 ↔ 101 ayrı bir döngüdür: sayıcı açılışta bu durumlardan birine düşerse asıl diziye hiç dönmez.</li>
+      <li class="fragment sonuc">Çözüm: ya açılışta temizleme (CLR) ile 000'dan başlatmak, ya da geri beslemeyi kullanılmayan durumları asıl diziye götürecek biçimde değiştirmek (kendini başlatan sayıcı).</li>
+    </ol>
+    <div class="gorsel">
+      <table class="ard-t">
+        <tr><th>Şimdiki $ABC$</th><th class="sep">Sonraki $ABC$</th><th class="sep">Not</th></tr>
+        <tr><td>000</td><td class="sep">100</td><td class="sep dim">dizide</td></tr>
+        <tr><td>100</td><td class="sep">110</td><td class="sep dim">dizide</td></tr>
+        <tr><td>110</td><td class="sep">111</td><td class="sep dim">dizide</td></tr>
+        <tr><td>111</td><td class="sep">011</td><td class="sep dim">dizide</td></tr>
+        <tr><td>011</td><td class="sep">001</td><td class="sep dim">dizide</td></tr>
+        <tr><td>001</td><td class="sep">000</td><td class="sep dim">dizide</td></tr>
+        <tr><td>010</td><td class="sep">101</td><td class="sep dim">kullanılmayan</td></tr>
+        <tr><td>101</td><td class="sep">010</td><td class="sep dim">kullanılmayan</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Sayıcı türlerinin karşılaştırması</h2><span class="ctx">Sayıcılar</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">Aynı işi yapan sayıcılardan hangisi ne zaman seçilir?</li>
+      <li class="fragment"><b>Dalgalı:</b> en az kapı (yalnız flip-floplar); ama gecikme bit sayısıyla artar ve ara değerler görünür. Düşük hızlı, basit sayma işleri için.</li>
+      <li class="fragment"><b>Senkron ikili:</b> bütün bitler aynı kenarda değişir; ek VE kapıları gerekir (12. hafta). Hızlı ve güvenilir; genel amaçlı seçim.</li>
+      <li class="fragment"><b>Halka:</b> $n$ durum için $n$ flip-flop; çıkışlar zaten çözülmüştür. Kontrol birimlerinde zaman sinyalleri ($T_0, T_1, \ldots$) için.</li>
+      <li class="fragment"><b>Johnson:</b> $2n$ durum için $n$ flip-flop; her durum iki girişli kapıyla çözülür. Halkadan ucuz, ikili sayıcı + kod çözücüden basit.</li>
+      <li class="fragment sonuc">Kontrol birimi tasarımında aynı seçim yeniden karşımıza çıkacak: durumları ikili kodlamak mı, her duruma bir flip-flop (one-hot, halka sayıcıya benzer) vermek mi?</li>
+    </ol>
+    <div class="gorsel">
+      <table class="ard-t">
+        <tr><th>8 zaman sinyali için</th><th class="sep">Flip-flop</th><th class="sep">Kod çözme</th><th class="sep">Ara değer</th></tr>
+        <tr><td>Dalgalı ikili + 3×8 kod çözücü</td><td class="sep">3</td><td class="sep">8 adet 3 girişli VE</td><td class="sep">var</td></tr>
+        <tr><td>Senkron ikili + 3×8 kod çözücü</td><td class="sep">3</td><td class="sep">8 adet 3 girişli VE</td><td class="sep">yok</td></tr>
+        <tr><td>Johnson</td><td class="sep">4</td><td class="sep">8 adet 2 girişli VE</td><td class="sep">yok</td></tr>
+        <tr><td>Halka</td><td class="sep">8</td><td class="sep">gerekmez</td><td class="sep">yok</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+
+<section>
+  <div class="head"><h2>Durum diyagramından ASM diyagramına</h2><span class="ctx">10. haftadan devam</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">10. haftadaki “üç ya da daha fazla ardışık 1” algılayıcısını (Moore, durumlar S0–S3) bir akış şeması gibi çizelim.</li>
+      <li class="fragment">Her <b>durum</b> bir dikdörtgen olur. Moore çıkışı (y = 1) durumun içine yazılır: S3'ün kutusunda y = 1.</li>
+      <li class="fragment">Durumdan çıkan okların üzerindeki giriş koşulları <b>karar kutusuna</b> (eşkenar dörtgen) dönüşür: “x = 1 mi?” Bir kutudan iki yol çıkar: 1 ve 0.</li>
+      <li class="fragment">S0'dan: x = 1 ise S1, değilse S0. S1'den: x = 1 ise S2, değilse S0. S2 ve S3'ten: x = 1 ise S3, değilse S0.</li>
+      <li class="fragment">Mealy çıkışı (girişe bağlı çıkış) karar kutusundan sonra gelen <b>koşullu kutuya</b> (oval) yazılır; o yol seçildiği çevrimde etkindir.</li>
+      <li class="fragment">Durum diyagramı ile ASM diyagramı aynı bilgiyi taşır. ASM'nin üstünlüğü, durum başına yapılacak <b>işlemleri</b> (yazmaç aktarımlarını) da yazabilmesidir; büyük tasarımlarda bu yüzden tercih edilir.</li>
+      <li class="fragment">Durum kutularında göreceğiniz <code>A ← A + 1</code>, <code>E ← 0</code> gibi satırlar <b>yazmaç aktarımı</b>dır: o durumda bir sonraki saat kenarında A'ya A + 1, E'ye 0 yazılır. Gösterimin ayrıntısı ve bu işlemleri yapan yazmaçlar 12. haftada.</li>
+      <li class="fragment sonuc">Bu haftanın geri kalanında ASM'nin öğelerini, zamanlamasını ve diyagramdan kontrol devresine geçişi göreceğiz.</li>
+    </ol>
+    <div class="gorsel">
+      <svg class="ard-durum" data-sim="ucbir" aria-label="Üç ardışık 1 algılayıcısının durum diyagramı"></svg>
+      <table class="ard-t">
+        <tr><th>Durum diyagramında</th><th class="sep">ASM diyagramında</th></tr>
+        <tr><td>daire (durum)</td><td class="sep">durum kutusu (dikdörtgen)</td></tr>
+        <tr><td>daire içindeki Moore çıkışı</td><td class="sep">durum kutusuna yazılan çıkış</td></tr>
+        <tr><td>okun üzerindeki giriş koşulu</td><td class="sep">karar kutusu (eşkenar dörtgen)</td></tr>
+        <tr><td>okun üzerindeki Mealy çıkışı</td><td class="sep">koşullu kutu (oval)</td></tr>
+        <tr><td>—</td><td class="sep">durumda yapılan yazmaç işlemleri</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>ASM diyagramının öğeleri</h2><span class="ctx">Algoritmik durum makinesi</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">ASM diyagramı, akış diyagramına benzer ama zamanı da gösterir. Üç tür kutu kullanılır.</li>
+      <li class="fragment"><b>Durum kutusu</b> (dikdörtgen): kontrol biriminin bir durumu. Solunda durum adı ($T_3$), sağ üstünde ikili kodu (011). İçinde, bu durumda koşulsuz yapılan mikro işlemler ya da etkin kontrol çıkışları (Moore tipi çıkışlar).</li>
+      <li class="fragment"><b>Karar kutusu</b> (eşkenar dörtgen): bir girişin ya da durum sinyalinin değerine göre iki yola ayrılır (1 ve 0).</li>
+      <li class="fragment"><b>Koşullu kutu</b> (köşeleri yuvarlatılmış): yalnızca karar kutusunun bir çıkışında bulunur. İçindeki işlemler, durum <i>ve</i> o yoldaki koşullar sağlanırsa yapılır (Mealy tipi çıkışlar).</li>
+      <li class="fragment">Koşullu kutu yeni bir durum <b>değildir</b>: kendisini içeren durumla aynı saat periyodundadır.</li>
+      <li class="fragment sonuc">Örnekte: $T_3$ durumunda her zaman $R \leftarrow 0$ yapılır ve “Başla” çıkışı 1'dir; $x = 1$ ise aynı kenarda ayrıca $A \leftarrow A + 1$ yapılır.</li>
+    </ol>
+    <div class="gorsel">
+      <svg class="devre asm" data-asm-ogeler="1" aria-label="Durum kutusu, karar kutusu ve koşullu kutu"></svg>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>ASM bloğu</h2><span class="ctx">Algoritmik durum makinesi</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">Bir durum kutusu ve ona bağlı bütün karar ve koşullu kutular bir <b>ASM bloğu</b> oluşturur.</li>
+      <li class="fragment">Bloğun bir girişi vardır (durum kutusuna giren ok) ve çıkış yolları sonraki durumlara gider.</li>
+      <li class="fragment">Örnekte $T_1$ bloğu: $T_1$'de her zaman $A \leftarrow A + 1$. $E = 1$ ise aynı kenarda ayrıca $R \leftarrow 0$.</li>
+      <li class="fragment">Çıkışlar: $E = 0 \Rightarrow T_2$; $E = 1, F = 0 \Rightarrow T_3$; $E = 1, F = 1 \Rightarrow T_4$.</li>
+      <li class="fragment">Bloktaki bütün işlemler <b>tek bir saat periyodunda</b> değerlendirilir ve hepsi bir sonraki kenarda gerçekleşir; sonraki durum da o kenarda yüklenir.</li>
+      <li class="fragment sonuc">ASM bloğu, durum diyagramındaki bir durumun ve ondan çıkan okların karşılığıdır. ASM diyagramı kolayca durum diyagramına çevrilebilir (ve tersi).</li>
+    </ol>
+    <div class="gorsel">
+      <svg class="devre asm" data-asm="blok" aria-label="Bir ASM bloğu"></svg>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>ASM'de zamanlama</h2><span class="ctx">Algoritmik durum makinesi</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">Bir durumda “A ← A + 1” yazıyor ve hemen altında A'nın bir bitine karar veriliyorsa karar A'nın hangi değerine bakar?</li>
+      <li class="fragment">Bütün yazmaçlar ve kontrol flip-flopları ortak bir saatle, aynı (yükselen) kenarda güncellenir.</li>
+      <li class="fragment">Bir ASM bloğunda yazılan işlemler saat periyodu boyunca <i>hazırlanır</i>, ancak bir sonraki kenarda <i>yapılır</i>.</li>
+      <li class="fragment">Karar kutuları ise periyot içindeki <b>şimdiki</b> değerlere bakar: yani A'nın artırılmadan önceki değerine.</li>
+      <li class="fragment">Aynı kenarda: (1) durum kutusundaki işlemler, (2) seçilen yoldaki koşullu kutuların işlemleri ve (3) sonraki duruma geçiş gerçekleşir.</li>
+      <li class="fragment sonuc">Bu, akış diyagramından en önemli farktır: akış diyagramında işlemler sırayla yapılır, ASM'de bir bloktaki her şey eşzamanlıdır.</li>
+    </ol>
+    <div class="gorsel">
+      <div class="ard-box">
+        <p class="not" style="margin-bottom:0.4em">Örnek: $T_1$'de $A = 0011$ iken bir kenar gelir.</p>
+        <table class="ard-t">
+          <tr><th></th><th class="sep">Kenardan önce</th><th class="sep">Kenardan sonra</th></tr>
+          <tr><td>A</td><td class="sep">0011</td><td class="sep">0100</td></tr>
+          <tr><td>A₃ (karar)</td><td class="sep">0 → E ← 0 yolu</td><td class="sep">1 (ama karar verilmişti)</td></tr>
+          <tr><td>E</td><td class="sep">?</td><td class="sep">0</td></tr>
+          <tr><td>Durum</td><td class="sep">T₁</td><td class="sep">T₁</td></tr>
+        </table>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Örnek tasarım: E, F ve A sayacı</h2><span class="ctx">Mano, Bölüm 8.4</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">İki flip-flop (E, F) ve 4 bitlik bir sayaç $A = A_4A_3A_2A_1$ ($A_1$ en anlamsız bit). S = 1 ile başlar: A ve F temizlenir. Sonra her kenarda A artırılır. $A_3 = 0$ ise E temizlenir; $A_3 = 1$ ise E kurulur ve $A_4 = 1$ ise F kurulup işlem biter.</li>
+      <li class="fragment">$T_0$ başlangıç durumu: S = 0 iken beklenir. S = 1 ise koşullu kutuda $A \leftarrow 0,\; F \leftarrow 0$ ve $T_1$'e geçilir.</li>
+      <li class="fragment">$T_1$ durum kutusu: $A \leftarrow A + 1$ her kenarda.</li>
+      <li class="fragment">$A_3$ karar kutusu: 0 ise koşullu $E \leftarrow 0$ ve $T_1$'de kal; 1 ise koşullu $E \leftarrow 1$.</li>
+      <li class="fragment">$A_4$ karar kutusu: 0 ise $T_1$'de kal; 1 ise $T_2$'ye geç.</li>
+      <li class="fragment">$T_2$: $F \leftarrow 1$ ve $T_0$'a dön.</li>
+      <li class="fragment sonuc">Durum kodları (sağ üstte) $T_0 = 00$, $T_1 = 01$, $T_2 = 11$; kontrol birimi iki flip-flopla ($G_1G_0$) gerçeklenir (bu haftanın “kontrol mantığı” slaytları).</li>
+    </ol>
+    <div class="gorsel">
+      <svg class="devre asm" data-asm="mano" data-sim="mano" aria-label="Örnek tasarımın ASM diyagramı"></svg>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Zamanlama dizisi</h2><span class="ctx">Mano, Bölüm 8.4</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">S = 1 verildikten sonra her kenarda E, F ve A ne olur?</li>
+      <li class="fragment">İlk kenar ($T_0$, S = 1): A = 0000, F = 0, sonraki durum $T_1$.</li>
+      <li class="fragment">$T_1$'de A her kenarda artar. E, artırmadan <i>önceki</i> $A_3$ değerini alır: A = 0100…0111 iken artırılırken E = 1, 1000…1011 iken E = 0 olur.</li>
+      <li class="fragment">A = 1100 iken: $A_3 = 1$ ve $A_4 = 1$. Kenarda A = 1101, E = 1 ve durum $T_2$.</li>
+      <li class="fragment">$T_2$'de kenarda F = 1 ve $T_0$'a dönülür. A = 1101'de kalır.</li>
+      <li class="fragment sonuc">Sağdaki panelde S = 1 ile saat verin; soldaki ASM diyagramında (önceki slayt) ve tabloda aynı diziyi izleyin.</li>
+    </ol>
+    <div class="gorsel">
+      <div class="yan">
+        <table class="ard-t asm-iz" data-asm-iz="mano"></table>
+        <div class="ard-sim" data-sim="mano"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Mealy ve Moore çıkışları ASM'de</h2><span class="ctx">Algoritmik durum makinesi</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">Bir kontrol biriminin çıkışları (kontrol sinyalleri) ASM diyagramında nereye yazılır, ne zaman etkin olur?</li>
+      <li class="fragment"><b>Durum kutusundaki çıkış (Moore):</b> makine o durumda olduğu sürece, girişlerden bağımsız olarak 1'dir. Örnekte <code>Hazır = 1</code>, $S_1$ boyunca etkindir.</li>
+      <li class="fragment"><b>Koşullu kutudaki çıkış (Mealy):</b> yalnızca makine o durumdayken <i>ve</i> o yolun koşulu sağlanırken 1'dir. Örnekte <code>Yaz = 1</code>, $S_1$'de ve x = 1 iken etkindir.</li>
+      <li class="fragment">Mealy çıkışı aynı çevrimde girişe tepki verir; Moore çıkışı bir sonraki duruma geçilince değişir.</li>
+      <li class="fragment">Denklem olarak: $\text{Hazır} = S_1$, &nbsp; $\text{Yaz} = S_1 \cdot x$.</li>
+      <li class="fragment sonuc">Durum kutusunda ya da koşullu kutuda yazılan <b>yazmaç işlemleri</b> (A ← A + 1 gibi) de aynı kurala uyar: kontrol sinyali o koşullarda 1 olur, işlem bir sonraki saat kenarında yapılır.</li>
+    </ol>
+    <div class="gorsel">
+      <svg class="devre asm" data-asm="cikislar" aria-label="Moore ve Mealy çıkışlı iki durumlu ASM"></svg>
+      <table class="ard-t">
+        <tr><th>Durum</th><th>x</th><th class="sep">Hazır</th><th>Yaz</th><th class="sep">Sonraki</th></tr>
+        <tr><td>$S_0$</td><td>0</td><td class="sep">0</td><td>0</td><td class="sep">$S_0$</td></tr>
+        <tr><td>$S_0$</td><td>1</td><td class="sep">0</td><td>0</td><td class="sep">$S_1$</td></tr>
+        <tr><td>$S_1$</td><td>0</td><td class="sep">1</td><td>0</td><td class="sep">$S_0$</td></tr>
+        <tr><td>$S_1$</td><td>1</td><td class="sep">1</td><td>1</td><td class="sep">$S_1$</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>İkinci örnek: trafik ışığı denetleyicisi</h2><span class="ctx">Yazmaçsız ASM</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">Bir ana yol ile bir yan yolun kavşağı. Ana yol normalde yeşildir. Yan yolda araç algılanınca (x = 1) ışıklar sırayla değişir; yan yolda araç kalmayınca ana yola dönülür.</li>
+      <li class="fragment">$S_0$: ana yol yeşil, yan yol kırmızı (AnaY, YanK). x = 0 ise beklenir, x = 1 ise $S_1$'e geçilir.</li>
+      <li class="fragment">$S_1$: ana yol sarı (AnaS, YanK). Bir çevrim sonra koşulsuz $S_2$.</li>
+      <li class="fragment">$S_2$: ana yol kırmızı, yan yol yeşil (AnaK, YanY). Yan yolda araç oldukça (x = 1) burada kalınır; x = 0 olunca $S_3$.</li>
+      <li class="fragment">$S_3$: yan yol sarı (AnaK, YanS). Bir çevrim sonra $S_0$.</li>
+      <li class="fragment">Bütün çıkışlar durum kutularında: bu bir <b>Moore</b> makinesidir. Hiç yazmaç işlemi yok; ASM burada yalnızca kontrol akışını gösteriyor.</li>
+      <li class="fragment sonuc">Durum kodları Gray sırasıyla seçildi (00, 01, 11, 10): ardışık durumlar arasında tek bit değişir. Sonraki slaytta bu ASM'yi durum tablosuna ve denklemlere çeviriyoruz.</li>
+    </ol>
+    <div class="gorsel">
+      <svg class="devre asm" data-asm="trafik1" aria-label="Trafik ışığı ASM diyagramı: S0 ve S1"></svg>
+      <svg class="devre asm" data-asm="trafik2" aria-label="Trafik ışığı ASM diyagramı: S2 ve S3"></svg>
+      <p class="not">Gerçek bir denetleyicide sarı ışığın birkaç saniye sürmesi için bir sayaç gerekir; burada her durum bir saat çevrimi kabul edildi (saat periyodu birkaç saniye).</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Trafik ışığı: ASM'den durum tablosuna</h2><span class="ctx">Kontrol mantığı</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">ASM'yi iki D flip-flopla ($G_1G_0$) gerçekleyin.</li>
+      <li class="fragment">Her ASM bloğundaki her yol, tabloda bir satırdır. Koşulu olmayan bloklarda x önemsizdir.</li>
+      <li class="fragment">$G_1$'in sonraki değeri 1 olan satırlar: 01 ve 11 (x ne olursa olsun). Bu tam $G_0 = 1$ olan satırlardır: $D_{G1} = G_0$.</li>
+      <li class="fragment">$G_0$'ın sonraki değeri 1 olan satırlar: 00 ve x = 1; 01; 11 ve x = 1. Mintermler ($G_1G_0x$): 1, 2, 3, 7.</li>
+      <li class="fragment">Harita: $D_{G0} = \overline{G_1}x + \overline{G_1}G_0 + G_0x$.</li>
+      <li class="fragment">Moore çıkışları yalnız duruma bağlıdır: AnaY = $\overline{G_1}\,\overline{G_0}$, AnaS = $\overline{G_1}G_0$, AnaK = $G_1$; YanK = $\overline{G_1}$, YanY = $G_1G_0$, YanS = $G_1\overline{G_0}$.</li>
+      <li class="fragment sonuc">Gray kodlama işe yaradı: $D_{G1}$ tek bir tel, AnaK ve YanK tek değişken oldu.</li>
+    </ol>
+    <div class="gorsel">
+      <table class="ard-t">
+        <tr><th>Durum</th><th>$G_1G_0$</th><th>x</th><th class="sep">Sonraki</th><th>$D_{G1}D_{G0}$</th><th class="sep">Ana</th><th>Yan</th></tr>
+        <tr><td>$S_0$</td><td>00</td><td>0</td><td class="sep">$S_0$</td><td>00</td><td class="sep">Y</td><td>K</td></tr>
+        <tr><td>$S_0$</td><td>00</td><td>1</td><td class="sep">$S_1$</td><td>01</td><td class="sep">Y</td><td>K</td></tr>
+        <tr><td>$S_1$</td><td>01</td><td>X</td><td class="sep">$S_2$</td><td>11</td><td class="sep">S</td><td>K</td></tr>
+        <tr><td>$S_2$</td><td>11</td><td>1</td><td class="sep">$S_2$</td><td>11</td><td class="sep">K</td><td>Y</td></tr>
+        <tr><td>$S_2$</td><td>11</td><td>0</td><td class="sep">$S_3$</td><td>10</td><td class="sep">K</td><td>Y</td></tr>
+        <tr><td>$S_3$</td><td>10</td><td>X</td><td class="sep">$S_0$</td><td>00</td><td class="sep">K</td><td>S</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+
+<section>
+  <div class="head"><h2>Durum tablosu ve kontrol çıkışları</h2><span class="ctx">Kontrol mantığı</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">E, F ve A sayacı örneğinin kontrol birimini gerçekleyin. Durum kodları: $T_0 = 00$, $T_1 = 01$, $T_2 = 11$.</li>
+      <li class="fragment">Kontrol birimini etkileyen girişler yalnızca karar kutularındaki sinyallerdir: $S$, $A_3$, $A_4$. Veri yolundaki işlemler kontrol tasarımında yer almaz.</li>
+      <li class="fragment">Durum tablosunda bir satır, bir şimdiki durum ve sonucu belirleyen giriş koşuludur. Karar kutusunda olmayan girişler X yazılır.</li>
+      <li class="fragment">$T_0$: $S = 0 \Rightarrow T_0$; $S = 1 \Rightarrow T_1$.</li>
+      <li class="fragment">$T_1$: $A_3 = 0 \Rightarrow T_1$; $A_3 = 1, A_4 = 0 \Rightarrow T_1$; $A_3 = A_4 = 1 \Rightarrow T_2$.</li>
+      <li class="fragment">$T_2 \Rightarrow T_0$ (koşulsuz).</li>
+      <li class="fragment sonuc">Çıkış sütunları ($T_0, T_1, T_2$) şimdiki durumun kod çözülmüş hâlidir; veri yoluna bunlarla giden kontrol sinyalleri üretilir.</li>
+    </ol>
+    <div class="gorsel">
+      <table class="ard-t">
+        <tr><th class="grp" colspan="2">Şimdiki</th><th class="grp sep" colspan="3">Girişler</th><th class="grp sep" colspan="2">Sonraki</th><th class="grp sep" colspan="3">Çıkışlar</th></tr>
+        <tr><th>G₁</th><th>G₀</th><th class="sep">S</th><th>A₃</th><th>A₄</th><th class="sep">G₁</th><th>G₀</th><th class="sep">T₀</th><th>T₁</th><th>T₂</th></tr>
+        <tr><td>0</td><td>0</td><td class="sep">0</td><td>X</td><td>X</td><td class="sep">0</td><td>0</td><td class="sep">1</td><td>0</td><td>0</td></tr>
+        <tr><td>0</td><td>0</td><td class="sep">1</td><td>X</td><td>X</td><td class="sep">0</td><td>1</td><td class="sep">1</td><td>0</td><td>0</td></tr>
+        <tr><td>0</td><td>1</td><td class="sep">X</td><td>0</td><td>X</td><td class="sep">0</td><td>1</td><td class="sep">0</td><td>1</td><td>0</td></tr>
+        <tr><td>0</td><td>1</td><td class="sep">X</td><td>1</td><td>0</td><td class="sep">0</td><td>1</td><td class="sep">0</td><td>1</td><td>0</td></tr>
+        <tr><td>0</td><td>1</td><td class="sep">X</td><td>1</td><td>1</td><td class="sep">1</td><td>1</td><td class="sep">0</td><td>1</td><td>0</td></tr>
+        <tr><td>1</td><td>1</td><td class="sep">X</td><td>X</td><td>X</td><td class="sep">0</td><td>0</td><td class="sep">0</td><td>0</td><td>1</td></tr>
+      </table>
+      <svg class="devre asm" data-asm="mano" aria-label="Örnek tasarımın ASM diyagramı"></svg>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>İkili kodlama ve kod çözücü</h2><span class="ctx">Kontrol mantığı</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">Durum tablosundan $G_1, G_0$ D flip-floplarının giriş denklemlerini yazın.</li>
+      <li class="fragment">2×4 kod çözücü, $G_1G_0$'dan $T_0, T_1, T_2$ sinyallerini üretir. Denklemleri bu sinyallerle yazmak kolaydır.</li>
+      <li class="fragment">$G_1 = 1$ olan tek sonraki durum $T_2$, o da $T_1$'den $A_3A_4 = 11$ ile: $D_{G_1} = T_1A_3A_4$.</li>
+      <li class="fragment">$G_0 = 1$ olan sonraki durumlar $T_1$ ve $T_2$: $T_0S$ satırı ve $T_1$'in bütün satırları. $D_{G_0} = T_0S + T_1$.</li>
+      <li class="fragment">Kullanılmayan 10 kodu önemsiz kabul edilebilir; kod çözücülü yazımda buna gerek kalmaz.</li>
+      <li class="fragment sonuc">Kontrol birimi = 2 D flip-flop + 2×4 kod çözücü + birkaç kapı. Veri yolu kontrol sinyalleri ($T_0S$, $T_1A_3$, …) de aynı kod çözücü çıkışlarından üretilir.</li>
+    </ol>
+    <div class="gorsel">
+      <div class="ard-box">
+        <p class="not" style="margin:0 0 0.4em">Denklemleri deneyin: panelde durum $G_1G_0$ olarak görünür.</p>
+        <div class="ard-sim" data-sim="mano"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Durum başına bir flip-flop</h2><span class="ctx">Kontrol mantığı</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">Her duruma ayrı bir D flip-flop verilirse (one-hot kodlama) denklemler nasıl bulunur?</li>
+      <li class="fragment">Herhangi bir anda yalnızca bir flip-flop 1'dir; o flip-flopun çıkışı doğrudan $T_i$ sinyalidir. Kod çözücü gerekmez.</li>
+      <li class="fragment">$D_{T_i}$: $T_i$ kutusuna giren her ok için bir terim. Terim = okun çıktığı durum × yol üzerindeki karar koşulları.</li>
+      <li class="fragment">$D_{T_0} = T_0\overline{S} + T_2$</li>
+      <li class="fragment">$D_{T_1} = T_0S + T_1\overline{A_3} + T_1A_3\overline{A_4} = T_0S + T_1\overline{A_3A_4}$</li>
+      <li class="fragment">$D_{T_2} = T_1A_3A_4$</li>
+      <li class="fragment sonuc">Daha çok flip-flop, ama denklemler diyagramdan doğrudan okunur ve devre hızlıdır. Başlangıçta yalnızca $T_0$ kurulmalıdır (asenkron PR/CLR girişleriyle).</li>
+    </ol>
+    <div class="gorsel">
+      <svg class="devre asm" data-asm="mano" aria-label="Örnek tasarımın ASM diyagramı"></svg>
+      <table class="ard-t">
+        <tr><th>Yöntem</th><th class="sep">Flip-flop</th><th class="sep">Ek devre</th></tr>
+        <tr><td>İkili kodlama</td><td class="sep">⌈log₂ n⌉</td><td class="sep">kod çözücü + sadeleştirilmiş kapılar</td></tr>
+        <tr><td>One-hot</td><td class="sep">n</td><td class="sep">doğrudan diyagramdan, kod çözücü yok</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Çoklayıcılarla kontrol</h2><span class="ctx">Kontrol mantığı</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">Kontrol biriminin her durum flip-flopunun girişi, şimdiki durumla seçilen bir çoklayıcıdan gelebilir.</li>
+      <li class="fragment">$G_1$ ve $G_0$ için birer 4×1 çoklayıcı. Seçme girişleri: şimdiki durum $G_1G_0$.</li>
+      <li class="fragment">Her veri girişi, o durumdayken bu flip-flopun sonraki değerini veren koşuldur (ASM bloğundan okunur).</li>
+      <li class="fragment">$G_1$ çoklayıcısı: $I_0$ ($T_0$) $= 0$, $I_1$ ($T_1$) $= A_3A_4$, $I_2$ (kullanılmıyor) $= X$, $I_3$ ($T_2$) $= 0$.</li>
+      <li class="fragment">$G_0$ çoklayıcısı: $I_0 = S$, $I_1 = 1$, $I_2 = X$, $I_3 = 0$.</li>
+      <li class="fragment sonuc">Yöntem, 7. haftadaki “çoklayıcıyla fonksiyon gerçekleme”nin aynısıdır: seçme girişleri durum değişkenleri, veri girişleri kalan değişkenlerin fonksiyonları.</li>
+    </ol>
+    <div class="gorsel">
+      <table class="ard-t">
+        <tr><th>Seçme G₁G₀</th><th class="sep">Durum</th><th class="sep">G₁ mux girişi</th><th class="sep">G₀ mux girişi</th></tr>
+        <tr><td>00</td><td class="sep">T₀</td><td class="sep">0</td><td class="sep">S</td></tr>
+        <tr><td>01</td><td class="sep">T₁</td><td class="sep">A₃A₄</td><td class="sep">1</td></tr>
+        <tr><td>10</td><td class="sep dim">—</td><td class="sep dim">X</td><td class="sep dim">X</td></tr>
+        <tr><td>11</td><td class="sep">T₂</td><td class="sep">0</td><td class="sep">0</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>One-hot mı, ikili kodlama mı?</h2><span class="ctx">Kontrol mantığı</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">Trafik ışığı denetleyicisini durum başına bir flip-flopla ($S_0, S_1, S_2, S_3$) gerçekleyip ikili kodlamayla karşılaştırın.</li>
+      <li class="fragment">One-hot'ta her flip-flopun D girişi, o duruma gelen okların VEYA'sıdır: $D_{S0} = S_0\overline{x} + S_3$, &nbsp; $D_{S1} = S_0x$.</li>
+      <li class="fragment">$D_{S2} = S_1 + S_2x$, &nbsp; $D_{S3} = S_2\overline{x}$. Denklemler ASM'den doğrudan, harita çizmeden okunur.</li>
+      <li class="fragment">Çıkışlar: AnaY = $S_0$, AnaS = $S_1$, AnaK = $S_2 + S_3$; YanK = $S_0 + S_1$, YanY = $S_2$, YanS = $S_3$. Kod çözücü gerekmez.</li>
+      <li class="fragment">İkili kodlama: 2 flip-flop, ama $D_{G0}$ üç terimli ve çıkışların çoğu için VE kapıları gerekir.</li>
+      <li class="fragment">Genel kural: $n$ durum için ikili kodlama $\lceil \log_2 n \rceil$, one-hot $n$ flip-flop kullanır. One-hot daha çok flip-flop, ama daha basit ve hızlı kombinasyonel mantık demektir.</li>
+      <li class="fragment sonuc">FPGA gibi flip-flopun bol olduğu yapılarda one-hot; flip-flopun pahalı olduğu yerlerde ikili kodlama tercih edilir. Açılışta one-hot makine tek bir 1 ile ($S_0 = 1$) başlatılmalıdır.</li>
+    </ol>
+    <div class="gorsel">
+      <table class="ard-t">
+        <tr><th>Trafik ışığı</th><th class="sep">İkili (Gray)</th><th class="sep">One-hot</th></tr>
+        <tr><td>Flip-flop</td><td class="sep">2</td><td class="sep">4</td></tr>
+        <tr><td>Sonraki durum denklemleri</td><td class="sep">$D_{G1} = G_0$<br>$D_{G0}$: 3 terim</td><td class="sep">4 denklem, en çok 2 terim</td></tr>
+        <tr><td>Çıkış mantığı</td><td class="sep">4 adet 2 girişli VE + 2 tümleyen</td><td class="sep">2 adet 2 girişli VEYA</td></tr>
+        <tr><td>Denklemleri bulmak</td><td class="sep">durum tablosu + harita</td><td class="sep">ASM'den doğrudan</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Tahtada çözelim: üç durumlu denetleyici</h2><span class="ctx">Kontrol mantığı</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">Yandaki ASM'yi (a) ikili kodlama $T_0 = 00$, $T_1 = 01$, $T_2 = 10$ ile, (b) one-hot ile gerçekleyin. Girişler S ve x; 11 kodu kullanılmıyor.</li>
+      <li class="fragment">(a) Durum tablosu: 00'dan S = 1 ise 01; 01'den x = 1 ise 10, değilse 01; 10'dan koşulsuz 00. 11 satırları önemsiz (X).</li>
+      <li class="fragment">$D_{G1}$: sonraki $G_1 = 1$ yalnızca $T_1$'de x = 1 iken → $D_{G1} = G_0x$ (11 önemsizleri sayesinde $\overline{G_1}$ gerekmez).</li>
+      <li class="fragment">$D_{G0}$: $T_0$'da S = 1 iken ve $T_1$'de x = 0 iken → $D_{G0} = \overline{G_1}\,\overline{G_0}S + G_0\overline{x}$.</li>
+      <li class="fragment">Çıkışlar: Bekle = $G_0$, Bitti = $G_1$ (11 hiç oluşmadığı için tek değişken yeter).</li>
+      <li class="fragment">(b) One-hot: $D_{T0} = T_0\overline{S} + T_2$, &nbsp; $D_{T1} = T_0S + T_1\overline{x}$, &nbsp; $D_{T2} = T_1x$. Bekle = $T_1$, Bitti = $T_2$.</li>
+      <li class="fragment sonuc">Kontrol: $T_1$'de x = 0 iken ikili kodda sonraki = $G_1G_0$ = 01 (aynı durum); one-hot'ta yalnız $D_{T1} = 1$. İki gerçekleme aynı makineyi verir.</li>
+    </ol>
+    <div class="gorsel">
+      <svg class="devre asm" data-asm="uclu" aria-label="Üç durumlu denetleyicinin ASM diyagramı"></svg>
+    </div>
+  </div>
+</section>
+
+
+<section>
+  <div class="head"><h2>Alıştırma: kontrol biriminin tasarımı</h2><span class="ctx">Yeni soru'ya basın</span></div>
+  <div class="ard" data-tur="kontrol-tasarim"></div>
+</section>
+
+<section>
+  <div class="head"><h2>Alıştırma: ASM diyagramını izleme</h2><span class="ctx">Yeni soru'ya basın</span></div>
+  <div class="ard" data-tur="asm-izle"></div>
+</section>
+
+<section>
+  <div class="head"><h2>Alıştırma: dalgalı sayıcıda gecikme</h2><span class="ctx">Yeni soru'ya basın</span></div>
+  <div class="ard" data-tur="dalgali-gecikme"></div>
+</section>
+
+<section>
+  <div class="head"><h2>Çalışma soruları</h2><span class="ctx">11. hafta · cevaplar kapalı</span></div>
+  <ol class="calisma">
+    <li>5 bitlik bir dalgalı sayıcıda $t_{pd} = 12$ ns. En kötü durum gecikmesi ve en yüksek saat frekansı nedir?
+      <details><summary>Cevap</summary>$5 \cdot 12 = 60$ ns; $f_{maks} \approx 16{,}7$ MHz.</details></li>
+    <li>Dalgalı sayıcı 1011'den 1100'e geçerken çıkışta sırayla hangi değerler görünür?
+      <details><summary>Cevap</summary>1010 (10), 1000 (8), 1100 (12). $A_0$ ve $A_1$ 1→0, $A_2$ 0→1 olur; dalga $A_2$'de durur.</details></li>
+    <li>Mod-5 dalgalı sayıcı için kaç flip-flop gerekir ve VEDEĞİL kapısına hangi çıkışlar girer?
+      <details><summary>Cevap</summary>3 flip-flop; 5 = 101 → $A_2$ ve $A_0$. (0–4 arasında ikisi birden 1 olan sayı yoktur.)</details></li>
+    <li>5 flip-floplu bir Johnson sayıcı kaç durumdan geçer? Kod çözme için kaç girişli kapılar yeter?
+      <details><summary>Cevap</summary>$2 \cdot 5 = 10$ durum; her durum iki girişli bir VE kapısıyla çözülür.</details></li>
+    <li>Bir ASM'de durum kutusuna yazılan çıkış ile koşullu kutuya yazılan çıkış arasındaki fark nedir?
+      <details><summary>Cevap</summary>Durum kutusundaki (Moore) çıkış o durum boyunca 1'dir; koşullu kutudaki (Mealy) çıkış yalnız o durumda ve koşul sağlanırken 1'dir.</details></li>
+    <li>9 durumlu bir kontrol birimi ikili kodlamayla ve one-hot ile kaç flip-flop gerektirir?
+      <details><summary>Cevap</summary>İkili: $\lceil \log_2 9 \rceil = 4$; one-hot: 9.</details></li>
+    <li>One-hot bir makinede $T_2$ durumuna $T_1$'den x = 1 iken ve $T_2$'den y = 0 iken geliniyorsa $D_{T2}$ nedir?
+      <details><summary>Cevap</summary>$D_{T2} = T_1x + T_2\overline{y}$.</details></li>
+    <li>Trafik ışığı örneğinde durum kodları 00, 01, 10, 11 sırasıyla (Gray değil) verilseydi $D_{G1}$ yine tek bir tel olur muydu?
+      <details><summary>Cevap</summary>Hayır. $S_0$=00, $S_1$=01, $S_2$=10, $S_3$=11 için sonraki $G_1 = 1$: $S_1$'de (koşulsuz), $S_2$'de (x ne olursa olsun: $S_2$ ya da $S_3$) → $D_{G1} = G_1 \oplus G_0$ (XOR); tek tel olmaz.</details></li>
+  </ol>
+</section>
+
+
+
+</div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/reveal.js/5.1.0/reveal.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+
+<script src="assets/js/ders.js"></script>
+<script src="assets/js/ardisil.js"></script>
+<script src="assets/js/ard-sayici.js"></script>
+<script src="assets/js/ard-asm.js"></script>
+<script>
+  // 10. haftadaki “üç ya da daha fazla ardışık 1” algılayıcısı (Moore): D_A = Ax + Bx, D_B = Ax + B'x, y = AB
+  ARD_SIMS.ucbir = {
+    moore: true, in: ["x"], state: ["A", "B"], out: ["y"], names: c => "S" + c, init: { A: 0, B: 0 },
+    next: (v, s) => ({ A: (s.A & v.x) | (s.B & v.x), B: (s.A & v.x) | ((1 - s.B) & v.x) }),
+    outf: (v, s) => ({ y: s.A & s.B })
+  };
+</script>
+</body>
+</html>

@@ -1,0 +1,618 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bellek ve programlanabilir mantık — Sayısal Tasarım</title>
+
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/reveal.js/5.1.0/reveal.min.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Source+Code+Pro:wght@400;500&family=Source+Sans+3:wght@400;600&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
+
+<link rel="stylesheet" href="assets/css/ders.css">
+<link rel="stylesheet" href="assets/css/ardisil.css">
+<style>
+  .gorsel table.ard-t, .ard-panel table.ard-t { align-self: flex-start; }
+  .ard-t td.pg { font-family: "Source Code Pro", Consolas, monospace; letter-spacing: 0.15em; }
+  ol.calisma { font-size: 0.8em; line-height: 1.45; padding-left: 1.6em; margin: 0; columns: 2; column-gap: 2.6em; }
+  ol.calisma > li { margin-bottom: 0.7em; break-inside: avoid; }
+  ol.calisma details { margin-top: 0.25em; }
+  ol.calisma summary { cursor: pointer; color: var(--accent); font-weight: 700; }
+  ol.calisma details[open] { color: var(--ok); font-weight: 600; }
+</style>
+<meta name="yayin" content="2026-11-20T12:17:30">
+</head>
+<body>
+<div class="ders-ust"><a href="index.html">← Ders ana sayfası</a></div>
+<div class="reveal">
+<div class="slides">
+
+<section class="cover">
+  <div class="slide-body">
+    <div class="course">Sayısal tasarım · 13. hafta</div>
+    <h1>Bellek ve programlanabilir mantık</h1>
+    <p>Bellek, ikili bilgiyi sözcükler hâlinde saklar ve istenen sözcüğe adresiyle erişir. ROM, PLA ve PAL gibi programlanabilir yapılar ise aynı düzenli diziler sayesinde kombinasyonel devreleri kapı bağlamadan gerçekler.</p>
+    <ol class="icindekiler">
+      <li>RAM: adres, veri, okuma ve yazma; ikili hücre</li>
+      <li>Okuma ve yazma çevrimi</li>
+      <li>Bellek kod çözme; tahtada: iki boyutlu kod çözme</li>
+      <li>Kapasite genişletme; tahtada: 8K × 16 bellek</li>
+      <li>Hamming kodu, hata bulma; tahtada: kod sözcüğü ve hata</li>
+      <li>Kaç eşlik biti? Çift hatayı algılama (SEC-DED)</li>
+      <li>ROM'un iç yapısı, ROM ile kombinasyonel devre</li>
+      <li>Örnek: 2 bitlik çarpıcı; tahtada: BCD → 7 parça</li>
+      <li>ROM türleri; PLA ve program tablosu adım adım</li>
+      <li>Tahtada: dört değişkenli PLA; PAL ile PLA farkı</li>
+      <li>Alıştırmalar: bellek boyutu, RAM okuma/yazma, Hamming, ROM</li>
+      <li>Çalışma soruları</li>
+    </ol>
+    <p class="keys">Adım adım çözümler için <kbd>→</kbd> ya da <kbd>Boşluk</kbd>. Konu sırası: M. Morris Mano, <em>Digital Design</em>, Bölüm 7. Gelecek hafta işlemcinin program ve veri belleği olarak bu yapıları kullanacağız.</p>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Rastgele erişimli bellek (RAM)</h2><span class="ctx">Bellek</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">$2^k$ sözcük, her biri $n$ bit: $2^k \times n$ bellek. Hangi hatlar gerekir?</li>
+      <li class="fragment">$k$ <b>adres hattı</b> sözcüklerden birini seçer; $n$ <b>veri girişi</b> ve $n$ <b>veri çıkışı</b> hattı; okuma ve yazma kontrol girişleri.</li>
+      <li class="fragment">Örnek: $1\text{K} \times 16$ bellek: $1024 = 2^{10}$ sözcük, 10 adres hattı, 16 veri hattı. Kapasite $2^{10} \cdot 16 = 16384$ bit = 2K bayt.</li>
+      <li class="fragment"><b>Yazma:</b> adres hatlarına adres, veri girişine sözcük verilir ve yazma etkinleştirilir. Seçilen sözcüğün eski içeriği silinir.</li>
+      <li class="fragment"><b>Okuma:</b> adres verilip okuma etkinleştirilir; seçilen sözcük veri çıkışına gelir, bellekteki içerik değişmez.</li>
+      <li class="fragment">Tümleşik devrelerde genellikle bir <b>bellek etkinleştirme</b> (yonga seçme) girişi ve tek bir okuma/yazma ($R/\overline{W}$) girişi bulunur.</li>
+      <li class="fragment sonuc">RAM <b>uçucudur</b>: güç kesilince içerik kaybolur. SRAM mandallarla, DRAM kondansatörlerle bit saklar (DRAM tazelenmelidir).</li>
+    </ol>
+    <div class="gorsel">
+      <div class="ard" data-tur="ram4"></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>İkili hücre (BC) ayrıntılı</h2><span class="ctx">Bellek</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">Bir SRAM hücresi bir biti nasıl saklar, nasıl yazılır ve okunur?</li>
+      <li class="fragment">Hücrenin kalbi bir SR mandaldır (8. hafta). Girişleri: <b>Seç</b> (kod çözücüden), <b>Oku/Yaz</b> ($R/\overline{W}$: 1 okuma, 0 yazma) ve <b>Veri girişi</b>.</li>
+      <li class="fragment">Yazma: mandalın girişleri $S = \text{Seç} \cdot \overline{R/\overline{W}} \cdot \text{Giriş}$, &nbsp; $R = \text{Seç} \cdot \overline{R/\overline{W}} \cdot \overline{\text{Giriş}}$. Giriş 1 ise kurulur, 0 ise sıfırlanır.</li>
+      <li class="fragment">Okuma: $\text{Çıkış} = \text{Seç} \cdot R/\overline{W} \cdot Q$. Mandal değişmez, yalnızca içeriği çıkışa verilir.</li>
+      <li class="fragment">Seç = 0 iken S = R = 0: mandal içeriğini korur ve çıkış 0'dır. Aynı sütundaki hücrelerin çıkışları bir VEYA kapısında birleştirilebilir, çünkü yalnızca seçili hücre 1 verebilir.</li>
+      <li class="fragment sonuc">Bir sözcük, aynı Seç hattını paylaşan $n$ hücredir; bellek, sözcüklerin alt alta dizilmesidir. Gerçek SRAM'larda hücre altı transistörlü çapraz bağlı bir eviricidir, ama mantığı aynıdır.</li>
+    </ol>
+    <div class="gorsel">
+      <table class="ard-t">
+        <tr><th>Seç</th><th>$R/\overline{W}$</th><th>Giriş</th><th class="sep">S</th><th>R</th><th class="sep">Çıkış</th><th class="sep">İşlem</th></tr>
+        <tr><td>0</td><td>X</td><td>X</td><td class="sep">0</td><td>0</td><td class="sep">0</td><td class="sep dim">seçili değil, korur</td></tr>
+        <tr><td>1</td><td>0</td><td>0</td><td class="sep">0</td><td>1</td><td class="sep">0</td><td class="sep dim">0 yaz</td></tr>
+        <tr><td>1</td><td>0</td><td>1</td><td class="sep">1</td><td>0</td><td class="sep">0</td><td class="sep dim">1 yaz</td></tr>
+        <tr><td>1</td><td>1</td><td>X</td><td class="sep">0</td><td>0</td><td class="sep">Q</td><td class="sep dim">oku</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Okuma ve yazma çevrimi</h2><span class="ctx">Bellek zamanlaması</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">İşlemcinin saati 50 MHz (periyot 20 ns), belleğin erişim süresi ve çevrim süresi 50 ns. Bir okuma ve bir yazma kaç saat çevrimi sürer?</li>
+      <li class="fragment"><b>Erişim süresi:</b> adres verildikten sonra okunan verinin çıkışta kararlı olmasına kadar geçen süre. <b>Çevrim süresi:</b> art arda iki işlemin başlangıçları arasındaki en kısa süre.</li>
+      <li class="fragment">Okuma: 1. çevrimde adres ve bellek etkinleştirme verilir, $R/\overline{W} = 1$. Veri 50 ns sonra hazır olur; 20 ns'lik çevrimlerle bu, 3. çevrimin sonuna denk gelir ($3 \cdot 20 = 60 \ge 50$).</li>
+      <li class="fragment">İşlemci veriyi 3. çevrimin sonunda yazmacına alır. Okuma 3 çevrim sürer.</li>
+      <li class="fragment">Yazma: 1. çevrimde adres ve veri verilir; 2. çevrimde $R/\overline{W} = 0$ yapılır (yazma darbesi); 3. çevrimde yazma kaldırılır, adres ve veri bu sırada değişmemelidir. Yazma da 3 çevrim sürer.</li>
+      <li class="fragment">Kural: çevrim sayısı = $\lceil t_{\text{bellek}} / T_{\text{saat}} \rceil$ = $\lceil 50 / 20 \rceil = 3$.</li>
+      <li class="fragment sonuc">İşlemci bellekten hızlıysa bekleme çevrimleri eklenir. Önbellek (cache) bu farkı kapatmak için kullanılan küçük ve hızlı bir bellektir.</li>
+    </ol>
+    <div class="gorsel">
+      <table class="ard-t">
+        <tr><th>Çevrim</th><th class="sep">Okuma</th><th class="sep">Yazma</th></tr>
+        <tr><td>$T_1$ (0–20 ns)</td><td class="sep">adres, etkinleştirme, $R/\overline{W} = 1$</td><td class="sep">adres, veri, etkinleştirme</td></tr>
+        <tr><td>$T_2$ (20–40 ns)</td><td class="sep">bekle (veri henüz hazır değil)</td><td class="sep">$R/\overline{W} = 0$: yazma darbesi</td></tr>
+        <tr><td>$T_3$ (40–60 ns)</td><td class="sep">veri hazır (50 ns), yazmaca al</td><td class="sep">$R/\overline{W} = 1$; adres ve veri sabit</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+
+<section>
+  <div class="head"><h2>Bellek kod çözme</h2><span class="ctx">Bellek</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">Bir bellek hücresi (BC) nasıl seçilir, ve büyük bir bellekte kod çözücü nasıl küçültülür?</li>
+      <li class="fragment">İkili hücre: bir SR mandal ve birkaç kapı. <i>Seçme</i> girişi 1 iken okuma ya da yazma yapılır.</li>
+      <li class="fragment">$4 \times 4$ RAM: 2×4 kod çözücünün her çıkışı bir sözcüğün dört hücresini seçer. Okumada her bit sütunu bir VEYA kapısında toplanır.</li>
+      <li class="fragment">$1\text{K}$ sözcük için doğrudan $10 \times 1024$ kod çözücü: 1024 tane on girişli VE kapısı.</li>
+      <li class="fragment"><b>İki boyutlu (çakışık) kod çözme:</b> hücreler $32 \times 32$ dizide; 5 adres biti satırı ($X$), 5 biti sütunu ($Y$) seçer. Hücre, satırı ve sütunu birlikte seçilince etkindir.</li>
+      <li class="fragment sonuc">İki $5 \times 32$ kod çözücü: yalnızca $32 + 32 = 64$ VE kapısı. DRAM'larda satır ve sütun adresi aynı pinlerden sırayla verilir (adres çoklama).</li>
+    </ol>
+    <div class="gorsel">
+      <table class="ard-t">
+        <tr><th>Yöntem</th><th class="sep">Kod çözücü</th><th class="sep">VE kapısı</th></tr>
+        <tr><td>Tek boyutlu</td><td class="sep">10 × 1024</td><td class="sep">1024 (10 girişli)</td></tr>
+        <tr><td>İki boyutlu</td><td class="sep">2 tane 5 × 32</td><td class="sep">64 (5 girişli)</td></tr>
+      </table>
+      <p class="not">Örnek: adres 0110010100 → üst 5 bit $X = 01100 = 12$, alt 5 bit $Y = 10100 = 20$. Seçilen hücre 12. satır, 20. sütundadır.</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Tahtada çözelim: iki boyutlu kod çözme</h2><span class="ctx">Bellek</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">$4\text{K} \times 1$ bir bellek (4096 hücre) hem tek boyutlu hem iki boyutlu kod çözmeyle tasarlanıyor. Kaç VE kapısı gerekir? Adres $9C5_{16}$ hangi hücreyi seçer?</li>
+      <li class="fragment">$4096 = 2^{12}$: 12 adres biti. Tek boyutlu: $12 \times 4096$ kod çözücü, yani 4096 tane 12 girişli VE kapısı.</li>
+      <li class="fragment">İki boyutlu: hücreler $64 \times 64$ dizide. Üst 6 bit satırı, alt 6 bit sütunu seçer: iki tane $6 \times 64$ kod çözücü, $64 + 64 = 128$ VE kapısı.</li>
+      <li class="fragment">$9C5_{16} = 1001\,1100\,0101_2$. Üst 6 bit 100111 = 39, alt 6 bit 000101 = 5.</li>
+      <li class="fragment">Seçilen hücre: 39. satır ile 5. sütunun kesiştiği hücre.</li>
+      <li class="fragment sonuc">Fark büyüdükçe artar: $64\text{K}$ hücrede tek boyutlu 65536 kapı, iki boyutlu yalnızca $256 + 256 = 512$ kapı.</li>
+    </ol>
+    <div class="gorsel">
+      <table class="ard-t">
+        <tr><th>Bellek</th><th class="sep">Adres biti</th><th class="sep">Tek boyutlu VE</th><th class="sep">İki boyutlu VE</th></tr>
+        <tr><td>1K × 1</td><td class="sep">10</td><td class="sep">1024</td><td class="sep">32 + 32 = 64</td></tr>
+        <tr><td>4K × 1</td><td class="sep">12</td><td class="sep">4096</td><td class="sep">64 + 64 = 128</td></tr>
+        <tr><td>64K × 1</td><td class="sep">16</td><td class="sep">65536</td><td class="sep">256 + 256 = 512</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+
+<section>
+  <div class="head"><h2>Kapasite genişletme</h2><span class="ctx">Bellek</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">$1\text{K} \times 4$ yongalardan $4\text{K} \times 8$ bellek kurun.</li>
+      <li class="fragment"><b>Bit genişliği:</b> iki yonga yan yana; adres ve kontrol hatları ortak, biri veri bitlerinin üst yarısını, diğeri alt yarısını saklar. Bir “satır” = 2 yonga.</li>
+      <li class="fragment"><b>Sözcük sayısı:</b> $4\text{K} / 1\text{K} = 4$ satır. Hedefte 12 adres hattı var, yongada 10.</li>
+      <li class="fragment">Alt 10 adres biti bütün yongalara ortak gider. Üst 2 bit bir $2 \times 4$ kod çözücüye girer; her çıkış bir satırın yonga seçme girişini sürer.</li>
+      <li class="fragment">Yonga sayısı $= 4 \times 2 = 8$. Seçilmeyen yongaların çıkışları yüksek empedanstadır, veri hatları ortak bağlanabilir.</li>
+      <li class="fragment sonuc">Genel: yonga $= \dfrac{\text{hedef sözcük}}{\text{yonga sözcük}} \times \dfrac{\text{hedef bit}}{\text{yonga bit}}$; kod çözücü $(K-k) \times 2^{K-k}$.</li>
+    </ol>
+    <div class="gorsel">
+      <table class="ard-t">
+        <tr><th>Adres (onaltılık)</th><th class="sep">A₁₁A₁₀</th><th class="sep">Satır</th></tr>
+        <tr><td>000 – 3FF</td><td class="sep">00</td><td class="sep">0</td></tr>
+        <tr><td>400 – 7FF</td><td class="sep">01</td><td class="sep">1</td></tr>
+        <tr><td>800 – BFF</td><td class="sep">10</td><td class="sep">2</td></tr>
+        <tr><td>C00 – FFF</td><td class="sep">11</td><td class="sep">3</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Tahtada çözelim: 2K × 8 yongalarla 8K × 16 bellek</h2><span class="ctx">Bellek</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">$2\text{K} \times 8$ yongalarla $8\text{K} \times 16$ bir bellek kurun: yonga sayısı, adres hatları, kod çözücü ve adres haritası. $1A3C_{16}$ adresi hangi satırdaki yongaları seçer?</li>
+      <li class="fragment">Bit genişliği: $16 / 8 = 2$ yonga yan yana (biri $D_{15}$–$D_8$, diğeri $D_7$–$D_0$). Sözcük sayısı: $8\text{K} / 2\text{K} = 4$ satır. Toplam $4 \times 2 = 8$ yonga.</li>
+      <li class="fragment">$8\text{K} = 2^{13}$: 13 adres hattı ($A_{12}$–$A_0$). Yonga $2\text{K} = 2^{11}$: 11 adres hattı ($A_{10}$–$A_0$), bütün yongalara ortak.</li>
+      <li class="fragment">Üst 2 bit ($A_{12}A_{11}$) bir $2 \times 4$ kod çözücüye girer; her çıkış bir satırdaki iki yonganın yonga seçme girişini sürer.</li>
+      <li class="fragment">$1A3C_{16} = 1\,1010\,0011\,1100_2$ (13 bit). $A_{12}A_{11} = 11$ → 3. satır.</li>
+      <li class="fragment sonuc">Yonga içindeki adres, alt 11 bit: $010\,0011\,1100_2 = 23C_{16} = 572$.</li>
+    </ol>
+    <div class="gorsel">
+      <table class="ard-t">
+        <tr><th>Satır</th><th class="sep">$A_{12}A_{11}$</th><th class="sep">Adres aralığı (onaltılık)</th><th class="sep">Yongalar</th></tr>
+        <tr><td>0</td><td class="sep">00</td><td class="sep">0000 – 07FF</td><td class="sep">2 adet 2K × 8</td></tr>
+        <tr><td>1</td><td class="sep">01</td><td class="sep">0800 – 0FFF</td><td class="sep">2 adet 2K × 8</td></tr>
+        <tr><td>2</td><td class="sep">10</td><td class="sep">1000 – 17FF</td><td class="sep">2 adet 2K × 8</td></tr>
+        <tr><td>3</td><td class="sep">11</td><td class="sep">1800 – 1FFF</td><td class="sep">2 adet 2K × 8</td></tr>
+      </table>
+      <p class="not">Her satırın aralığı yonga boyu kadardır: $2\text{K} = 800_{16}$. Satır başlangıcı = satır numarası × $800_{16}$.</p>
+    </div>
+  </div>
+</section>
+
+
+<section>
+  <div class="head"><h2>Hamming kodu</h2><span class="ctx">Hata düzeltme</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">Bellekte saklanan bir bit bozulursa bunu bulup düzeltmek için ne kadar ek bit gerekir?</li>
+      <li class="fragment">$n$ veri bitine $k$ eşlik biti eklenir; $2^k - 1 \ge n + k$ olmalı. 8 bit veri için $k = 4$: 12 bitlik sözcük.</li>
+      <li class="fragment">Konumlar 1–12 numaralanır; 2'nin kuvvetlerindeki konumlar (1, 2, 4, 8) eşlik bitleri $P_1, P_2, P_4, P_8$, kalanlar veri bitleridir.</li>
+      <li class="fragment">Her eşlik biti, konum numarasının ikili gösteriminde o biti 1 olan konumları denetler (çift eşlik): $P_1 = XOR(3,5,7,9,11)$, $P_2 = XOR(3,6,7,10,11)$, $P_4 = XOR(5,6,7,12)$, $P_8 = XOR(9,10,11,12)$.</li>
+      <li class="fragment">Örnek: veri 11000100 → konum 3, 5, 6, 7, 9, 10, 11, 12'ye yerleşir. $P_1 = 0$, $P_2 = 0$, $P_4 = 1$, $P_8 = 1$.</li>
+      <li class="fragment sonuc">Saklanan sözcük: $0\,0\,1\,1\,1\,0\,0\,1\,0\,1\,0\,0$.</li>
+    </ol>
+    <div class="gorsel">
+      <table class="ard-t">
+        <tr><th>Konum</th><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th><th>6</th><th>7</th><th>8</th><th>9</th><th>10</th><th>11</th><th>12</th></tr>
+        <tr><th>Bit</th><th>P₁</th><th>P₂</th><th>D</th><th>P₄</th><th>D</th><th>D</th><th>D</th><th>P₈</th><th>D</th><th>D</th><th>D</th><th>D</th></tr>
+        <tr><td class="dim">Sözcük</td><td>0</td><td>0</td><td>1</td><td>1</td><td>1</td><td>0</td><td>0</td><td>1</td><td>0</td><td>1</td><td>0</td><td>0</td></tr>
+      </table>
+      <p class="not">Konum numarası ikili yazılınca (ör. 7 = 0111) hangi eşlik bitlerince denetlendiği görülür: $P_1$, $P_2$ ve $P_4$.</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Hata bulma ve düzeltme</h2><span class="ctx">Hata düzeltme</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">Okunan 12 bitlik sözcükte hata var mı, varsa hangi bitte?</li>
+      <li class="fragment">Dört kontrol biti hesaplanır (eşlik biti dahil): $C_1 = XOR(1,3,5,7,9,11)$, $C_2 = XOR(2,3,6,7,10,11)$, $C_4 = XOR(4,5,6,7,12)$, $C_8 = XOR(8,9,10,11,12)$.</li>
+      <li class="fragment">Hata yoksa her grupta 1'lerin sayısı çifttir: $C = C_8C_4C_2C_1 = 0000$.</li>
+      <li class="fragment">Tek bir bit hatalıysa $C$, o bitin konum numarasıdır. Örnek: 1. bit bozulursa $C = 0001$; 5. bit bozulursa $C = 0101$.</li>
+      <li class="fragment">Düzeltme: o konumdaki bit tümlenir.</li>
+      <li class="fragment sonuc">İki hata tek hatadan ayırt edilemez. 13. bit olarak bütün sözcüğün eşliği ($P_{13}$) eklenirse: $C \ne 0$ ve $P$ tutuyorsa çift hata algılanır (düzeltilemez).</li>
+    </ol>
+    <div class="gorsel">
+      <table class="ard-t">
+        <tr><th>C</th><th class="sep">P (13. bit)</th><th class="sep">Sonuç</th></tr>
+        <tr><td>0</td><td class="sep">0</td><td class="sep dim">hata yok</td></tr>
+        <tr><td>≠ 0</td><td class="sep">1</td><td class="sep dim">tek hata, düzeltilebilir</td></tr>
+        <tr><td>≠ 0</td><td class="sep">0</td><td class="sep dim">çift hata, yalnızca algılanır</td></tr>
+        <tr><td>0</td><td class="sep">1</td><td class="sep dim">13. bitte hata</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Tahtada çözelim: Hamming kod sözcüğü ve hata</h2><span class="ctx">Hata düzeltme</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">Veri 10110101 Hamming koduyla saklanıyor. (a) 12 bitlik sözcük nedir? (b) Okunan sözcük 001101100001 ise hangi bit bozuk?</li>
+      <li class="fragment">Veri bitleri 3, 5, 6, 7, 9, 10, 11, 12. konumlara: 1, 0, 1, 1, 0, 1, 0, 1.</li>
+      <li class="fragment">$P_1 = XOR(3,5,7,9,11) = 1 \oplus 0 \oplus 1 \oplus 0 \oplus 0 = 0$; &nbsp; $P_2 = XOR(3,6,7,10,11) = 1 \oplus 1 \oplus 1 \oplus 1 \oplus 0 = 0$.</li>
+      <li class="fragment">$P_4 = XOR(5,6,7,12) = 0 \oplus 1 \oplus 1 \oplus 1 = 1$; &nbsp; $P_8 = XOR(9,10,11,12) = 0 \oplus 1 \oplus 0 \oplus 1 = 0$.</li>
+      <li class="fragment">(a) Sözcük: 0 0 1 1 0 1 1 0 0 1 0 1.</li>
+      <li class="fragment">(b) Okunan sözcükte denetim bitleri (eşlik bitiyle birlikte): $C_1 = 0$, $C_2 = 1$, $C_4 = 0$, $C_8 = 1$.</li>
+      <li class="fragment sonuc">$C = C_8C_4C_2C_1 = 1010 = 10$: 10. konumdaki bit bozuk (1 olması gerekirken 0). Düzeltilmiş sözcük 001101100101, veri yine 10110101.</li>
+    </ol>
+    <div class="gorsel">
+      <table class="ard-t">
+        <tr><th>Konum</th><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th><th>6</th><th>7</th><th>8</th><th>9</th><th>10</th><th>11</th><th>12</th></tr>
+        <tr><th>Bit</th><th>P₁</th><th>P₂</th><th>D</th><th>P₄</th><th>D</th><th>D</th><th>D</th><th>P₈</th><th>D</th><th>D</th><th>D</th><th>D</th></tr>
+        <tr><td class="dim">Saklanan</td><td>0</td><td>0</td><td>1</td><td>1</td><td>0</td><td>1</td><td>1</td><td>0</td><td>0</td><td>1</td><td>0</td><td>1</td></tr>
+        <tr><td class="dim">Okunan</td><td>0</td><td>0</td><td>1</td><td>1</td><td>0</td><td>1</td><td>1</td><td>0</td><td>0</td><td class="bad">0</td><td>0</td><td>1</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Kaç eşlik biti? Çift hatayı algılama</h2><span class="ctx">Hata düzeltme</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">Veri uzunluğu arttıkça kaç eşlik biti gerekir? İki bit birden bozulursa ne olur?</li>
+      <li class="fragment">$k$ eşlik biti $2^k$ farklı sendrom verir: biri “hata yok”, kalanlar $n + k$ konumdan birini gösterir. Koşul $2^k - 1 \ge n + k$.</li>
+      <li class="fragment">Tablo: veri büyüdükçe eşlik bitlerinin oranı küçülür (64 bit veriye yalnızca 7 bit).</li>
+      <li class="fragment">İki bit bozulursa Hamming sendromu sıfırdan farklı ama <b>yanlış</b> bir konumu gösterir; “düzeltme” sözcüğü daha da bozar.</li>
+      <li class="fragment"><b>SEC-DED</b> (tek hata düzelt, çift hata algıla): sözcüğe bütün bitlerin eşliği olan bir bit daha eklenir ($P_{13}$). 12 bitlik örneğimizde $P_{13} = 1$, 13 bitlik sözcük 0011100101001.</li>
+      <li class="fragment">Okumada hem sendrom C hem de 13 bitin toplam eşliği P hesaplanır. 5. bit bozulursa C = 0101, P = 1: tek hata, 5. bit düzeltilir. 3. ve 7. bitler bozulursa C = 0100, P = 0: <b>çift hata</b>, düzeltilmez, bildirilir.</li>
+      <li class="fragment sonuc">Bilgisayarların hata düzeltmeli (ECC) belleklerinde 64 bit veriye 8 bit eklenir: 7 Hamming biti + 1 toplam eşlik biti.</li>
+    </ol>
+    <div class="gorsel">
+      <table class="ard-t">
+        <tr><th>Veri (n)</th><th class="sep">Eşlik (k)</th><th class="sep">Sözcük</th><th class="sep">SEC-DED</th></tr>
+        <tr><td>4</td><td class="sep">3</td><td class="sep">7</td><td class="sep">8</td></tr>
+        <tr><td>8</td><td class="sep">4</td><td class="sep">12</td><td class="sep">13</td></tr>
+        <tr><td>16</td><td class="sep">5</td><td class="sep">21</td><td class="sep">22</td></tr>
+        <tr><td>32</td><td class="sep">6</td><td class="sep">38</td><td class="sep">39</td></tr>
+        <tr><td>64</td><td class="sep">7</td><td class="sep">71</td><td class="sep">72</td></tr>
+      </table>
+      <table class="ard-t">
+        <tr><th>C</th><th class="sep">P</th><th class="sep">Karar</th></tr>
+        <tr><td>0</td><td class="sep">0</td><td class="sep">hata yok</td></tr>
+        <tr><td>≠ 0</td><td class="sep">1</td><td class="sep">tek hata: C konumunu düzelt</td></tr>
+        <tr><td>≠ 0</td><td class="sep">0</td><td class="sep">çift hata: algıla, düzeltme</td></tr>
+        <tr><td>0</td><td class="sep">1</td><td class="sep">yalnızca $P_{13}$ bozuk</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+
+<section>
+  <div class="head"><h2>ROM'un iç yapısı</h2><span class="ctx">Salt okunur bellek</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">İçeriği kalıcı olarak yazılmış, yalnızca okunan bir bellek: $2^k \times n$ ROM.</li>
+      <li class="fragment">Örnek $32 \times 8$ ROM: 5 giriş bir $5 \times 32$ kod çözücüye gider; kod çözücü her girişte bir sözcüğü (bir mintermi) seçer.</li>
+      <li class="fragment">8 çıkışın her biri 32 girişli bir VEYA kapısıdır. Kod çözücünün her çıkışı her VEYA kapısına programlanabilir bir bağlantıyla bağlıdır: $32 \times 8 = 256$ bağlantı.</li>
+      <li class="fragment">Bağlantı varsa (× işareti) o sözcükte o bit 1, yoksa 0'dır. Bağlantıların hepsi birlikte ROM'un <b>program tablosudur</b>.</li>
+      <li class="fragment sonuc">Bakış açısı: ROM = kod çözücü (bütün mintermler) + VEYA dizisi. Her çıkış mintermlerin toplamıdır, yani $k$ girişli her Boole fonksiyonu gerçeklenebilir.</li>
+    </ol>
+    <div class="gorsel">
+      <table class="ard-t">
+        <tr><th>Giriş I₄..I₀</th><th class="sep">A₇..A₀</th></tr>
+        <tr><td>00000</td><td class="sep pg">10110110</td></tr>
+        <tr><td>00001</td><td class="sep pg">00011101</td></tr>
+        <tr><td>00010</td><td class="sep pg">11000101</td></tr>
+        <tr><td>…</td><td class="sep">…</td></tr>
+        <tr><td>11111</td><td class="sep pg">00110011</td></tr>
+      </table>
+      <p class="not">Örnek bir program tablosu: her satır bir sözcük; 1'ler kod çözücü çıkışıyla VEYA kapısı arasındaki bağlantılardır.</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>ROM ile kombinasyonel devre</h2><span class="ctx">Salt okunur bellek</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">3 bitlik bir sayının karesini veren devreyi ROM ile tasarlayın.</li>
+      <li class="fragment">Giriş $A_2A_1A_0$ (0–7), çıkış en çok $7^2 = 49$: 6 bit, $B_5..B_0$.</li>
+      <li class="fragment">Doğruluk tablosunda $B_0 = A_0$'dır (tek sayının karesi tek, çiftinki çift).</li>
+      <li class="fragment">$B_1$ her zaman 0'dır: bir tam sayının karesi 4'e bölündüğünde kalan 0 ya da 1'dir.</li>
+      <li class="fragment">Bu iki çıkış ROM'a konmaz. Kalan $B_5..B_2$ için $8 \times 4$ ROM yeterli (6 çıkışlı $8 \times 6$ yerine).</li>
+      <li class="fragment sonuc">ROM ile tasarımda sadeleştirme gerekmez: doğruluk tablosu doğrudan program tablosudur.</li>
+    </ol>
+    <div class="gorsel">
+      <div class="ard" data-tur="rom-kare"></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Örnek: ROM ile 2 bitlik çarpıcı</h2><span class="ctx">Salt okunur bellek</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">İki bitlik $A = A_1A_0$ ile $B = B_1B_0$'ın çarpımını veren devreyi bir ROM ile gerçekleyin.</li>
+      <li class="fragment">Girişler dört bit: ROM'un adresi $A_1A_0B_1B_0$, yani $2^4 = 16$ sözcük.</li>
+      <li class="fragment">En büyük çarpım $3 \times 3 = 9 = 1001$: dört çıkış biti $C_3C_2C_1C_0$. ROM boyu $16 \times 4$ = 64 bit.</li>
+      <li class="fragment">Her adrese o iki sayının çarpımı yazılır. Örnek: $A = 3$, $B = 2$ → adres 1110 (14) → içerik 0110 (6).</li>
+      <li class="fragment">Kapılı çözümle (6. haftadaki dört VE ve iki yarım toplayıcı) karşılaştırın: ROM hiç sadeleştirme gerektirmez, tablo doğrudan belleğe yazılır.</li>
+      <li class="fragment sonuc">Bedeli: giriş sayısı arttıkça ROM iki katına çıkar. 4 bitlik çarpıcı için $2^8 \times 8$ = 2048 bit gerekir.</li>
+    </ol>
+    <div class="gorsel">
+      <table class="ard-t">
+        <tr><th>A \ B</th><th class="sep">0 (00)</th><th>1 (01)</th><th>2 (10)</th><th>3 (11)</th></tr>
+        <tr><th>0 (00)</th><td class="sep">0000</td><td>0000</td><td>0000</td><td>0000</td></tr>
+        <tr><th>1 (01)</th><td class="sep">0000</td><td>0001</td><td>0010</td><td>0011</td></tr>
+        <tr><th>2 (10)</th><td class="sep">0000</td><td>0010</td><td>0100</td><td>0110</td></tr>
+        <tr><th>3 (11)</th><td class="sep">0000</td><td>0011</td><td>0110</td><td>1001</td></tr>
+      </table>
+      <p class="not">Hücre: adres $A_1A_0B_1B_0$ olan sözcüğün içeriği $C_3C_2C_1C_0$. Örneğin satır 2, sütun 3 → adres 1011 (11) → 0110.</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Tahtada çözelim: BCD'den 7 parçalı göstergeye ROM</h2><span class="ctx">Salt okunur bellek</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">BCD rakamı (0–9) 7 parçalı göstergede gösteren kod çözücüyü ROM ile yapın. ROM'un boyu nedir, içeriği nasıl doldurulur?</li>
+      <li class="fragment">Giriş 4 bit (BCD) → 16 adres. Çıkış 7 parça (a–g) → 7 bit. ROM boyu $16 \times 7$ = 112 bit.</li>
+      <li class="fragment">Parçalar: a üst, b sağ üst, c sağ alt, d alt, e sol alt, f sol üst, g orta. 1 = parça yanar.</li>
+      <li class="fragment">Her rakam için yanan parçalar yazılır: 1 için yalnız b ve c (0110000), 8 için hepsi (1111111).</li>
+      <li class="fragment">BCD'de kullanılmayan 10–15 adreslerine 0000000 yazılır (gösterge karanlık) ya da istenirse hata işareti.</li>
+      <li class="fragment sonuc">Kapılarla yapılsaydı 7 ayrı Karnaugh haritası (10–15 önemsiz) gerekirdi. ROM'da yalnızca tabloyu yazmak yeter.</li>
+    </ol>
+    <div class="gorsel">
+      <table class="ard-t">
+        <tr><th>Rakam</th><th class="sep">Adres</th><th class="sep">a</th><th>b</th><th>c</th><th>d</th><th>e</th><th>f</th><th>g</th></tr>
+        <tr><td>0</td><td class="sep">0000</td><td class="sep">1</td><td>1</td><td>1</td><td>1</td><td>1</td><td>1</td><td>0</td></tr>
+        <tr><td>1</td><td class="sep">0001</td><td class="sep">0</td><td>1</td><td>1</td><td>0</td><td>0</td><td>0</td><td>0</td></tr>
+        <tr><td>2</td><td class="sep">0010</td><td class="sep">1</td><td>1</td><td>0</td><td>1</td><td>1</td><td>0</td><td>1</td></tr>
+        <tr><td>3</td><td class="sep">0011</td><td class="sep">1</td><td>1</td><td>1</td><td>1</td><td>0</td><td>0</td><td>1</td></tr>
+        <tr><td>4</td><td class="sep">0100</td><td class="sep">0</td><td>1</td><td>1</td><td>0</td><td>0</td><td>1</td><td>1</td></tr>
+        <tr><td>5</td><td class="sep">0101</td><td class="sep">1</td><td>0</td><td>1</td><td>1</td><td>0</td><td>1</td><td>1</td></tr>
+        <tr><td>6</td><td class="sep">0110</td><td class="sep">1</td><td>0</td><td>1</td><td>1</td><td>1</td><td>1</td><td>1</td></tr>
+        <tr><td>7</td><td class="sep">0111</td><td class="sep">1</td><td>1</td><td>1</td><td>0</td><td>0</td><td>0</td><td>0</td></tr>
+        <tr><td>8</td><td class="sep">1000</td><td class="sep">1</td><td>1</td><td>1</td><td>1</td><td>1</td><td>1</td><td>1</td></tr>
+        <tr><td>9</td><td class="sep">1001</td><td class="sep">1</td><td>1</td><td>1</td><td>1</td><td>0</td><td>1</td><td>1</td></tr>
+        <tr><td>10–15</td><td class="sep">1010–1111</td><td class="sep">0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+
+<section>
+  <div class="head"><h2>ROM türleri ve programlanabilir yapılar</h2><span class="ctx">Salt okunur bellek</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">Bağlantılar nasıl ve kaç kez programlanır?</li>
+      <li class="fragment"><b>Maske ROM:</b> üretimde, son maske katmanıyla programlanır. Büyük adetlerde ucuz.</li>
+      <li class="fragment"><b>PROM:</b> kullanıcı sigortaları yakarak bir kez programlar.</li>
+      <li class="fragment"><b>EPROM:</b> morötesi ışıkla silinip yeniden programlanabilir. <b>EEPROM / flash:</b> elektrikle silinir.</li>
+      <li class="fragment">Programlanabilir mantık aygıtları (PLD), AND ve OR dizilerinden hangisinin programlanabildiğine göre ayrılır.</li>
+      <li class="fragment sonuc">Daha büyük devreler için CPLD (birçok PAL benzeri blok) ve FPGA (arama tabloları ve flip-floplardan oluşan programlanabilir bloklar) kullanılır.</li>
+    </ol>
+    <div class="gorsel">
+      <table class="ard-t">
+        <tr><th>Aygıt</th><th class="sep">AND dizisi</th><th class="sep">OR dizisi</th></tr>
+        <tr><td>PROM</td><td class="sep dim">sabit (kod çözücü)</td><td class="sep">programlanabilir</td></tr>
+        <tr><td>PAL</td><td class="sep">programlanabilir</td><td class="sep dim">sabit</td></tr>
+        <tr><td>PLA</td><td class="sep">programlanabilir</td><td class="sep">programlanabilir</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Programlanabilir mantık dizisi (PLA)</h2><span class="ctx">Programlanabilir mantık</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">$F_1(A,B,C) = \sum m(0,1,2,4)$ ve $F_2(A,B,C) = \sum m(0,5,6,7)$ fonksiyonlarını bir PLA ile gerçekleyin.</li>
+      <li class="fragment">PLA'da bütün mintermler değil, yalnızca gereken çarpım terimleri üretilir. Amaç: iki fonksiyonun <b>ortak</b> kullandığı en az sayıda terim.</li>
+      <li class="fragment">Çıkışlarda programlanabilir XOR kapıları vardır: bir çıkış doğrudan (T) ya da tümlenerek (C) alınabilir. Bu yüzden hem $F$ hem $\overline{F}$ sadeleştirilir.</li>
+      <li class="fragment">$\overline{F_1} = \sum m(3,5,6,7) = AB + AC + BC$; $F_2 = AB + AC + \overline{A}\,\overline{B}\,\overline{C}$.</li>
+      <li class="fragment">Ortak terimler $AB$ ve $AC$; toplam dört terim: $AB$, $AC$, $BC$, $\overline{A}\,\overline{B}\,\overline{C}$.</li>
+      <li class="fragment sonuc">$F_1$ çıkışı tümlenerek (C), $F_2$ doğrudan (T) alınır. Program tablosu sağda: girişte 1 = değişken, 0 = tümleyeni, – = yok; çıkışta 1 = terim bağlı.</li>
+    </ol>
+    <div class="gorsel">
+      <table class="ard-t">
+        <tr><th>Terim</th><th></th><th class="sep">A</th><th>B</th><th>C</th><th class="sep">F₁</th><th>F₂</th></tr>
+        <tr><td>1</td><td class="dim">AB</td><td class="sep">1</td><td>1</td><td>–</td><td class="sep">1</td><td>1</td></tr>
+        <tr><td>2</td><td class="dim">AC</td><td class="sep">1</td><td>–</td><td>1</td><td class="sep">1</td><td>1</td></tr>
+        <tr><td>3</td><td class="dim">BC</td><td class="sep">–</td><td>1</td><td>1</td><td class="sep">1</td><td>–</td></tr>
+        <tr><td>4</td><td class="dim">A'B'C'</td><td class="sep">0</td><td>0</td><td>0</td><td class="sep">–</td><td>1</td></tr>
+        <tr><td></td><td></td><td class="sep"></td><td></td><td class="dim">T/C</td><td class="sep">C</td><td>T</td></tr>
+      </table>
+      <p class="not">PLA'nın boyutu: giriş sayısı, çarpım terimi sayısı ve çıkış sayısıyla belirtilir (burada 3 giriş, 4 terim, 2 çıkış).</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>PLA programlama tablosu adım adım</h2><span class="ctx">Programlanabilir mantık</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">$F_1(A,B,C) = \sum m(4,5,7)$ ve $F_2(A,B,C) = \sum m(3,5,7)$ için PLA program tablosunu çıkarın.</li>
+      <li class="fragment"><b>1. Her fonksiyonu sadeleştirin:</b> $F_1 = A\overline{B} + AC$, &nbsp; $F_2 = AC + BC$.</li>
+      <li class="fragment"><b>2. Ortak terimleri bulun:</b> $AC$ iki fonksiyonda da var; PLA'da bir kez üretilir, iki VEYA kapısına da bağlanır.</li>
+      <li class="fragment"><b>3. Terimleri numaralayın:</b> 1: $A\overline{B}$, 2: $AC$, 3: $BC$. Yalnız üç VE kapısı yeter (ayrı ayrı yapılsa dört).</li>
+      <li class="fragment"><b>4. Giriş kısmı:</b> her terimde değişken düz ise 1, tümlenmiş ise 0, yoksa –.</li>
+      <li class="fragment"><b>5. Çıkış kısmı:</b> terim o fonksiyonda varsa 1, yoksa –. İki çıkış da doğrudan (T) alınır.</li>
+      <li class="fragment sonuc">Boyut: 3 giriş, 3 çarpım terimi, 2 çıkış. Kontrol: $F_1$ = terim 1 + terim 2 = $m(4,5) + m(5,7)$ = $m(4,5,7)$ ✓.</li>
+    </ol>
+    <div class="gorsel">
+      <table class="ard-t">
+        <tr><th>Terim</th><th></th><th class="sep">A</th><th>B</th><th>C</th><th class="sep">F₁</th><th>F₂</th></tr>
+        <tr><td>1</td><td class="dim">AB'</td><td class="sep">1</td><td>0</td><td>–</td><td class="sep">1</td><td>–</td></tr>
+        <tr><td>2</td><td class="dim">AC</td><td class="sep">1</td><td>–</td><td>1</td><td class="sep">1</td><td>1</td></tr>
+        <tr><td>3</td><td class="dim">BC</td><td class="sep">–</td><td>1</td><td>1</td><td class="sep">–</td><td>1</td></tr>
+        <tr><td></td><td></td><td class="sep"></td><td></td><td class="dim">T/C</td><td class="sep">T</td><td>T</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Tahtada çözelim: dört değişkenli PLA</h2><span class="ctx">Programlanabilir mantık</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">$G_1(A,B,C,D) = \sum m(0,1,4,5,12,13)$ ve $G_2(A,B,C,D) = \sum m(4,5,6,7,12,13)$. En az çarpım terimli PLA'yı bulun.</li>
+      <li class="fragment">$G_1$: 0, 1, 4, 5 → $\overline{A}\,\overline{C}$; 4, 5, 12, 13 → $B\overline{C}$. $G_1 = \overline{A}\,\overline{C} + B\overline{C}$.</li>
+      <li class="fragment">$G_2$: 4, 5, 6, 7 → $\overline{A}B$; 4, 5, 12, 13 → $B\overline{C}$. $G_2 = \overline{A}B + B\overline{C}$.</li>
+      <li class="fragment">Ortak terim $B\overline{C}$: PLA'da üç terim yeter ($\overline{A}\,\overline{C}$, $B\overline{C}$, $\overline{A}B$).</li>
+      <li class="fragment">D değişkeni hiçbir terimde yok: girişte hep –.</li>
+      <li class="fragment sonuc">PLA boyutu: 4 giriş, 3 terim, 2 çıkış.</li>
+    </ol>
+    <div class="gorsel">
+      <table class="ard-t">
+        <tr><th>Terim</th><th></th><th class="sep">A</th><th>B</th><th>C</th><th>D</th><th class="sep">G₁</th><th>G₂</th></tr>
+        <tr><td>1</td><td class="dim">A'C'</td><td class="sep">0</td><td>–</td><td>0</td><td>–</td><td class="sep">1</td><td>–</td></tr>
+        <tr><td>2</td><td class="dim">BC'</td><td class="sep">–</td><td>1</td><td>0</td><td>–</td><td class="sep">1</td><td>1</td></tr>
+        <tr><td>3</td><td class="dim">A'B</td><td class="sep">0</td><td>1</td><td>–</td><td>–</td><td class="sep">–</td><td>1</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+
+<section>
+  <div class="head"><h2>Programlanabilir dizi mantığı (PAL)</h2><span class="ctx">Programlanabilir mantık</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">AND dizisi programlanabilir, OR dizisi sabit: her çıkışın VEYA kapısına belirli sayıda (ör. 3) çarpım terimi bağlıdır.</li>
+      <li class="fragment">Terimler çıkışlar arasında paylaşılamaz; her fonksiyon ayrı ayrı sadeleştirilir.</li>
+      <li class="fragment">Örnek: $w = \sum m(2,12,13)$, $x = \sum m(7,\ldots,15)$, $y = \sum m(0,2,3,4,5,6,7,8,10,11,15)$, $z = \sum m(1,2,8,12,13)$.</li>
+      <li class="fragment">$w = AB\overline{C} + \overline{A}\,\overline{B}C\overline{D}$, &nbsp; $x = A + BCD$, &nbsp; $y = \overline{A}B + CD + \overline{B}\,\overline{D}$.</li>
+      <li class="fragment">$z = AB\overline{C} + \overline{A}\,\overline{B}C\overline{D} + A\overline{C}\,\overline{D} + \overline{A}\,\overline{B}\,\overline{C}D$ dört terim ister; ama ilk iki terim $w$'dur: $z = w + A\overline{C}\,\overline{D} + \overline{A}\,\overline{B}\,\overline{C}D$.</li>
+      <li class="fragment sonuc">$w$ çıkışı AND dizisine geri beslenir; böylece her bölüm üç terimle yetinir. Terim sayısı sınırlı olduğundan PAL tasarımında çıkışların geri beslenmesi sık kullanılır.</li>
+    </ol>
+    <div class="gorsel">
+      <table class="ard-t">
+        <tr><th>Bölüm</th><th class="sep">A</th><th>B</th><th>C</th><th>D</th><th>w</th><th class="sep">Çıkış</th></tr>
+        <tr><td>1</td><td class="sep">1</td><td>1</td><td>0</td><td>–</td><td>–</td><td class="sep" rowspan="3">w</td></tr>
+        <tr><td></td><td class="sep">0</td><td>0</td><td>1</td><td>0</td><td>–</td></tr>
+        <tr><td></td><td class="sep">–</td><td>–</td><td>–</td><td>–</td><td>–</td></tr>
+        <tr><td>2</td><td class="sep">1</td><td>–</td><td>–</td><td>–</td><td>–</td><td class="sep" rowspan="3">x</td></tr>
+        <tr><td></td><td class="sep">–</td><td>1</td><td>1</td><td>1</td><td>–</td></tr>
+        <tr><td></td><td class="sep">–</td><td>–</td><td>–</td><td>–</td><td>–</td></tr>
+        <tr><td>3</td><td class="sep">0</td><td>1</td><td>–</td><td>–</td><td>–</td><td class="sep" rowspan="3">y</td></tr>
+        <tr><td></td><td class="sep">–</td><td>–</td><td>1</td><td>1</td><td>–</td></tr>
+        <tr><td></td><td class="sep">–</td><td>0</td><td>–</td><td>0</td><td>–</td></tr>
+        <tr><td>4</td><td class="sep">–</td><td>–</td><td>–</td><td>–</td><td>1</td><td class="sep" rowspan="3">z</td></tr>
+        <tr><td></td><td class="sep">1</td><td>–</td><td>0</td><td>0</td><td>–</td></tr>
+        <tr><td></td><td class="sep">0</td><td>0</td><td>0</td><td>1</td><td>–</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>PAL ile PLA farkı: aynı fonksiyonlar</h2><span class="ctx">Programlanabilir mantık</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">Bir önceki $G_1$ ve $G_2$ fonksiyonları, her çıkışında 2 VE kapısı bulunan bir PAL ile nasıl gerçeklenir?</li>
+      <li class="fragment">PLA'da hem VE hem VEYA dizisi programlanabilir: bir VE terimi birden fazla çıkışa bağlanabilir.</li>
+      <li class="fragment">PAL'da yalnızca VE dizisi programlanabilir; VEYA bağlantıları sabittir. Her çıkışın kendine ait VE kapıları vardır, terimler <b>paylaşılamaz</b>.</li>
+      <li class="fragment">$G_1$ çıkışı: $\overline{A}\,\overline{C}$ ve $B\overline{C}$. $G_2$ çıkışı: $\overline{A}B$ ve $B\overline{C}$. $B\overline{C}$ iki kez üretilir: toplam 4 VE kapısı.</li>
+      <li class="fragment">PLA'da aynı iş 3 terimle yapılmıştı. PAL'ın üstünlüğü: sabit VEYA dizisi daha hızlı ve ucuzdur.</li>
+      <li class="fragment sonuc">Bir çıkış PAL'ın verdiğinden çok terim gerektirirse, bir çıkış geri beslenip başka bir çıkışın girişi olarak kullanılır (iki kademeli gerçekleme).</li>
+    </ol>
+    <div class="gorsel">
+      <table class="ard-t">
+        <tr><th>Çıkış</th><th class="sep">VE terimi</th><th class="sep">A</th><th>B</th><th>C</th><th>D</th></tr>
+        <tr><td>$G_1$</td><td class="sep">1: A'C'</td><td class="sep">0</td><td>–</td><td>0</td><td>–</td></tr>
+        <tr><td>$G_1$</td><td class="sep">2: BC'</td><td class="sep">–</td><td>1</td><td>0</td><td>–</td></tr>
+        <tr><td>$G_2$</td><td class="sep">3: A'B</td><td class="sep">0</td><td>1</td><td>–</td><td>–</td></tr>
+        <tr><td>$G_2$</td><td class="sep">4: BC'</td><td class="sep">–</td><td>1</td><td>0</td><td>–</td></tr>
+      </table>
+      <table class="ard-t">
+        <tr><th></th><th class="sep">PLA</th><th class="sep">PAL</th></tr>
+        <tr><td>VE dizisi</td><td class="sep">programlanabilir</td><td class="sep">programlanabilir</td></tr>
+        <tr><td>VEYA dizisi</td><td class="sep">programlanabilir</td><td class="sep">sabit</td></tr>
+        <tr><td>Terim paylaşımı</td><td class="sep">var</td><td class="sep">yok</td></tr>
+        <tr><td>Bu örnekte VE kapısı</td><td class="sep">3</td><td class="sep">4</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+
+<section>
+  <div class="head"><h2>Alıştırma: bellek boyutu ve genişletme</h2><span class="ctx">Yeni soru'ya basın</span></div>
+  <div class="ard" data-tur="bellek-boyut"></div>
+</section>
+
+<section>
+  <div class="head"><h2>Alıştırma: RAM'de okuma ve yazma</h2><span class="ctx">Yeni soru'ya basın</span></div>
+  <div class="ard" data-tur="ram-islem"></div>
+</section>
+
+<section>
+  <div class="head"><h2>Alıştırma: Hamming kodu</h2><span class="ctx">Yeni soru'ya basın</span></div>
+  <div class="ard" data-tur="hamming"></div>
+</section>
+
+<section>
+  <div class="head"><h2>Alıştırma: ROM ile fonksiyon</h2><span class="ctx">Yeni soru'ya basın</span></div>
+  <div class="ard" data-tur="rom"></div>
+</section>
+
+<section>
+  <div class="head"><h2>Çalışma soruları</h2><span class="ctx">13. hafta · cevaplar kapalı</span></div>
+  <ol class="calisma">
+    <li>$256\text{K} \times 32$ bir bellekte kaç adres ve kaç veri hattı vardır? Kapasitesi kaç bayttır?
+      <details><summary>Cevap</summary>$256\text{K} = 2^{18}$: 18 adres, 32 veri hattı; $2^{18} \cdot 4 = 1$ M bayt.</details></li>
+    <li>$512 \times 4$ yongalarla $2\text{K} \times 8$ bellek: kaç yonga ve hangi kod çözücü gerekir?
+      <details><summary>Cevap</summary>4 satır × 2 = 8 yonga; üst 2 adres biti için $2 \times 4$ kod çözücü.</details></li>
+    <li>Bellek erişim süresi 70 ns, işlemci saati 40 MHz. Bir okuma kaç saat çevrimi sürer?
+      <details><summary>Cevap</summary>Periyot 25 ns; $\lceil 70 / 25 \rceil = 3$ çevrim.</details></li>
+    <li>16 bitlik veri için Hamming kodunda kaç eşlik biti gerekir? SEC-DED için?
+      <details><summary>Cevap</summary>5 ($2^5 - 1 = 31 \ge 21$); SEC-DED için 6.</details></li>
+    <li>8 bitlik veri 01011001 için 12 bitlik Hamming sözcüğü nedir?
+      <details><summary>Cevap</summary>P₁ = 1, P₂ = 1, P₄ = 1, P₈ = 0 → 1 1 0 1 1 0 1 0 1 0 0 1.</details></li>
+    <li>3 bitlik bir sayının karesini veren ROM'un boyu nedir?
+      <details><summary>Cevap</summary>8 adres; en büyük kare 49 → 6 bit: $8 \times 6$. Ama karenin en düşük biti her zaman $A_0$'a eşit, bir üstündeki bit ise her zaman 0'dır; bu iki çıkış ROM'a konmaz, $8 \times 4$ ROM yeter.</details></li>
+    <li>$F_1 = AB + \overline{A}C$ ve $F_2 = AB + BC$ için PLA kaç çarpım terimi kullanır? PAL (çıkış başına 2 terim) kaç VE kapısı kullanır?
+      <details><summary>Cevap</summary>PLA: $AB$ ortak → 3 terim. PAL: paylaşım yok → 4 VE kapısı.</details></li>
+  </ol>
+</section>
+
+
+</div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/reveal.js/5.1.0/reveal.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+
+<script src="assets/js/ders.js"></script>
+<script src="assets/js/ardisil.js"></script>
+<script src="assets/js/ard-bellek.js"></script>
+</body>
+</html>

@@ -1,0 +1,434 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Karnaugh haritası — Sayısal Tasarım</title>
+
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/reveal.js/5.1.0/reveal.min.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Source+Code+Pro:wght@400;500&family=Source+Sans+3:wght@400;600&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
+
+<link rel="stylesheet" href="assets/css/ders.css">
+<link rel="stylesheet" href="assets/css/ardisil.css">
+<style>
+  .vo-chips button.bad { box-shadow: inset 0 0 0 2px var(--err); background: var(--err-bg); }
+  .vo-lbl { margin: 0.3em 0 0; font-size: 0.82em; color: var(--muted); }
+  .vo-trow { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3em 0.9em; }
+  .vo-term { min-width: 4em; font-size: 0.95em; }
+  .vo-miss { font-size: 0.75em; color: var(--muted); min-width: 12em; }
+  table.vo-map td.vo-cell { position: relative; width: 2.2em; height: 2.2em; border: 1px solid var(--rule); font-size: 1.05em; }
+  table.vo-map td.vo-cell.one { color: var(--accent); font-weight: 600; }
+  table.vo-map td.vo-cell.hi { background: var(--sel); }
+  table.vo-map .vo-mi { position: absolute; left: 0.2em; top: 0.05em; font-size: 0.5em; color: var(--muted); font-weight: 400; }
+  table.vo-map th.vo-corner { font-size: 0.75em; }
+  .vo-name { font-family: "Source Sans 3", system-ui, sans-serif; text-align: left; }
+  table.ard-t td.one { color: var(--accent); font-weight: 600; }
+
+  /* çalışma soruları: cevaplar tıklayınca açılır */
+  ol.calisma { font-size: 0.98em; line-height: 1.5; margin: 0; padding-left: 1.6em; max-width: 78ch; columns: 1; }
+  ol.calisma li { margin-bottom: 0.55em; }
+  ol.calisma details { display: inline; margin-left: 0.4em; }
+  ol.calisma summary { display: inline; cursor: pointer; color: var(--accent); font-weight: 700; font-size: 0.9em; list-style: none; }
+  ol.calisma summary::-webkit-details-marker { display: none; }
+  ol.calisma summary::before { content: "▸ "; }
+  ol.calisma details[open] summary::before { content: "▾ "; }
+  ol.calisma details[open] { display: block; margin: 0.25em 0 0.2em 0.6em; padding: 0.3em 0.7em; border-left: 4px solid var(--ok); background: var(--ok-bg); color: var(--ink); }
+
+  /* sabit haritalar: projeksiyonda seçilebilsin */
+  html table.vo-map td.vo-cell { border: 2px solid var(--ink); font-weight: 700; }
+  html table.vo-map .vo-mi { color: var(--muted); font-weight: 600; }
+</style>
+<meta name="yayin" content="2026-11-20T12:17:30">
+</head>
+<body>
+<div class="ders-ust"><a href="index.html">← Ders ana sayfası</a></div>
+<div class="reveal">
+<div class="slides">
+
+<section class="cover">
+  <div class="slide-body">
+    <div class="course">Sayısal tasarım · 4. hafta</div>
+    <h1>Kapı düzeyinde sadeleştirme: Karnaugh haritası</h1>
+    <p>Cebirsel sadeleştirmenin belirli bir yolu yoktur. Karnaugh haritası, doğruluk tablosunu komşu mintermlerin yan yana geldiği bir ızgaraya yerleştirerek en sade iki seviyeli ifadeyi görsel olarak bulmayı sağlar.</p>
+    <ol class="icindekiler">
+      <li>Harita yöntemi, iki değişkenli harita</li>
+      <li>Üç değişkenli harita ve komşuluk; tahtada örnek</li>
+      <li>Dört değişkenli harita; köşeler ve örnekler</li>
+      <li>Asal ve temel asal implikantlar; seçme yöntemi</li>
+      <li>Tuzaklar: gereksiz büyük grup, çevrimsel harita</li>
+      <li>Toplamlar çarpımı ile sadeleştirme</li>
+      <li>Önemsiz koşullar; önemsizlerle toplamlar çarpımı</li>
+      <li>BCD girişli devre örneği</li>
+      <li>Harita ile cebrin karşılaştırılması</li>
+      <li>Çalışma soruları</li>
+      <li>Alıştırmalar: harita, asal implikant, toplamlar çarpımı</li>
+    </ol>
+    <p class="keys">Adım adım çözümler için <kbd>→</kbd> ya da <kbd>Boşluk</kbd>. Konu sırası: M. Morris Mano, <em>Digital Design</em>, Bölüm 3.1–3.5.</p>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Harita yöntemi</h2><span class="ctx">Karnaugh haritası</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">Doğruluk tablosunu, her minterm bir kare olacak biçimde bir ızgaraya dizin.</li>
+      <li class="fragment">$n$ değişkenli haritada $2^n$ kare vardır; her kare bir mintermdir. Fonksiyonun 1 olduğu karelere 1 yazılır.</li>
+      <li class="fragment">İki değişkenli harita: satır $x$, sütun $y$. $F = \sum m(1,2,3)$ için 01, 10, 11 karelerinde 1 var.</li>
+      <li class="fragment">Yan yana iki 1 tek bir terimde birleşir: alt satır (10, 11) $x$'tir, sağ sütun (01, 11) $y$'dir.</li>
+      <li class="fragment">Bir kare birden fazla grupta kullanılabilir ($x + x = x$): $F = x + y$.</li>
+      <li class="fragment sonuc">Haritadaki her dikdörtgen grup bir çarpım terimidir; grup büyüdükçe terim kısalır.</li>
+    </ol>
+    <div class="gorsel">
+      <div data-vo-harita="x,y|1,2,3||"></div>
+      <p class="not">Hücrelerin sol üstündeki küçük sayılar minterm numaralarıdır.</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Üç değişkenli harita</h2><span class="ctx">Karnaugh haritası</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">$F(x,y,z) = \sum m(2, 3, 4, 5)$ fonksiyonunu sadeleştirin (Mano, Örnek 3.1).</li>
+      <li class="fragment">Sütunlar $yz$ için 00, 01, 11, 10 sırasıyla dizilir (Gray kodu): yan yana iki kare yalnızca bir bitte farklıdır.</li>
+      <li class="fragment">Komşu iki minterm birleşince farklı olan değişken düşer: $m_2 + m_3 = \overline{x}y\overline{z} + \overline{x}yz = \overline{x}y$.</li>
+      <li class="fragment">$m_4 + m_5 = x\overline{y}\,\overline{z} + x\overline{y}z = x\overline{y}$.</li>
+      <li class="fragment">Sonuç: $F = \overline{x}y + x\overline{y}$.</li>
+      <li class="fragment sonuc">Haritanın sağ ve sol kenarları da komşudur: 0 ile 2, 4 ile 6 birleşebilir. Grup boyutları 1, 2, 4, 8 olabilir.</li>
+    </ol>
+    <div class="gorsel">
+      <div data-vo-harita="x,y,z|2,3,4,5||"></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Kenarlar komşudur</h2><span class="ctx">Karnaugh haritası</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">$F = \sum m(3, 4, 6, 7)$ ve $G = \sum m(0, 2, 4, 5, 6)$ fonksiyonlarını sadeleştirin (Mano, Örnek 3.2 ve 3.3).</li>
+      <li class="fragment">$F$: 3 ve 7 bir sütunda: $yz$. 4 ve 6 aynı satırda, kenarlardan komşu: $x\overline{z}$. $F = yz + x\overline{z}$.</li>
+      <li class="fragment">$G$: 0, 2, 4, 6 dört köşedeki sütunlar ($z = 0$): dörtlü grup $\overline{z}$.</li>
+      <li class="fragment">5 kalır; 4 ile birleşir: $x\overline{y}$. 4 iki grupta kullanılır.</li>
+      <li class="fragment">$G = \overline{z} + x\overline{y}$.</li>
+      <li class="fragment sonuc">Kural: 1'leri kapsayan en büyük grupları, en az sayıda seçin.</li>
+    </ol>
+    <div class="gorsel">
+      <div class="yan">
+        <div data-vo-harita="x,y,z|3,4,6,7||"></div>
+        <div data-vo-harita="x,y,z|0,2,4,5,6||"></div>
+      </div>
+      <p class="not">Solda $F$, sağda $G$.</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Tahtada çözelim: üç değişken</h2><span class="ctx">Üç değişkenli harita</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">$F(x, y, z) = \sum m(0, 2, 3, 4, 6)$ fonksiyonunu sadeleştirin.</li>
+      <li class="fragment">Haritaya beş tane 1 yerleştirin: satırlar $x$, sütunlar $yz$ (00, 01, 11, 10).</li>
+      <li class="fragment">0, 2, 4, 6 hücreleri: $yz = 00$ ve $yz = 10$ sütunları. Bu iki sütun kenardan komşudur → dört hücrelik grup. Ortak değişken: $z = 0$ → terim $z'$.</li>
+      <li class="fragment">3 numaralı hücre ($x'yz$) henüz kapsanmadı. En büyük komşusu 2 numara ($x'yz'$): ikili grup, ortak değişkenler $x' y$ → terim $x'y$.</li>
+      <li class="fragment">2 numara iki grupta da var; bu serbesttir ve grubu büyütmek için gereklidir.</li>
+      <li class="fragment sonuc">Sonuç: $F = z' + x'y$ (3 literal). Mintermlerin toplamı 15 literal gerektiriyordu.</li>
+    </ol>
+    <div class="gorsel">
+      <div data-vo-harita="x,y,z|0,2,3,4,6||"></div>
+      <p class="not">Kenar sütunları (00 ve 10) komşudur: $z'$ dörtlüsü haritanın iki ucuna yayılır.</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Alıştırma: üç değişken</h2><span class="ctx">Mano, Örnek 3.4: F = A'C + A'B + AB'C + BC</span></div>
+  <div class="kmap" data-vars="A,B,C" data-minterms="1,2,3,5,7"></div>
+</section>
+
+<section>
+  <div class="head"><h2>Dört değişkenli harita</h2><span class="ctx">Karnaugh haritası</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">$F(w,x,y,z) = \sum m(0,1,2,4,5,6,8,9,12,13,14)$ fonksiyonunu sadeleştirin (Mano, Örnek 3.5).</li>
+      <li class="fragment">Satırlar $wx$, sütunlar $yz$; ikisi de Gray sırasında. Üst ve alt kenarlar da komşudur; dört köşe bir dörtlü oluşturur.</li>
+      <li class="fragment">İlk iki sütun ($y = 0$) tamamen 1: sekizli grup $\overline{y}$.</li>
+      <li class="fragment">Kalan 2 ve 6: sol kenardaki 0 ve 4 ile dörtlü $\overline{w}\,\overline{z}$.</li>
+      <li class="fragment">Kalan 14: 12, 4, 6 ile dörtlü $x\overline{z}$.</li>
+      <li class="fragment sonuc">$F = \overline{y} + \overline{w}\,\overline{z} + x\overline{z}$. Sekizli 1, dörtlü 2, ikili 3, tek kare 4 değişkenli terim verir.</li>
+    </ol>
+    <div class="gorsel">
+      <div data-vo-harita="w,x,y,z|0,1,2,4,5,6,8,9,12,13,14||"></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Tahtada çözelim: dört köşe ve orta</h2><span class="ctx">Dört değişkenli harita</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">$F(A,B,C,D) = \sum m(0, 2, 5, 7, 8, 10, 13, 15)$ fonksiyonunu sadeleştirin.</li>
+      <li class="fragment">Dört köşe (0, 2, 8, 10) birbirine komşudur: haritanın hem sağ-sol hem üst-alt kenarı bağlıdır. Dörtlü: $B = 0$, $D = 0$ → $B'D'$.</li>
+      <li class="fragment">Ortadaki 5, 7, 13, 15 hücreleri bir kare oluşturur: $B = 1$, $D = 1$ → $BD$.</li>
+      <li class="fragment">Bütün 1'ler kapsandı: $F = B'D' + BD$.</li>
+      <li class="fragment">Bu, $B \odot D$'dir (XNOR): $F = 1 \iff B = D$. $A$ ve $C$ fonksiyonu hiç etkilemez.</li>
+      <li class="fragment sonuc">Köşe grubu en sık gözden kaçan gruptur. Haritayı bir silindir gibi, hatta bir simit gibi düşünün: her kenar karşı kenara bağlıdır.</li>
+    </ol>
+    <div class="gorsel">
+      <div data-vo-harita="A,B,C,D|0,2,5,7,8,10,13,15||"></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Tahtada çözelim: dört değişken (2)</h2><span class="ctx">Dört değişkenli harita</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">$F(A,B,C,D) = \sum m(1, 3, 4, 5, 9, 11, 12, 13, 14, 15)$ fonksiyonunu sadeleştirin.</li>
+      <li class="fragment">Önce bütün asal implikantları bulun: $B'D$ (1, 3, 9, 11), $BC'$ (4, 5, 12, 13), $AB$ (12, 13, 14, 15), $C'D$ (1, 5, 9, 13), $AD$ (9, 11, 13, 15).</li>
+      <li class="fragment">Tek bir asal implikantla kapsanan hücreleri arayın: 3 yalnızca $B'D$'de, 4 yalnızca $BC'$'de, 14 yalnızca $AB$'de. Bu üçü <b>temel</b> asal implikanttır.</li>
+      <li class="fragment">Üç temel asal implikant birlikte bütün 1'leri kapsıyor mu? $\{1,3,9,11\} \cup \{4,5,12,13\} \cup \{12,13,14,15\}$: evet, on 1'in hepsi.</li>
+      <li class="fragment">$C'D$ ve $AD$ dörtlüleri de asaldır ama gereksizdir: hücrelerinin hepsi temel asal implikantlarca zaten kapsanıyor.</li>
+      <li class="fragment sonuc">Sonuç: $F = B'D + BC' + AB$ (6 literal).</li>
+    </ol>
+    <div class="gorsel">
+      <div data-vo-harita="A,B,C,D|1,3,4,5,9,11,12,13,14,15||3,4,14"></div>
+      <p class="not">Vurgulu hücreler (3, 4, 14) yalnızca bir asal implikantla kapsanır.</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Alıştırma: dört değişken</h2><span class="ctx">Mano, Örnek 3.6: F = A'B'C' + B'CD' + A'BCD' + AB'C'</span></div>
+  <div class="kmap" data-vars="A,B,C,D" data-minterms="0,1,2,6,8,9,10"></div>
+</section>
+
+<section>
+  <div class="head"><h2>Asal ve temel asal implikantlar</h2><span class="ctx">Karnaugh haritası</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">$F(A,B,C,D) = \sum m(0,2,3,5,7,8,9,10,11,13,15)$ için hangi gruplar seçilmeli?</li>
+      <li class="fragment"><b>Asal implikant:</b> daha büyük bir gruba genişletilemeyen grup. Bu haritada altı tane var: $\overline{B}\,\overline{D}$, $BD$, $CD$, $\overline{B}C$, $AD$, $A\overline{B}$.</li>
+      <li class="fragment"><b>Temel asal implikant:</b> en az bir 1'i yalnızca kendisi kapsayan asal implikant. $m_0$ yalnızca $\overline{B}\,\overline{D}$'de, $m_5$ yalnızca $BD$'de: ikisi temeldir.</li>
+      <li class="fragment">Temel implikantlar 3, 9, 11 hücrelerini (vurgulu) kapsamaz.</li>
+      <li class="fragment">$m_3$ için $CD$ ya da $\overline{B}C$; $m_9$ ve $m_{11}$ için $AD$ ya da $A\overline{B}$.</li>
+      <li class="fragment sonuc">Dört eşit maliyetli çözüm: $F = BD + \overline{B}\,\overline{D} + CD + AD$ (ya da $\overline{B}C$, $A\overline{B}$ seçimleri).</li>
+    </ol>
+    <div class="gorsel">
+      <div data-vo-harita="A,B,C,D|0,2,3,5,7,8,9,10,11,13,15||3,9,11"></div>
+      <p class="not">Yöntem: önce bütün asal implikantları bul, sonra temel olanları al, kalan 1'leri en az sayıda asal implikantla kapsa.</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Temel asal implikantları seçme yöntemi</h2><span class="ctx">Asal implikantlar</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">Haritadan en sade çarpımlar toplamını sistemli olarak bulmak için hangi sırayı izleriz?</li>
+      <li class="fragment"><b>1. Bütün asal implikantları işaretle:</b> her 1 için, onu içeren olabildiğince büyük grupları bul (8, 4, 2, 1 hücre; dikdörtgen; kenarlar bağlı).</li>
+      <li class="fragment"><b>2. Temel olanları seç:</b> yalnızca bir asal implikantın kapsadığı bir 1 varsa, o asal implikant cevapta mutlaka bulunur.</li>
+      <li class="fragment"><b>3. Kalan 1'leri kapsa:</b> temel asal implikantların kapsamadığı 1'ler için, en az sayıda ve en büyük asal implikantları seç.</li>
+      <li class="fragment"><b>4. Kontrol et:</b> her 1 en az bir grupta mı? Çıkarılınca hiçbir 1 açıkta kalmayan bir grup var mı? Varsa gereksizdir, çıkar.</li>
+      <li class="fragment sonuc">Adım 3'te birden fazla eşit maliyetli seçim olabilir: bir fonksiyonun birden fazla en sade biçimi olması normaldir.</li>
+    </ol>
+    <div class="gorsel">
+      <table class="ard-t">
+        <tr><th>Adım</th><th class="sep">Önceki örnekte</th></tr>
+        <tr><td>Asal implikantlar</td><td class="sep">$B'D$, $BC'$, $AB$, $C'D$, $AD$</td></tr>
+        <tr><td>Temel</td><td class="sep">$B'D$ (3), $BC'$ (4), $AB$ (14)</td></tr>
+        <tr><td>Kalan 1'ler</td><td class="sep">yok</td></tr>
+        <tr><td>Sonuç</td><td class="sep">$B'D + BC' + AB$</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Tuzak: büyük grup her zaman gerekli değil</h2><span class="ctx">Asal implikantlar</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">$F(A,B,C,D) = \sum m(1, 3, 5, 7, 10, 11, 12, 13, 14, 15)$ için ilk göze çarpan dörtlüleri alırsak ne olur?</li>
+      <li class="fragment">Göze ilk çarpanlar haritanın ortasındaki büyük gruplardır: $CD$ (3, 7, 11, 15) ve $BD$ (5, 7, 13, 15).</li>
+      <li class="fragment">Ama önce temel asal implikantlara bakalım: 1 numara yalnızca $A'D$ (1, 3, 5, 7) ile; 10 numara yalnızca $AC$ (10, 11, 14, 15) ile; 12 numara yalnızca $AB$ (12, 13, 14, 15) ile kapsanır.</li>
+      <li class="fragment">Bu üç temel asal implikant on 1'in hepsini kapsar. $CD$ ve $BD$ asal olmalarına rağmen <b>gereksizdir</b>.</li>
+      <li class="fragment">Doğru cevap: $F = A'D + AC + AB$ (6 literal). $CD$ ve $BD$ de eklenseydi 10 literal olurdu: doğru ama sade değil.</li>
+      <li class="fragment sonuc">Ders: “en büyük grupları al” kuralı tek başına yetmez; önce temel asal implikantları seçin, sonra yalnızca açıkta kalan 1'ler için grup ekleyin.</li>
+    </ol>
+    <div class="gorsel">
+      <div data-vo-harita="A,B,C,D|1,3,5,7,10,11,12,13,14,15||3,7,11,15"></div>
+      <p class="not">Vurgulu: $CD$ dörtlüsü. Hücrelerinin hepsi başka temel gruplarda zaten var.</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Temel asal implikantı olmayan harita</h2><span class="ctx">Asal implikantlar</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">$F(x, y, z) = \sum m(0, 1, 2, 5, 6, 7)$ fonksiyonunda temel asal implikant var mı?</li>
+      <li class="fragment">Asal implikantlar: $x'y'$ (0, 1), $x'z'$ (0, 2), $y'z$ (1, 5), $yz'$ (2, 6), $xz$ (5, 7), $xy$ (6, 7). Hepsi ikili.</li>
+      <li class="fragment">Her 1, tam iki asal implikantla kapsanıyor: hiçbiri <b>temel</b> değil. Bu tür haritaya <b>çevrimsel</b> denir.</li>
+      <li class="fragment">Bir yerden başlamak gerekir: 0'ı $x'y'$ ile kapsayalım. Kalan 2, 5, 6, 7 için $yz'$ ve $xz$ yeter: $F = x'y' + yz' + xz$.</li>
+      <li class="fragment">0'ı $x'z'$ ile kapsarsak: $F = x'z' + y'z + xy$. İkisi de 3 terim, 6 literal: <b>iki ayrı en sade çözüm</b> var.</li>
+      <li class="fragment sonuc">Sınavda iki cevap da doğrudur. Dört terimli bir cevap ise doğru ama en sade değildir.</li>
+    </ol>
+    <div class="gorsel">
+      <div data-vo-harita="x,y,z|0,1,2,5,6,7||"></div>
+      <p class="not">Her hücre iki ikili gruba girebilir; hiçbir hücre tek bir gruba mecbur değil.</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Toplamlar çarpımı ile sadeleştirme</h2><span class="ctx">Karnaugh haritası</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">$F(A,B,C,D) = \sum m(0,1,2,5,8,9,10)$ fonksiyonunu çarpımlar toplamı ve toplamlar çarpımı olarak sadeleştirin (Mano, Örnek 3.8).</li>
+      <li class="fragment">1'leri gruplayarak: $F = \overline{B}\,\overline{D} + \overline{B}\,\overline{C} + \overline{A}\,\overline{C}D$.</li>
+      <li class="fragment">0'ları (vurgulu) gruplamak $\overline{F}$'yi verir: $\overline{F} = AB + CD + B\overline{D}$.</li>
+      <li class="fragment">De Morgan ile tümlenir: $F = (\overline{A} + \overline{B})(\overline{C} + \overline{D})(\overline{B} + D)$.</li>
+      <li class="fragment">İlk biçim VE–VEYA, ikincisi VEYA–VE devresi verir.</li>
+      <li class="fragment sonuc">Hangisinin daha ucuz olduğu fonksiyona bağlıdır; ikisini de bulup karşılaştırmak gerekir.</li>
+    </ol>
+    <div class="gorsel">
+      <div data-vo-harita="A,B,C,D|0,1,2,5,8,9,10||3,4,6,7,11,12,13,14,15"></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Tahtada çözelim: toplamlar çarpımı</h2><span class="ctx">Toplamlar çarpımı</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">$F(A,B,C,D) = \sum m(0, 2, 3, 7, 8, 10, 11, 15)$ fonksiyonunu hem çarpımlar toplamı hem toplamlar çarpımı olarak sadeleştirin.</li>
+      <li class="fragment">1'leri grupla: köşeler (0, 2, 8, 10) → $B'D'$; 3, 7, 11, 15 sütunu → $CD$. $F = CD + B'D'$.</li>
+      <li class="fragment">0'ları grupla (hücre 1, 4, 5, 6, 9, 12, 13, 14): $C'D$ (1, 5, 9, 13) ve $BD'$ (4, 6, 12, 14). Bunlar $F'$'nin terimleridir: $F' = C'D + BD'$.</li>
+      <li class="fragment">De Morgan ile $F$'ye dön: $F = (C'D + BD')' = (C + D')(B' + D)$.</li>
+      <li class="fragment">Karşılaştırma: ikisi de 4 literal. Bazı fonksiyonlarda biri belirgin biçimde daha ucuzdur; ikisini de bulup ucuz olanı seçmek gerekir.</li>
+      <li class="fragment sonuc">Sağlama: $(C + D')(B' + D) = B'C + CD + B'D' + DD' = CD + B'D' + B'C$; $B'C$ uzlaşma terimidir ve düşer.</li>
+    </ol>
+    <div class="gorsel">
+      <div data-vo-harita="A,B,C,D|0,2,3,7,8,10,11,15||1,4,5,6,9,12,13,14"></div>
+      <p class="not">Vurgulu hücreler 0'lar: toplamlar çarpımı bunlardan bulunur.</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Önemsiz (don't care) koşullar</h2><span class="ctx">Karnaugh haritası</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">$F(w,x,y,z) = \sum m(1,3,7,11,15)$, önemsiz terimler $d(w,x,y,z) = \sum m(0,2,5)$ (Mano, Örnek 3.9).</li>
+      <li class="fragment">Bazı giriş kombinasyonları hiç oluşmaz (ör. BCD'de 1010–1111). Bu satırlarda çıkışın değeri önemsizdir; haritada X yazılır.</li>
+      <li class="fragment">Bir X, grubu büyütmeye yarıyorsa 1, yaramıyorsa 0 kabul edilir. Yalnızca X'lerden oluşan bir grup alınmaz.</li>
+      <li class="fragment">$yz$ sütunu (3, 7, 11, 15): $yz$.</li>
+      <li class="fragment">Kalan $m_1$: X'ler 0 ve 2 ile $\overline{w}\,\overline{x}$ dörtlüsü, ya da X 5 ile $\overline{w}z$ dörtlüsü (1, 3, 5, 7).</li>
+      <li class="fragment sonuc">$F = yz + \overline{w}\,\overline{x}$ ya da $F = yz + \overline{w}z$. İkisi de doğrudur ama farklı fonksiyonlardır: X'lere farklı değerler verilmiştir.</li>
+    </ol>
+    <div class="gorsel">
+      <div data-vo-harita="w,x,y,z|1,3,7,11,15|0,2,5|"></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Önemsizlerle toplamlar çarpımı</h2><span class="ctx">Önemsiz koşullar</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">$F = \sum m(0, 1, 2, 8, 9, 12, 13) + \sum d(3, 10, 14)$ için en sade çarpımlar toplamı ve toplamlar çarpımını bulun.</li>
+      <li class="fragment">Çarpımlar toplamı: 0, 1, 2 ile $d_3$ → $A'B'$; 8, 9, 12, 13 → $AC'$. $F = A'B' + AC'$. Burada $d_3 = 1$ alındı; $d_{10}$ ve $d_{14}$ = 0.</li>
+      <li class="fragment">Toplamlar çarpımı için 0'ları grupla (4, 5, 6, 7, 11, 15): $A'B$ (4–7) ve $CD$ (3, 7, 11, 15; $d_3$ burada <b>0</b> sayıldı). $F' = A'B + CD$.</li>
+      <li class="fragment">De Morgan: $F = (A + B')(C' + D')$.</li>
+      <li class="fragment">Dikkat: aynı önemsiz terim ($d_3$) iki çözümde farklı değer aldı; $d_{10}$ ve $d_{14}$ de toplamlar çarpımında 1 oldu. İki ifade yalnızca önemsiz satırlarda farklıdır, bu yüzden ikisi de doğrudur.</li>
+      <li class="fragment sonuc">Her önemsiz hücre, o çözümde işimize yarayacak değeri alır; gruba girmeyenler kendiliğinden diğer değeri alır.</li>
+    </ol>
+    <div class="gorsel">
+      <div data-vo-harita="A,B,C,D|0,1,2,8,9,12,13|3,10,14|"></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Tahtada çözelim: BCD rakamı 5 ya da daha büyük mü?</h2><span class="ctx">Önemsiz koşullar</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">Girişi bir BCD rakamı ($ABCD$, 0–9) olan devre, rakam 5 ya da daha büyükse $F = 1$ versin.</li>
+      <li class="fragment">1'ler: 5, 6, 7, 8, 9. BCD'de 10–15 hiç gelmez → önemsiz.</li>
+      <li class="fragment">8, 9 ile önemsiz 10–15: $A = 1$ olan iki satırın tamamı → sekizli $A$.</li>
+      <li class="fragment">5, 7 ile 13, 15 (önemsiz): $BD$ dörtlüsü. 6, 7 ile 14, 15 (önemsiz): $BC$ dörtlüsü.</li>
+      <li class="fragment">Sonuç: $F = A + BD + BC = A + B(C + D)$.</li>
+      <li class="fragment sonuc">Önemsizler kullanılmasaydı: $F = AB'C' + A'BD + A'BC$ (9 literal). Önemsiz terimler 5 literal kazandırdı.</li>
+    </ol>
+    <div class="gorsel">
+      <div data-vo-harita="A,B,C,D|5,6,7,8,9|10,11,12,13,14,15|"></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Harita ile cebrin karşılaştırılması</h2><span class="ctx">Harita yöntemi</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">3. haftanın örneği: $F = xy' + x'z + yz'$ başka nasıl yazılabilir ve bu en sade biçim midir?</li>
+      <li class="fragment">Cebirle bu soruya cevap vermek zordur: hangi teoremin uygulanacağı belli değildir ve “daha sadesi yok” demek için bütün yolları denemek gerekir.</li>
+      <li class="fragment">Harita: 1'ler 1, 2, 3, 4, 5, 6 (yalnızca 0 ve 7 boş). Altı tane ikili asal implikant var; hiçbiri temel değil (önceki slayttaki gibi çevrimsel).</li>
+      <li class="fragment">İki en sade çözüm: $y'z + xz' + x'y$ ve $yz' + x'z + xy'$. Verilen ifade ikincisidir: zaten en sadedir.</li>
+      <li class="fragment">Harita yöntemi, en sade biçimi <b>bulduğunu bilerek</b> bulur: bütün asal implikantlar görünür ve seçim sistemlidir.</li>
+      <li class="fragment sonuc">Sınırı: 5–6 değişkenden sonra harita elle kullanılamaz hâle gelir. Gelecek hafta aynı işi tablo üzerinde yapan Quine–McCluskey yöntemini göreceğiz.</li>
+    </ol>
+    <div class="gorsel">
+      <div data-vo-harita="x,y,z|1,2,3,4,5,6||"></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Çalışma soruları</h2><span class="ctx">Cevaplar tıklayınca açılır</span></div>
+  <ol class="calisma">
+    <li>$F(A,B,C,D) = \sum m(2, 3, 6, 7, 8, 9, 12, 13)$ <details><summary>Cevap</summary>$A'C + AC'$ $(= A \oplus C)$</details></li>
+    <li>$F(x,y,z) = \sum m(0, 1, 3, 5, 7)$ <details><summary>Cevap</summary>$z + x'y'$</details></li>
+    <li>Aynı fonksiyonu toplamlar çarpımı olarak yazın. <details><summary>Cevap</summary>0'lar 2, 4, 6: $F' = yz' + xz'$ → $F = (y' + z)(x' + z)$</details></li>
+    <li>$F(A,B,C,D) = \sum m(0, 2, 4, 6, 8, 12) + \sum d(10, 14)$ <details><summary>Cevap</summary>$D'$ (bütün $D = 0$ sütunları, önemsizlerle sekizli)</details></li>
+    <li>$F(A,B,C,D) = \sum m(4, 5, 6, 7, 13, 15)$; temel asal implikantlar hangileri? <details><summary>Cevap</summary>$A'B$ (4, 6 yalnızca onda) ve $BD$ (13 yalnızca onda): $F = A'B + BD$</details></li>
+    <li>4 değişkenli haritada 1 literalli bir terim kaç hücre kapsar? 3 literalli? <details><summary>Cevap</summary>$2^{4-1} = 8$ ve $2^{4-3} = 2$ hücre</details></li>
+    <li>Bir asal implikant ne zaman “temel” değildir? <details><summary>Cevap</summary>Kapsadığı her 1 başka bir asal implikantla da kapsanabiliyorsa.</details></li>
+    <li>$\sum m(1, 3, 5, 7, 10, 11, 12, 13, 14, 15)$ için $F = CD + BD + A'D + AC + AB$ cevabı doğru mu, en sade mi? <details><summary>Cevap</summary>Doğru ama en sade değil: $CD$ ve $BD$ gereksiz. En sade: $A'D + AC + AB$.</details></li>
+  </ol>
+</section>
+
+<section>
+  <div class="head"><h2>Alıştırma: önemsiz koşullar</h2><span class="ctx">X'leri iki kez tıklayarak yazın</span></div>
+  <div class="kmap" data-vars="w,x,y,z" data-minterms="1,3,7,11,15" data-dontcares="0,2,5"></div>
+</section>
+
+<section>
+  <div class="head"><h2>Alıştırma: rastgele Karnaugh haritası</h2><span class="ctx">Yeni soru'ya basın</span></div>
+  <div class="kmap-random" data-random="3,4"></div>
+</section>
+
+<section>
+  <div class="head"><h2>Alıştırma: asal ve temel asal implikantlar</h2><span class="ctx">Yeni soru'ya basın</span></div>
+  <div class="ard" data-tur="vo-asal"></div>
+</section>
+
+<section>
+  <div class="head"><h2>Alıştırma: toplamlar çarpımı</h2><span class="ctx">Yeni soru'ya basın</span></div>
+  <div class="ard" data-tur="vo-pos"></div>
+</section>
+
+</div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/reveal.js/5.1.0/reveal.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+
+<script src="assets/js/ders.js"></script>
+<script src="assets/js/ardisil.js"></script>
+<script src="assets/js/vo-boole.js"></script>
+</body>
+</html>

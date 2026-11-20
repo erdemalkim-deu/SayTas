@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sayısal Tasarım</title>
+<style>
+  :root { --mavi: #1f6fb2; --koyu: #1b2333; --gri: #5b6577; --kenar: #d9dee6; --zemin: #fafbfc; --kart: #ffffff; --vurgu: #c2611f; }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) { --mavi: #6aa8e0; --koyu: #e7ebf2; --gri: #9aa5b6; --kenar: #2c3442; --zemin: #141922; --kart: #0f131a; --vurgu: #f0a062; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--zemin); color: var(--koyu); font-family: "Source Sans 3", "Segoe UI", system-ui, sans-serif; line-height: 1.5; }
+  main { max-width: 1100px; margin: 0 auto; padding: 32px 16px 64px; }
+  h1 { font-size: 2rem; margin: 0 0 4px; }
+  .alt { color: var(--gri); margin: 0 0 24px; }
+  a.kart.vize { border: 2px solid var(--vurgu); margin: 4px 0 18px; max-width: 640px; }
+  a.kart.vize h2 { font-size: 1.3rem; }
+  a.kart.vize .no { color: var(--vurgu); }
+  a.kart.one-cikan { border: 2px solid var(--mavi); margin-bottom: 8px; }
+  h2.bolum {font-size: 1.15rem; margin: 28px 0 10px; color: var(--koyu); }
+  h2.bolum + .alt { margin: -4px 0 12px; font-size: .92rem; }
+  .izgara { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; }
+  a.kart { display: block; text-decoration: none; color: inherit; background: var(--kart); border: 1px solid var(--kenar); border-radius: 10px; padding: 14px 16px; transition: border-color .15s, transform .15s; }
+  a.kart:hover { border-color: var(--mavi); transform: translateY(-2px); }
+  .no { font-size: .8rem; font-weight: 700; color: var(--mavi); letter-spacing: .04em; text-transform: uppercase; }
+  .kart h2 { font-size: 1.12rem; margin: 2px 0 6px; }
+  .kart ul { margin: 0; padding-left: 18px; color: var(--gri); font-size: .92rem; }
+  .etiket { display: inline-block; margin-top: 8px; font-size: .78rem; font-weight: 700; color: var(--vurgu); }
+  section.bilgi { margin-top: 32px; background: var(--kart); border: 1px solid var(--kenar); border-radius: 10px; padding: 16px 20px; font-size: .95rem; }
+  section.bilgi h3 { margin: 0 0 8px; }
+  kbd { border: 1px solid var(--kenar); border-bottom-width: 2px; border-radius: 4px; padding: 0 5px; font-size: .85em; }
+  table { border-collapse: collapse; font-size: .9rem; }
+  td { padding: 2px 10px 2px 0; vertical-align: top; }
+</style>
+<meta name="yayin" content="2026-11-20T12:17:30">
+</head>
+<body>
+<main>
+  <h1>Sayısal Tasarım</h1>
+  <p class="alt">Ders sunumları · etkileşimli Karnaugh, Quine–McCluskey ve devre alıştırmaları</p>
+
+  <a class="kart vize" href="kombinasyonel-mantik.html">
+    <div class="no">Vize çalışması · daha önce paylaşılan sayfa</div>
+    <h2>Vize Çalışması: Kombinasyonel Mantık</h2>
+    <ul>
+      <li>Karnaugh haritası ve Quine–McCluskey alıştırmaları</li>
+      <li>Toplayıcılar, BCD toplayıcı, çarpıcı, karşılaştırıcı</li>
+      <li>Kod çözücü, öncelikli kodlayıcı, çoklayıcı; rastgele sorularla</li>
+    </ul>
+    <span class="etiket">Vize çalışmasını aç →</span>
+  </a>
+
+  <div class="izgara">
+  <a class="kart one-cikan" href="assembly-rehber.html">
+    <div class="no">Öğrenciler için · önce bunu okuyun</div>
+    <h2>Basit-RISC assembly rehberi</h2>
+    <ul>
+      <li>Satır yapısı, yönergeler (.data, .code, DB), komutlar ve bayraklar</li>
+      <li>Döngü, karşılaştırma, bellek; her örnek tek tıkla simülatörde</li>
+    </ul>
+    <span class="etiket">Rehberi aç →</span>
+  </a>
+  <a class="kart one-cikan" href="simulator.html">
+    <div class="no">Öğrenciler için · dönem projesi</div>
+    <h2>Basit-RISC assembly simülatörü</h2>
+    <ul>
+      <li>Assembly yazın, satır satır makine koduna çevrilişini izleyin</li>
+      <li>Getir–çöz–yürüt aşamalarını tek tek çalıştırın; PC, yazmaç dosyası ve bellekler adım adım</li>
+    </ul>
+    <span class="etiket">Simülatörü aç →</span>
+  </a>
+  </div>
+
+  <h2 class="bolum">Vize öncesi · 1–7. haftalar</h2>
+  <p class="alt">M. Morris Mano, <em>Digital Design</em>, Bölüm 1–4. Vize öncesi alıştırmaların hepsi en üstteki “Vize çalışması” sayfasında bir arada.</p>
+  <div class="izgara" id="vize-oncesi"></div>
+
+  <h2 class="bolum">Vize sonrası · 8–14. haftalar</h2>
+  <p class="alt">M. Morris Mano, <em>Digital Design</em>, Bölüm 5–8. Her sunumun sonunda rastgele soru üreten alıştırmalar vardır.</p>
+  <div class="izgara" id="vize-sonrasi"></div>
+
+  <h2 class="bolum">Ek sunumlar</h2>
+  <p class="alt">Haftalık akışın dışında: kitabın asenkron ardışıl devreler bölümü ve Basit-RISC'ten önceki akümülatörlü işlemci; ek ders, ödev ya da karşılaştırma için.</p>
+  <div class="izgara" id="ekler"></div>
+
+  <section class="bilgi">
+    <h3>Kullanım</h3>
+    <table>
+      <tr><td><kbd>Space</kbd> <kbd>→</kbd> <kbd>PgDn</kbd></td><td>Sonraki adım</td></tr>
+      <tr><td><kbd>←</kbd> <kbd>PgUp</kbd></td><td>Önceki adım</td></tr>
+      <tr><td><kbd>Esc</kbd> / <kbd>O</kbd></td><td>Genel bakış</td></tr>
+      <tr><td><kbd>F</kbd></td><td>Tam ekran</td></tr>
+    </table>
+    <p>Alıştırma slaytlarında yeni soru için “Yeni soru” düğmesine basın. PDF çıktısı için Chrome'da sunumu <code>?print-pdf</code> ekiyle açıp yazdırın.</p>
+  </section>
+  <p class="alt" style="margin-top:24px">Yayın: 2026-11-20</p>
+</main>
+<script>
+  // [bölüm kutusu, üst etiket, dosya, başlık, alt konular, alıştırmalar]. Yeni sunum eklerken buraya bir satır ekleyin.
+  var KONULAR = [
+    ["vize-oncesi", "1. hafta · Bölüm 1.1–1.6", "sayi-sistemleri.html", "Sayı Sistemleri",
+      ["İkili, sekizli, onaltılı sayılar ve dönüşümler", "Tümleyenler ve tümleyenle çıkarma", "İşaretli sayılar ve taşma"],
+      "Alıştırma: taban dönüşümü, tümleyen"],
+    ["vize-oncesi", "2. hafta · Bölüm 1.7–2.4", "kodlar-boole.html", "İkili Kodlar ve Boole Cebri",
+      ["BCD, excess-3, Gray, ASCII, eşlik biti", "Boole cebri aksiyomları ve teoremleri", "İkilik ve De Morgan"],
+      "Alıştırma: kodlar, Boole ifadeleri"],
+    ["vize-oncesi", "3. hafta · Bölüm 2.5–2.8", "boole-fonksiyonlari.html", "Boole Fonksiyonları ve Kapılar",
+      ["Doğruluk tablosu, cebirsel sadeleştirme", "Minterm, maxterm, kanonik ve standart biçimler", "Mantık kapıları"],
+      "Alıştırma: doğruluk tablosu, kanonik biçim"],
+    ["vize-oncesi", "4. hafta · Bölüm 3.1–3.5", "karnaugh.html", "Karnaugh Haritaları",
+      ["2, 3 ve 4 değişkenli haritalar", "Asal ve temel asal implikantlar", "Toplamlar çarpımı, önemsiz koşullar"],
+      "Alıştırma: Karnaugh, toplamlar çarpımı"],
+    ["vize-oncesi", "5. hafta · Bölüm 3.6–3.8", "nand-nor-qm.html", "VEDEĞİL/VEYADEĞİL, XOR ve Tablo Yöntemi",
+      ["VEDEĞİL ve VEYADEĞİL ile gerçekleme", "XOR, eşlik üreteci ve denetleyicisi", "Quine–McCluskey yöntemi"],
+      "Alıştırma: VEDEĞİL devresi, eşlik, QM"],
+    ["vize-oncesi", "6. hafta · Bölüm 4.1–4.7", "kombinasyonel-1.html", "Kombinasyonel Devreler I",
+      ["Analiz ve tasarım prosedürü", "Toplayıcılar, elde öngörü, toplayıcı-çıkarıcı", "BCD toplayıcı, ikili çarpıcı"],
+      "Alıştırma: Karnaugh ile tasarım"],
+    ["vize-oncesi", "7. hafta · Bölüm 4.8–4.11", "kombinasyonel-2.html", "Kombinasyonel Devreler II",
+      ["Büyüklük karşılaştırıcı", "Kod çözücü, öncelikli kodlayıcı", "Çoklayıcı ve çoklayıcıyla tasarım"],
+      "Alıştırma: kod çözücü, kodlayıcı, çoklayıcı"],
+    ["vize-sonrasi", "8. hafta · Bölüm 5.1–5.4", "flip-floplar.html", "Mandallar ve Flip-Floplar",
+      ["SR ve D mandal", "D, JK, T flip-floplar; karakteristik tablolar", "Uyarma tabloları, asenkron girişler"],
+      "Alıştırma: zamanlama, uyarma, dönüşüm"],
+    ["vize-sonrasi", "9. hafta · Bölüm 5.5", "ardisil-analiz.html", "Saatli Ardışıl Devre Analizi",
+      ["Durum denklemleri ve durum tablosu", "Durum diyagramı", "Mealy ve Moore modelleri"],
+      "Alıştırma: devre analizi, giriş dizisi"],
+    ["vize-sonrasi", "10. hafta · Bölüm 5.7–5.8", "ardisil-tasarim.html", "Ardışıl Devre Tasarımı",
+      ["Durum indirgeme ve atama", "Tasarım prosedürü", "Dizi algılayıcı; D, JK, T ile tasarım"],
+      "Alıştırma: indirgeme, dizi algılayıcı"],
+    ["vize-sonrasi", "11. hafta · Bölüm 6.3, 6.5, 8.3–8.6", "asm-kontrol.html", "ASM ve Kontrol Birimi",
+      ["Dalgalı sayıcı, halka ve Johnson sayıcı", "Durum diyagramından ASM'ye; ASM bloğu ve zamanlama", "Kontrol mantığı: ikili kodlama, kod çözücü, one-hot, çoklayıcı"],
+      "Alıştırma: ASM izleme, kontrol birimi tasarımı"],
+    ["vize-sonrasi", "12. hafta · Bölüm 6, 8.1–8.2, 8.7–8.8", "yazmac-sayici.html", "Yazmaçlar, Sayıcılar ve RTL",
+      ["Yüklemeli, kaydırmalı ve evrensel yazmaç; seri toplama", "Senkron, yukarı/aşağı, BCD, yüklemeli ve keyfi dizili sayıcı", "Yazmaç aktarım gösterimi, ASMD, sıralı ikili çarpıcı"],
+      "Alıştırma: sayıcı tasarımı, kaydırma, RTL, çarpıcı"],
+    ["vize-sonrasi", "13. hafta · Bölüm 7", "bellek.html", "Bellek ve Programlanabilir Mantık",
+      ["RAM, bellek kod çözme ve genişletme", "Hamming kodu", "ROM, PLA, PAL"],
+      "Alıştırma: bellek boyutu, RAM okuma/yazma, Hamming, ROM"],
+    ["vize-sonrasi", "14. hafta · Dönem projesi", "islemci.html", "RISC İşlemci: İkili Tabandan Assembly'ye",
+      ["I: yazmaç dosyası, komut biçimi, işlem kodlarının ikili seçimi, ALU, veri yolu, kontrol birimi", "I: assembly dili nasıl tasarlanır, çevirici; assembly rehberi ve görevler", "II: program yazma, kalıplar, hata ayıklama, simülatör, görev çözümleri, dönem tekrarı"],
+      "Alıştırma: makine kodu, ALU, kontrol sinyalleri, program izleme"],
+    ["ekler", "Ek · Asenkron ardışıl devreler", "asenkron.html", "Asenkron Ardışıl Devreler",
+      ["Geçiş ve akış tablosu, yarışlar ve döngüler, mandallı devreler", "İlkel akış tablosu, birleştirme, yarışsız atama", "Statik ve dinamik tehlikeler, tasarım örneği"],
+      "Alıştırma: geçiş tablosu, yarış, tehlike"],
+    ["ekler", "Ek · Akümülatörlü işlemci", "ek-akumulator-1.html", "Basit-8 I: Akümülatörlü Mimari",
+      ["Saklı program, ortak veri yolu", "Komut kümesi, ALU, getir–çöz–yürüt"],
+      "Alıştırma: komut kodlama, ALU"],
+    ["ekler", "Ek · Akümülatörlü işlemci", "ek-akumulator-2.html", "Basit-8 II: Kontrol ve Programlama",
+      ["Dizi sayacıyla kontrol birimi", "Assembly, örnek programlar, simülatör"],
+      "Alıştırma: program izleme, mikro işlemler"]
+  ];
+  KONULAR.forEach(function (k) {
+    var kap = document.getElementById(k[0]);
+    k = k.slice(1);
+    var ust = k.shift();
+    var a = document.createElement("a");
+    a.className = "kart"; a.href = k[0];
+    a.innerHTML = '<div class="no"></div><h2></h2><ul></ul><span class="etiket"></span>';
+    a.querySelector(".no").textContent = ust;
+    a.querySelector("h2").textContent = k[1];
+    k[2].forEach(function (t) { var li = document.createElement("li"); li.textContent = t; a.querySelector("ul").appendChild(li); });
+    a.querySelector(".etiket").textContent = k[3];
+    kap.appendChild(a);
+  });
+</script>
+</body>
+</html>

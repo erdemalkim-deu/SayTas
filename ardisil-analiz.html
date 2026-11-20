@@ -1,0 +1,485 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ardışıl devre analizi — Sayısal Tasarım</title>
+
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/reveal.js/5.1.0/reveal.min.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Source+Code+Pro:wght@400;500&family=Source+Sans+3:wght@400;600&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
+
+<link rel="stylesheet" href="assets/css/ders.css">
+<link rel="stylesheet" href="assets/css/ardisil.css">
+<meta name="yayin" content="2026-11-20T12:17:30">
+</head>
+<body>
+<div class="ders-ust"><a href="index.html">← Ders ana sayfası</a></div>
+<div class="reveal">
+<div class="slides">
+
+<section class="cover">
+  <div class="slide-body">
+    <div class="course">Sayısal tasarım · 9. hafta</div>
+    <h1>Saatli ardışıl devrelerin analizi</h1>
+    <p>Bir ardışıl devrenin davranışı; girişlerin, çıkışların ve durumun zamanla nasıl değiştiğiyle tanımlanır. Analizde devre şemasından başlayıp durum denklemlerini, durum tablosunu ve durum diyagramını çıkarırız.</p>
+    <ol class="icindekiler">
+      <li>Büyük resim: durum diyagramından devreye (rastgele örnek)</li>
+      <li>Durum denklemleri ve durum tablosu (iki biçim)</li>
+      <li>Durum diyagramı; tahtada D flip-floplu devre</li>
+      <li>Flip-flop giriş denklemleri; devre ne yapıyor?</li>
+      <li>JK flip-floplu devre analizi (iki örnek)</li>
+      <li>T flip-floplu devre analizi (Moore ve Mealy)</li>
+      <li>SR flip-floplu devre analizi</li>
+      <li>Mealy ve Moore modelleri</li>
+      <li>Zamanlama diyagramı, Mealy'de geçici değer</li>
+      <li>Analiz prosedürü; dalga biçiminden tablo</li>
+      <li>Sık hatalar, alıştırmalar, çalışma soruları</li>
+    </ol>
+    <p class="keys">Adım adım çözümler için <kbd>→</kbd> ya da <kbd>Boşluk</kbd>. Konu sırası: M. Morris Mano, <em>Digital Design</em>, Bölüm 5.5.</p>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Büyük resim: durum diyagramından devreye</h2><span class="ctx">Çözün, kontrol edin · takılırsanız “Adım adım çözümü göster”</span></div>
+  <div class="ard-fsm"></div>
+</section>
+
+<section>
+  <div class="head"><h2>Durum denklemleri</h2><span class="ctx">Analiz</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">İki D flip-flop (A, B), bir giriş $x$ ve bir çıkış $y$ olan devre: $D_A = Ax + Bx$, $D_B = \overline{A}x$, $y = (A + B)\overline{x}$. Devre ne yapar?</li>
+      <li class="fragment"><b>Durum denklemi</b> (geçiş denklemi): bir flip-flopun sonraki durumunu, şimdiki durum ve girişlerin fonksiyonu olarak verir.</li>
+      <li class="fragment">D flip-flopta $Q(t+1) = D$ olduğu için doğrudan: $A(t+1) = A(t)x(t) + B(t)x(t)$.</li>
+      <li class="fragment">$B(t+1) = \overline{A}(t)\,x(t)$. Kısaca $(t)$ yazılmaz: $A(t+1) = Ax + Bx$, $B(t+1) = \overline{A}x$.</li>
+      <li class="fragment">Çıkış bir durum değil, kombinasyonel bir fonksiyondur: $y = (A + B)\overline{x}$.</li>
+      <li class="fragment sonuc">Sol taraf saat kenarından <i>sonraki</i>, sağ taraf kenardan <i>önceki</i> değerlerdir. Sağdaki panelde girişi ayarlayıp “Saat ↑” ile kontrol edin.</li>
+    </ol>
+    <div class="gorsel">
+      <div class="ard-sim" data-sim="manoD"></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Durum tablosu</h2><span class="ctx">Analiz</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">Durum denklemlerini her şimdiki durum ve giriş kombinasyonu için hesaplayıp tabloya dökün.</li>
+      <li class="fragment">Satırlar: şimdiki durum ($A, B$) ve giriş ($x$) kombinasyonları, toplam $2^{m+n}$ satır ($m$ flip-flop, $n$ giriş). Burada $2^3 = 8$.</li>
+      <li class="fragment">Sonraki durum sütunları denklemlerden: örneğin $AB = 01$, $x = 1$: $A(t+1) = 0\cdot1 + 1\cdot1 = 1$, $B(t+1) = 1\cdot1 = 1$.</li>
+      <li class="fragment">Çıkış sütunu: $AB = 01$, $x = 0$ için $y = (0+1)\cdot1 = 1$.</li>
+      <li class="fragment">İki boyutlu biçim de kullanılır: her şimdiki durum bir satır, sütunlar $x = 0$ ve $x = 1$ için sonraki durum ve çıkış.</li>
+      <li class="fragment sonuc">Panelde girişi değiştirin: tablonun ilgili satırı vurgulanır.</li>
+    </ol>
+    <div class="gorsel">
+      <div class="yan">
+        <table class="ard-t ard-tablo" data-sim="manoD"></table>
+        <div class="ard-sim" data-sim="manoD"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Durum tablosunun iki biçimi</h2><span class="ctx">Analiz</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">Aynı devrenin ($A(t+1) = Ax + Bx$, $B(t+1) = \overline{A}x$, $y = (A + B)\overline{x}$) durum tablosu iki biçimde yazılabilir.</li>
+      <li class="fragment"><b>Tek boyutlu biçim</b> (önceki slayt): her şimdiki durum ve giriş kombinasyonu bir satır; 8 satır. Karnaugh haritasına aktarmak için uygundur.</li>
+      <li class="fragment"><b>İki boyutlu biçim</b> (sağda): her şimdiki durum bir satır; sütunlar her giriş değeri için sonraki durum ve çıkış. 4 satır.</li>
+      <li class="fragment">İki boyutlu biçimde bir satır, durum diyagramında o durumdan çıkan okların hepsidir: 01 satırı “$x = 0$ ise 00'a, çıkış 1; $x = 1$ ise 11'e, çıkış 0”.</li>
+      <li class="fragment">Moore makinesinde çıkış girişe bağlı olmadığından tek bir çıkış sütunu yeter.</li>
+      <li class="fragment sonuc">Analizde tek boyutlu, durum indirgeme ve tasarımın başında iki boyutlu biçim daha kullanışlıdır.</li>
+    </ol>
+    <div class="gorsel">
+      <table class="ard-t">
+        <tr><th></th><th class="grp sep" colspan="2">Sonraki durum AB</th><th class="grp sep" colspan="2">Çıkış y</th></tr>
+        <tr><th>Şimdiki AB</th><th class="sep">x = 0</th><th>x = 1</th><th class="sep">x = 0</th><th>x = 1</th></tr>
+        <tr><td>00</td><td class="sep">00</td><td>01</td><td class="sep">0</td><td>0</td></tr>
+        <tr><td>01</td><td class="sep">00</td><td>11</td><td class="sep">1</td><td>0</td></tr>
+        <tr><td>10</td><td class="sep">00</td><td>10</td><td class="sep">1</td><td>0</td></tr>
+        <tr><td>11</td><td class="sep">00</td><td>10</td><td class="sep">1</td><td>0</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Durum diyagramı</h2><span class="ctx">Analiz</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">Durum tablosundaki bilgiyi grafikle gösterin.</li>
+      <li class="fragment">Her durum bir daire, içinde ikili kodu.</li>
+      <li class="fragment">Her tablo satırı bir ok: şimdiki durumdan sonraki duruma. Okun üzerinde “giriş/çıkış”, ör. $0/1$: $x = 0$ iken $y = 1$ ve bu kenarda bu geçiş olur.</li>
+      <li class="fragment">Aynı iki durum arasındaki birden fazla geçiş tek okta virgülle yazılır.</li>
+      <li class="fragment">Bu devrede $x = 1$ girişleri durumu 00 → 01 → 11 → 10 diye ilerletir ve 10'da tutar; $x = 0$ her durumu 00'a döndürür ve 00 dışındaki durumlarda $y = 1$ üretir.</li>
+      <li class="fragment sonuc">Tablo ile diyagram aynı bilgiyi taşır. Tablo hesap için, diyagram davranışı görmek için daha uygundur.</li>
+    </ol>
+    <div class="gorsel">
+      <svg class="ard-durum" data-sim="manoD" aria-label="Durum diyagramı: A, B durumları, x/y etiketli oklar"></svg>
+      <div class="ard-sim" data-sim="manoD"></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Tahtada çözelim: D flip-floplu bir devre</h2><span class="ctx">Analiz</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">$D_A = A \oplus B$, $D_B = \overline{A} + x$, $y = \overline{A}B\overline{x}$. Durum tablosunu ve diyagramı bulun; 00'dan başlayınca hangi durumlara ulaşılır?</li>
+      <li class="fragment">D flip-flopta sonraki durum giriş denklemine eşittir: $A(t+1) = A \oplus B$, $B(t+1) = \overline{A} + x$.</li>
+      <li class="fragment">00: $A^+ = 0$, $B^+ = 1$ → her iki girişte 01. &nbsp; 01: $A^+ = 1$, $B^+ = 1$ → 11; $x = 0$ iken $y = 1$.</li>
+      <li class="fragment">11: $A^+ = 0$, $B^+ = x$ → $x = 0$ ise 00, $x = 1$ ise 01. &nbsp; 10: $A^+ = 1$, $B^+ = x$ → 10 ya da 11.</li>
+      <li class="fragment">00'dan başlayınca 00 → 01 → 11 → (00 ya da 01) döngüsü oluşur; 10 durumuna hiç gelinmez.</li>
+      <li class="fragment sonuc">$y = 1$ yalnızca 01 durumunda ve $x = 0$ iken: Mealy çıkışı. Sağdaki tablo ve diyagram son adımda açılır.</li>
+    </ol>
+    <div class="gorsel fragment">
+      <div class="yan">
+        <table class="ard-t ard-tablo" data-sim="dtah"></table>
+        <svg class="ard-durum" data-sim="dtah" aria-label="Tahtada çözülen devrenin durum diyagramı" style="flex:1 1 16em"></svg>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Flip-flop giriş denklemleri</h2><span class="ctx">Analiz</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">Devre şemasında flip-flop girişlerini süren kombinasyonel kısım cebirsel olarak nasıl yazılır?</li>
+      <li class="fragment">Giriş denklemi: flip-flop girişini süren kombinasyonel devrenin Boole ifadesi. Gösterim: flip-flop girişinin harfi, alt indis olarak flip-flopun adı: $D_A$, $J_B$, $T_A$.</li>
+      <li class="fragment">Örnek: tek D flip-flop, girişler $x, y$: $D_A = A \oplus x \oplus y$.</li>
+      <li class="fragment">Giriş denklemleri ve çıkış denklemleri birlikte devreyi tamamen tanımlar; şema yeniden çizilebilir.</li>
+      <li class="fragment">D tipinde durum denklemi giriş denklemiyle aynıdır: $A(t+1) = A \oplus x \oplus y$.</li>
+      <li class="fragment sonuc">Bu devre girişlerdeki 1'lerin sayısının tek mi çift mi olduğunu biriktirir: $A$, şu ana kadar gelen bütün $x$ ve $y$ 1'lerinin paritesidir.</li>
+    </ol>
+    <div class="gorsel">
+      <div class="yan">
+        <table class="ard-t ard-tablo" data-sim="dxor"></table>
+        <div class="ard-sim" data-sim="dxor"></div>
+      </div>
+      <svg class="ard-durum" data-sim="dxor" aria-label="Tek flip-floplu devrenin durum diyagramı"></svg>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Devre ne yapıyor? Tablodan anlam çıkarmak</h2><span class="ctx">Analiz</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">$D_A = Bx$, $D_B = x$, $y = A$. Bu devrenin görevini sözle tanımlayın.</li>
+      <li class="fragment">$B(t+1) = x$: $B$, bir önceki saat çevrimindeki girişi saklar.</li>
+      <li class="fragment">$A(t+1) = Bx$: $A$, “bir önceki giriş 1'di ve şimdiki giriş de 1” bilgisini saklar.</li>
+      <li class="fragment">$y = A$: çıkış, <b>son iki giriş 1</b> olduğunda 1'dir. Bu bir “11” algılayıcısıdır (Moore, örtüşmeli).</li>
+      <li class="fragment">Diyagramda 10 durumuna 00'dan başlayınca hiç ulaşılmaz: $A = 1$ olmak için $B$ de 1 olmalıdır ve $x = 0$ gelince ikisi birden sıfırlanır.</li>
+      <li class="fragment sonuc">Analizin son adımı budur: tablo ve diyagramdan devrenin <b>ne işe yaradığını</b> çıkarmak. Panelde 1 1 0 1 1 1 dizisini deneyin.</li>
+    </ol>
+    <div class="gorsel">
+      <div class="yan">
+        <svg class="ard-durum" data-sim="d11" aria-label="11 algılayıcısının durum diyagramı" style="flex:1 1 16em"></svg>
+        <div class="ard-sim" data-sim="d11"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>JK flip-floplu devre analizi</h2><span class="ctx">Analiz</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">$J_A = B$, $K_A = B\overline{x}$, $J_B = \overline{x}$, $K_B = A \oplus x$. Durum tablosunu ve diyagramı bulun.</li>
+      <li class="fragment">D tipinin aksine, giriş denklemi doğrudan sonraki durumu vermez. İki yol var.</li>
+      <li class="fragment"><b>1. yol:</b> tabloya flip-flop giriş sütunlarını ekleyin, her satırda $J, K$ değerlerini hesaplayın ve karakteristik tabloyu uygulayın (00 korur, 01 sıfırlar, 10 kurar, 11 tümler).</li>
+      <li class="fragment">Örnek: $AB = 00$, $x = 0$: $J_A K_A = 00$ → $A$ = 0 kalır; $J_B K_B = 10$ → $B$ = 1. Sonraki durum 01.</li>
+      <li class="fragment"><b>2. yol:</b> karakteristik denkleme yerleştirin: $A(t+1) = J_A\overline{A} + \overline{K_A}A = \overline{A}B + A\overline{B} + Ax$.</li>
+      <li class="fragment">$B(t+1) = J_B\overline{B} + \overline{K_B}B = \overline{B}\,\overline{x} + ABx + \overline{A}B\overline{x}$.</li>
+      <li class="fragment sonuc">Bu devrenin çıkışı yok; diyagramda oklar yalnızca girişle etiketlenir.</li>
+    </ol>
+    <div class="gorsel">
+      <div class="yan">
+        <table class="ard-t ard-tablo" data-sim="manoJK"></table>
+        <svg class="ard-durum" data-sim="manoJK" aria-label="JK devresinin durum diyagramı" style="flex:1 1 16em"></svg>
+      </div>
+      <div class="ard-sim" data-sim="manoJK"></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>İkinci JK örneği: flip-flop girişleri</h2><span class="ctx">Analiz · Moore</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">$J_A = x$, $K_A = \overline{B}$, $J_B = A$, $K_B = \overline{x}$, çıkış $y = \overline{A}B$. Durum tablosunu bulun.</li>
+      <li class="fragment">Önce her satırda dört flip-flop girişini hesaplayın (tablodaki $J_A \ldots K_B$ sütunları).</li>
+      <li class="fragment">Sonra her flip-flop için JK kuralı: 00 korur, 01 sıfırlar, 10 kurar, 11 tümler.</li>
+      <li class="fragment">Örnek satır $AB = 00$, $x = 1$: $J_AK_A = 11$ → $A$ tümlenir: 1. $J_BK_B = 00$ → $B$ korunur: 0. Sonraki durum 10.</li>
+      <li class="fragment">Örnek satır $AB = 10$, $x = 0$: $J_AK_A = 01$ → $A = 0$. $J_BK_B = 11$ → $B$ tümlenir: 1. Sonraki durum 01.</li>
+      <li class="fragment sonuc">Çıkış yalnızca duruma bağlı ($y = \overline{A}B$): Moore. 01 durumunda $y = 1$.</li>
+    </ol>
+    <div class="gorsel">
+      <table class="ard-t ard-tablo" data-sim="jk2"></table>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>İkinci JK örneği: durum denklemleri ve diyagram</h2><span class="ctx">Analiz · Moore</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">Aynı devrenin durum denklemlerini karakteristik denklemle bulun.</li>
+      <li class="fragment">$A(t+1) = J_A\overline{A} + \overline{K_A}A = x\overline{A} + BA$.</li>
+      <li class="fragment">$B(t+1) = J_B\overline{B} + \overline{K_B}B = A\overline{B} + xB$.</li>
+      <li class="fragment">Bu denklemler tablodaki sonraki durum sütunlarını verir; iki yol aynı sonuca ulaşmalıdır (kontrol için ikisini de yapın).</li>
+      <li class="fragment">Diyagram: dört durumun hepsine 00'dan ulaşılır. Moore çıkışı daire içinde: yalnızca 01 durumunda 1.</li>
+      <li class="fragment sonuc">Panelde $x$'i değiştirip saatleyin; 01'e hangi geçişlerle gelindiğini izleyin (10'dan her girişte, 00'dan hiç).</li>
+    </ol>
+    <div class="gorsel">
+      <div class="yan">
+        <svg class="ard-durum" data-sim="jk2" aria-label="İkinci JK örneğinin durum diyagramı" style="flex:1 1 16em"></svg>
+        <div class="ard-sim" data-sim="jk2"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>T flip-floplu devre analizi</h2><span class="ctx">Analiz</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">$T_A = Bx$, $T_B = x$, $y = AB$. Devre ne yapar?</li>
+      <li class="fragment">T karakteristik denklemi $Q(t+1) = T \oplus Q$.</li>
+      <li class="fragment">$A(t+1) = (Bx) \oplus A = \overline{A}Bx + A\overline{B} + A\overline{x}$.</li>
+      <li class="fragment">$B(t+1) = x \oplus B$.</li>
+      <li class="fragment">$x = 0$: iki $T$ de 0, durum değişmez. $x = 1$: $B$ her kenarda tümlenir, $A$ yalnızca $B = 1$ iken tümlenir: 2 bitlik ikili sayıcı (00 → 01 → 10 → 11 → 00).</li>
+      <li class="fragment sonuc">Çıkış yalnızca duruma bağlı ($y = AB$): durum 11'de $y = 1$. Diyagramda çıkış durumun içine yazılır (durum/çıkış).</li>
+    </ol>
+    <div class="gorsel">
+      <div class="yan">
+        <table class="ard-t ard-tablo" data-sim="manoT"></table>
+        <svg class="ard-durum" data-sim="manoT" aria-label="T devresinin durum diyagramı" style="flex:1 1 16em"></svg>
+      </div>
+      <div class="ard-sim" data-sim="manoT"></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>T flip-floplu Mealy örneği: durum tablosu</h2><span class="ctx">Analiz · Mealy</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">$T_A = \overline{x}$, $T_B = A + x$, $y = ABx$. Durum tablosunu bulun.</li>
+      <li class="fragment">T kuralı: $T = 1$ ise bit tümlenir, $T = 0$ ise korunur. Durum denklemi $Q(t+1) = T \oplus Q$.</li>
+      <li class="fragment">$A(t+1) = \overline{x} \oplus A$: $x = 0$ iken $A$ her kenarda tümlenir, $x = 1$ iken korunur.</li>
+      <li class="fragment">$B(t+1) = (A + x) \oplus B$: $A = 0$ ve $x = 0$ dışındaki her durumda $B$ tümlenir.</li>
+      <li class="fragment">Örnek: $AB = 01$, $x = 0$: $T_A = 1$ → $A = 1$; $T_B = 0$ → $B = 1$. Sonraki durum 11.</li>
+      <li class="fragment sonuc">Çıkış $x$'e bağlı: Mealy. $y = 1$ yalnızca $AB = 11$ ve $x = 1$ satırında.</li>
+    </ol>
+    <div class="gorsel">
+      <table class="ard-t ard-tablo" data-sim="t2"></table>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>T flip-floplu Mealy örneği: diyagram</h2><span class="ctx">Analiz · Mealy</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">Diyagramda Mealy çıkışı nereye yazılır ve bu devre ne yapar?</li>
+      <li class="fragment">Mealy çıkışı okların üzerine “giriş/çıkış” olarak yazılır: 11 → 10 okunun etiketi $1/1$.</li>
+      <li class="fragment">$x = 0$ girişleri durumu 00 → 10 → 01 → 11 → 00 diye dolaştırır.</li>
+      <li class="fragment">$x = 1$ girişleri ise 00 ↔ 01 ve 10 ↔ 11 arasında gidip gelir.</li>
+      <li class="fragment">Dört durumun hepsine ulaşılır; hiçbir durum “tuzak” değildir.</li>
+      <li class="fragment sonuc">Diyagramı tablo yerine panelle doğrulayın: 11 durumundayken $x = 1$ yapın; saat vermeden çıkışın 1 olduğunu görün (Mealy).</li>
+    </ol>
+    <div class="gorsel">
+      <div class="yan">
+        <svg class="ard-durum" data-sim="t2" aria-label="T flip-floplu Mealy örneğinin durum diyagramı" style="flex:1 1 16em"></svg>
+        <div class="ard-sim" data-sim="t2"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>SR flip-floplu devre analizi</h2><span class="ctx">Analiz · Moore</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">$S_A = Bx$, $R_A = \overline{x}$, $S_B = \overline{A}x$, $R_B = A$, $y = AB$. Durum tablosunu ve diyagramı bulun.</li>
+      <li class="fragment">Önce yasak giriş kontrolü: $S_AR_A = Bx\overline{x} = 0$ ve $S_BR_B = \overline{A}xA = 0$. Hiçbir satırda $S = R = 1$ olmaz; devre geçerlidir.</li>
+      <li class="fragment">SR kuralı: 10 kurar, 01 sıfırlar, 00 korur. Durum denklemi $Q(t+1) = S + \overline{R}Q$.</li>
+      <li class="fragment">$A(t+1) = Bx + xA$, $B(t+1) = \overline{A}x + \overline{A}B$.</li>
+      <li class="fragment">$x = 0$ iken $A$ sıfırlanır; $x = 1$ ve $B = 1$ iken kurulur. $B$, $A = 1$ olduğu anda sıfırlanır.</li>
+      <li class="fragment sonuc">$y = 1$ yalnızca 11 durumunda. 11'e 01'den $x = 1$ ile gelinir ve bir saat sonra 10 ya da 00'a geçilir: tek çevrimlik bir darbe.</li>
+    </ol>
+    <div class="gorsel">
+      <div class="yan">
+        <table class="ard-t ard-tablo" data-sim="sr2"></table>
+        <svg class="ard-durum" data-sim="sr2" aria-label="SR flip-floplu devrenin durum diyagramı" style="flex:1 1 14em"></svg>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Mealy ve Moore modelleri</h2><span class="ctx">Modeller</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">Çıkışların nereden üretildiğine göre iki tür ardışıl devre vardır.</li>
+      <li class="fragment"><b>Mealy:</b> çıkış, şimdiki durumun <i>ve girişlerin</i> fonksiyonudur. Örnek: $y = (A+B)\overline{x}$. Diyagramda çıkış okun üzerinde: $x/y$.</li>
+      <li class="fragment"><b>Moore:</b> çıkış yalnızca şimdiki durumun fonksiyonudur. Örnek: $y = AB$. Diyagramda çıkış durum dairesinin içinde.</li>
+      <li class="fragment">Moore çıkışları saatle senkrondur: yalnızca flip-floplar değişince, yani saat kenarlarında değişir.</li>
+      <li class="fragment">Mealy çıkışları giriş değişince hemen değişebilir; çevrim içinde geçici (yanlış) değerler görülebilir. Doğru değer, saat kenarından hemen önce, girişler kararlıyken okunur.</li>
+      <li class="fragment sonuc">Aynı işi yapan bir Mealy makinesi genellikle daha az durumla yetinir; Moore makinesinin çıkışları ise daha temizdir.</li>
+    </ol>
+    <div class="gorsel">
+      <svg class="ard-dalga" data-dalga="manoT" aria-label="Moore devresinin zamanlama diyagramı"></svg>
+      <p class="not">Moore devresi ($T_A = Bx$, $T_B = x$, $y = AB$): $y$ yalnızca kenarlarda (kesikli çizgiler) değişir. $x = 0$ olan kenarda durum korunur.</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Giriş dizisiyle zamanlama diyagramı</h2><span class="ctx">Zamanlama</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">İlk örnek devre ($A^+ = Ax + Bx$, $B^+ = \overline{A}x$, $y = (A + B)\overline{x}$), 00'dan başlıyor. Kenarlarda görülen giriş dizisi 1 1 0 1 1 1 0 0.</li>
+      <li class="fragment">$x$ çevrimlerin ortasında değişir; flip-floplar her kenarda o anki $x$'e göre güncellenir.</li>
+      <li class="fragment">Durum dizisi: 00 → 01 → 11 → 00 → 01 → 11 → 10 → 00 → 00.</li>
+      <li class="fragment">$y = (A + B)\overline{x}$: $x$ 0'a düştüğü anda (2,5 ve 6,5) durum 00 değilse $y = 1$ olur; bir sonraki kenarda durum 00'a döner ve $y = 0$.</li>
+      <li class="fragment">$y$'nin değişim anları kenarlarla aynı değil: Mealy çıkışı girişle birlikte değişir.</li>
+      <li class="fragment sonuc">Mealy çıkışının “geçerli” değeri, kenardan hemen önceki değeridir. 3. ve 7. kenarlardan hemen önce $y = 1$: devre bu iki çevrimde 1 üretmiştir.</li>
+    </ol>
+    <div class="gorsel">
+      <svg class="ard-dalga" data-anserbest="mealyDizi" aria-label="Clk, x, A, B ve Mealy çıkışı y"></svg>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Mealy çıkışında geçici değer</h2><span class="ctx">Zamanlama</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">Devre 01 durumundayken $x$ çevrimin ortasında çok kısa bir süre 0'a düşüp geri 1 oluyor. Çıkış ne yapar?</li>
+      <li class="fragment">01 durumunda $y = (A + B)\overline{x} = \overline{x}$. $x = 0$ olduğu kısa süre boyunca $y = 1$ olur.</li>
+      <li class="fragment">Ama 2. kenarda $x$ yine 1'dir: devre 11'e geçer ve bu çevrimde “gerçek” çıkış 0'dır. Kısa darbe <b>geçici</b> (yanlış) bir değerdir.</li>
+      <li class="fragment">3,5'teki $x = 0$ ise kenara kadar sürer: 4. kenardan hemen önce $y = 1$ geçerli bir çıkıştır.</li>
+      <li class="fragment">Çözüm: Mealy çıkışını yalnızca saat kenarında okumak (çıkışı bir flip-flopla örneklemek) ya da girişleri saatle eşzamanlı tutmak.</li>
+      <li class="fragment sonuc">Moore çıkışında bu sorun yoktur: çıkış yalnızca duruma bağlıdır ve durum yalnızca kenarlarda değişir.</li>
+    </ol>
+    <div class="gorsel">
+      <svg class="ard-dalga" data-anserbest="glitch" aria-label="Kısa x darbesinin Mealy çıkışında yarattığı geçici değer"></svg>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Moore çıkışının zamanlaması</h2><span class="ctx">Zamanlama</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">Aynı giriş dizisi “11 algılayıcısına” ($D_A = Bx$, $D_B = x$, $y = A$) veriliyor. Çıkış ne zaman değişir?</li>
+      <li class="fragment">$y = A$ bir flip-flop çıkışıdır; yalnızca kenarlarda değişir.</li>
+      <li class="fragment">Durumlar: 00 → 01 → 11 → 00 → 01 → 11 → 11 → 00 → 00.</li>
+      <li class="fragment">$y = 1$: 2. kenardan 3. kenara ve 5. kenardan 7. kenara kadar. 6. kenarda üçüncü art arda 1 geldiği için $y$ 1'de kalır.</li>
+      <li class="fragment">Moore çıkışı girişten bir saat çevrimi geç tepki verir: ikinci 1, 2. kenarda görülür ve $y$ aynı kenarda 1 olur; Mealy'de bu bilgi kenardan önce çıkardı.</li>
+      <li class="fragment sonuc">Seçim: Mealy daha az durum ve daha hızlı tepki; Moore daha temiz, geçici değersiz çıkış.</li>
+    </ol>
+    <div class="gorsel">
+      <svg class="ard-dalga" data-anserbest="mooreDizi" aria-label="11 algılayıcısının zamanlama diyagramı"></svg>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Analiz prosedürü</h2><span class="ctx">Özet</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">Bir saatli ardışıl devre verildiğinde izlenecek adımlar.</li>
+      <li class="fragment">Durum değişkenlerini (flip-flop çıkışları), girişleri ve çıkışları adlandırın.</li>
+      <li class="fragment">Şemadan flip-flop giriş denklemlerini ve çıkış denklemlerini yazın.</li>
+      <li class="fragment">D tipinde giriş denklemi durum denklemidir. JK ve T tipinde giriş sütunlarını hesaplayıp karakteristik tabloyu uygulayın (ya da karakteristik denkleme yerleştirin).</li>
+      <li class="fragment">Durum tablosunu kurun: $2^{m+n}$ satır.</li>
+      <li class="fragment">Durum diyagramını çizin; Mealy mi Moore mu olduğuna göre çıkışları oklara ya da dairelere yazın.</li>
+      <li class="fragment sonuc">Diyagramdan devrenin işlevini (sayıcı, dizi algılayıcı, parite…) yorumlayın; bir giriş dizisiyle izleyerek doğrulayın.</li>
+    </ol>
+    <div class="gorsel">
+      <table class="ard-t">
+        <tr><th>Flip-flop</th><th class="sep">Karakteristik denklem</th></tr>
+        <tr><td>D</td><td class="sep">Q(t+1) = D</td></tr>
+        <tr><td>JK</td><td class="sep">Q(t+1) = JQ' + K'Q</td></tr>
+        <tr><td>T</td><td class="sep">Q(t+1) = T ⊕ Q</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Tahtada çözelim: dalga biçiminden durum geçişleri</h2><span class="ctx">Analiz</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">Devrenin içini bilmiyoruz; yalnızca $x$, $A$, $B$ dalgaları ölçülmüş (aşağıda). Kenarlarda gözlenen geçişleri durum tablosuna yazın.</li>
+      <li class="fragment">Her kenarda: kenardan önceki $AB$ ve $x$ → kenardan sonraki $AB$.</li>
+      <li class="fragment">1. kenar: $AB = 00$, $x = 1$ → 01. &nbsp; 2. kenar: 01, $x = 1$ → 11. &nbsp; 3. kenar: 11, $x = 0$ → 00.</li>
+      <li class="fragment">4–5. kenarlar 1. ve 2. kenarı tekrar eder. 6. kenar: 11, $x = 1$ → 11. 7. kenar: 11, $x = 0$ → 00. 8. kenar: 00, $x = 0$ → 00.</li>
+      <li class="fragment">Gözlenen satırlar: (00,0)→00, (00,1)→01, (01,1)→11, (11,0)→00, (11,1)→11. (01,0) ve 10 durumunun satırları bu ölçümde hiç görülmedi.</li>
+      <li class="fragment sonuc">Ölçümle analiz ancak denenen girişler kadar bilgi verir; tam tablo için devrenin denklemleri ya da her satırı deneyen bir test dizisi gerekir.</li>
+    </ol>
+    <div class="gorsel">
+      <svg class="ard-dalga" data-anserbest="mooreDizi" aria-label="Ölçülen x, A, B dalgaları"></svg>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Analizde sık yapılan hatalar</h2><span class="ctx">Özet</span></div>
+  <ol class="hata adim">
+    <li><b>JK ve T'de giriş denklemini sonraki durum sanmak:</b> yalnızca D'de $Q(t+1) = D$. JK ve T'de karakteristik denklem ya da kural uygulanır.</li>
+    <li><b>Flip-flopları sırayla güncellemek:</b> bütün flip-floplar <i>aynı</i> kenarda, <i>eski</i> değerlerle hesaplanır. $A$'nın yeni değeri $B$'nin hesabında kullanılmaz.</li>
+    <li><b>Mealy çıkışını yanlış satıra yazmak:</b> Mealy çıkışı şimdiki durum ve <i>şimdiki</i> girişle hesaplanır; sonraki durumla değil.</li>
+    <li><b>Moore diyagramında çıkışı oka yazmak:</b> Moore çıkışı daireye, Mealy çıkışı oka yazılır.</li>
+    <li><b>Ulaşılamayan durumları atlamamak ya da hiç göstermemek:</b> tabloya bütün kombinasyonlar yazılır; davranış anlatılırken başlangıç durumundan ulaşılanlar belirtilir.</li>
+    <li><b>SR devresinde yasak girişi kontrol etmemek:</b> önce $S \cdot R = 0$ olduğunu gösterin.</li>
+  </ol>
+</section>
+
+<section>
+  <div class="head"><h2>Alıştırma: devre analizi</h2><span class="ctx">Yeni soru'ya basın</span></div>
+  <div class="ard" data-tur="analiz"></div>
+</section>
+
+<section>
+  <div class="head"><h2>Alıştırma: giriş dizisini izleme</h2><span class="ctx">Yeni soru'ya basın</span></div>
+  <div class="ard" data-tur="giris-dizisi"></div>
+</section>
+
+<section>
+  <div class="head"><h2>Çalışma soruları</h2><span class="ctx">Haftanın tekrarı</span></div>
+  <ol class="adim">
+    <li>2 flip-flop ve 1 girişli bir devrenin tek boyutlu durum tablosu kaç satırdır? <span class="fragment sonuc">$2^{2+1} = 8$.</span></li>
+    <li>$D_A = A\overline{x}$, $AB = 10$, $x = 0$ için $A(t+1)$? <span class="fragment sonuc">1.</span></li>
+    <li>$J_A = B$, $K_A = 1$; $AB = 11$ için $A(t+1)$? <span class="fragment sonuc">$JK = 11$ → tümle: 0.</span></li>
+    <li>$T_B = A \oplus x$; $AB = 01$, $x = 1$ için $B(t+1)$? <span class="fragment sonuc">$T_B = 1$ → $B$ tümlenir: 0.</span></li>
+    <li>$y = A\overline{B}x$ çıkışlı devre Mealy mi Moore mu? <span class="fragment sonuc">Mealy ($x$'e bağlı).</span></li>
+    <li>Moore diyagramında 01/1 yazısı ne anlama gelir? <span class="fragment sonuc">Durum 01, bu durumdaki çıkış 1.</span></li>
+    <li>Mealy çıkışındaki geçici değer nasıl önlenir? <span class="fragment sonuc">Çıkışı saat kenarında örneklemek ya da girişleri saatle eşzamanlı değiştirmek.</span></li>
+    <li>$D_A = Bx$, $D_B = x$, $y = A$ devresi ne yapar? <span class="fragment sonuc">Son iki giriş 1 ise $y = 1$: “11” algılayıcısı (Moore).</span></li>
+  </ol>
+</section>
+
+
+</div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/reveal.js/5.1.0/reveal.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+
+<script src="assets/js/ders.js"></script>
+<script src="assets/js/ardisil.js"></script>
+<script src="assets/js/ard-analiz.js"></script>
+<script src="assets/js/ard-fsm.js"></script>
+</body>
+</html>

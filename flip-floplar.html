@@ -1,0 +1,518 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mandallar ve flip-floplar — Sayısal Tasarım</title>
+
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/reveal.js/5.1.0/reveal.min.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Source+Code+Pro:wght@400;500&family=Source+Sans+3:wght@400;600&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
+
+<link rel="stylesheet" href="assets/css/ders.css">
+<link rel="stylesheet" href="assets/css/ardisil.css">
+<meta name="yayin" content="2026-11-20T12:17:30">
+</head>
+<body>
+<div class="ders-ust"><a href="index.html">← Ders ana sayfası</a></div>
+<div class="reveal">
+<div class="slides">
+
+<section class="cover">
+  <div class="slide-body">
+    <div class="course">Sayısal tasarım · 8. hafta</div>
+    <h1>Mandallar ve flip-floplar</h1>
+    <p>Kombinasyonel devrenin çıkışı yalnızca o anki girişlere bağlıdır. Ardışıl devre bir de geçmişi hatırlar: çıkış, girişlere ve bellek elemanlarında saklanan <em>duruma</em> bağlıdır.</p>
+    <ol class="icindekiler">
+      <li>Ardışıl devreler ve saat</li>
+      <li>SR mandal (VEYADEĞİL ve VEDEĞİL), dalga biçimi</li>
+      <li>D mandal; mandal ile flip-flop farkı</li>
+      <li>Kenar tetiklemeli D flip-flop, ana-uydu yapı</li>
+      <li>Düşen kenar tetikleme</li>
+      <li>Kurulma, tutma, yayılma gecikmesi; en yüksek frekans</li>
+      <li>JK ve T flip-floplar; JK'dan D ve T</li>
+      <li>JK zamanlaması, T ile frekans bölme</li>
+      <li>Karakteristik tablo ve denklemler</li>
+      <li>Uyarma tabloları</li>
+      <li>Asenkron girişler ve dalga biçimi</li>
+      <li>Türlerin karşılaştırılması</li>
+      <li>Alıştırmalar ve çalışma soruları</li>
+    </ol>
+    <p class="keys">Adım adım çözümler için <kbd>→</kbd> ya da <kbd>Boşluk</kbd>. Konu sırası: M. Morris Mano, <em>Digital Design</em>, Bölüm 5.1–5.4.</p>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Ardışıl devreler</h2><span class="ctx">Giriş</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">Bir kombinasyonel devreye bellek eklenirse ne değişir?</li>
+      <li class="fragment">Ardışıl devre = kombinasyonel devre + bellek elemanları. Bellek elemanlarındaki ikili bilgi devrenin <b>durumu</b>dur.</li>
+      <li class="fragment">Çıkışlar ve <b>sonraki durum</b>, girişlerin ve <b>şimdiki durumun</b> fonksiyonudur.</li>
+      <li class="fragment"><b>Senkron</b> devrelerde durum yalnızca belirli anlarda, saat darbesiyle değişir. <b>Asenkron</b> devrelerde girişler değiştiği anda değişebilir.</li>
+      <li class="fragment">Saat: periyodik bir kare dalga. Bellek elemanları her darbede (ya da her kenarda) bir kez güncellenir; aradaki sürede kombinasyonel kısmın çıkışları kararlı hâle gelir.</li>
+      <li class="fragment sonuc">Senkron devrelerin bellek elemanları <b>flip-flop</b>lardır. Her flip-flop bir bit saklar; $n$ flip-flop $2^n$ durum demektir.</li>
+    </ol>
+    <div class="gorsel">
+      <svg class="ard-dalga" data-dalga="dff" aria-label="Saat, D girişi ve Q çıkışı"></svg>
+      <p class="not">Kesikli çizgiler saatin yükselen kenarları. $Q$ yalnızca bu anlarda değişir; arada $D$ ne yaparsa yapsın $Q$ sabit kalır.</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>SR mandal</h2><span class="ctx">Mandallar</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">Çapraz bağlanmış iki VEYADEĞİL kapısı bir biti nasıl saklar?</li>
+      <li class="fragment">Her kapının çıkışı diğerinin girişine geri beslenir. $S = R = 0$ iken devrenin iki kararlı durumu vardır: $Q = 1$ ya da $Q = 0$.</li>
+      <li class="fragment">$S = 1$ (set, kur): $Q = 1$ olur. $S$ tekrar 0'a dönse de $Q = 1$ kalır.</li>
+      <li class="fragment">$R = 1$ (reset, sıfırla): $Q = 0$ olur ve öyle kalır.</li>
+      <li class="fragment">$S = R = 1$: iki çıkış da 0 olur ($Q$ ve $Q'$ artık birbirinin tümleyeni değil). İkisi aynı anda 0'a dönerse sonraki durum belirsizdir. Bu giriş <b>yasaktır</b>.</li>
+      <li class="fragment sonuc">VEDEĞİL kapılarıyla kurulan $\overline{S}\,\overline{R}$ mandalında girişler aktif-düşüktür: $\overline{S} = 0$ kurar, $\overline{R} = 0$ sıfırlar, ikisinin birden 0 olması yasaktır.</li>
+    </ol>
+    <div class="gorsel">
+      <div class="ard-sim" data-sim="srmandal"></div>
+      <table class="ard-t">
+        <tr><th>S</th><th>R</th><th class="sep">Q</th><th>Q'</th><th class="sep">Anlamı</th></tr>
+        <tr><td>1</td><td>0</td><td class="sep">1</td><td>0</td><td class="sep dim">kur</td></tr>
+        <tr><td>0</td><td>0</td><td class="sep">1</td><td>0</td><td class="sep dim">S = 1'den sonra (korunur)</td></tr>
+        <tr><td>0</td><td>1</td><td class="sep">0</td><td>1</td><td class="sep dim">sıfırla</td></tr>
+        <tr><td>0</td><td>0</td><td class="sep">0</td><td>1</td><td class="sep dim">R = 1'den sonra (korunur)</td></tr>
+        <tr><td>1</td><td>1</td><td class="sep">0</td><td>0</td><td class="sep dim">yasak</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>VEDEĞİL kapılı S'R' mandal</h2><span class="ctx">Mandallar</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">Aynı bellek, çapraz bağlanmış iki VEDEĞİL kapısıyla da kurulabilir. Girişler nasıl davranır?</li>
+      <li class="fragment">VEDEĞİL kapısının bir girişi 0 ise çıkışı kesinlikle 1'dir. Bu yüzden girişler <b>aktif-düşüktür</b>: bir şey yapmak için 0 yapılır. Adları bu yüzden $\overline{S}$ ve $\overline{R}$.</li>
+      <li class="fragment">$\overline{S} = 0$, $\overline{R} = 1$: $Q = 1$ (kur). $\overline{S} = 1$, $\overline{R} = 0$: $Q = 0$ (sıfırla).</li>
+      <li class="fragment">$\overline{S} = \overline{R} = 1$: iki kapı da diğerinin çıkışını tümler; durum korunur. Bekleme durumu VEYADEĞİL mandalın tersine “11”dir.</li>
+      <li class="fragment">$\overline{S} = \overline{R} = 0$: iki çıkış da 1 olur; ikisi birden 1'e dönerse sonuç belirsizdir. Bu giriş yasaktır.</li>
+      <li class="fragment sonuc">Kural: VEYADEĞİL mandalında 1 etkili, VEDEĞİL mandalında 0 etkilidir. Tablolar birbirinin girişleri tümlenmiş hâlidir.</li>
+    </ol>
+    <div class="gorsel">
+      <div class="ard-sim" data-sim="srnand"></div>
+      <table class="ard-t">
+        <tr><th>S'</th><th>R'</th><th class="sep">Q</th><th>Q'</th><th class="sep">Anlamı</th></tr>
+        <tr><td>0</td><td>1</td><td class="sep">1</td><td>0</td><td class="sep">kur</td></tr>
+        <tr><td>1</td><td>1</td><td class="sep">1</td><td>0</td><td class="sep">S' = 0'dan sonra (korunur)</td></tr>
+        <tr><td>1</td><td>0</td><td class="sep">0</td><td>1</td><td class="sep">sıfırla</td></tr>
+        <tr><td>1</td><td>1</td><td class="sep">0</td><td>1</td><td class="sep">R' = 0'dan sonra (korunur)</td></tr>
+        <tr><td>0</td><td>0</td><td class="sep">1</td><td>1</td><td class="sep">yasak</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Tahtada çözelim: SR mandalın dalga biçimi</h2><span class="ctx">Mandallar</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">VEYADEĞİL kapılı SR mandalın girişleri şekildeki gibi değişiyor; başlangıçta $Q = 0$. $Q$'nun dalga biçimini çizin.</li>
+      <li class="fragment">Mandalda saat yoktur: $Q$, girişler değiştiği anda tepki verir.</li>
+      <li class="fragment">$t = 0{,}6$: $S = 1$ → $Q = 1$. $S$ 0'a dönünce $Q = 1$ kalır.</li>
+      <li class="fragment">$t = 2$: $R = 1$ → $Q = 0$ ve öyle kalır.</li>
+      <li class="fragment">$t = 3{,}4$: $S = 1$ → $Q = 1$. $t = 4{,}6$'daki ikinci $S$ darbesi bir şey değiştirmez: $Q$ zaten 1.</li>
+      <li class="fragment">$t = 5{,}6$: $R = 1$ → $Q = 0$.</li>
+      <li class="fragment sonuc">Sonuç aşağıda. $S$ ve $R$ hiç aynı anda 1 olmadığı için yasak durum oluşmadı.</li>
+    </ol>
+    <div class="gorsel">
+      <svg class="ard-dalga" data-serbest="srSoru" aria-label="S ve R girişleri; Q bilinmiyor"></svg>
+      <div class="fragment"><svg class="ard-dalga" data-serbest="srCevap" aria-label="S, R ve çözülmüş Q dalga biçimi"></svg></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>D mandal</h2><span class="ctx">Mandallar</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">SR mandalın yasak girişini ortadan kaldırın ve ne zaman yazılacağını bir kontrol girişiyle belirleyin.</li>
+      <li class="fragment">SR mandalın önüne iki VEDEĞİL kapısı ve bir DEĞİL kapısı konur: $S = D$, $R = \overline{D}$. Böylece $S$ ve $R$ hiçbir zaman ikisi birden 1 olamaz.</li>
+      <li class="fragment">$En = 0$: VEDEĞİL kapıları kapalı, mandal durumu korur.</li>
+      <li class="fragment">$En = 1$: $Q = D$. Mandal <b>saydamdır</b>: $D$ değiştikçe $Q$ da değişir.</li>
+      <li class="fragment">Sorun: $En = 1$ olduğu sürece çıkış girişi izler. Bir mandalın çıkışı (kombinasyonel bir yoldan) başka bir mandalın girişine bağlıysa, aynı darbe süresinde değişiklik zincirleme ilerleyebilir.</li>
+      <li class="fragment sonuc">Çözüm: durumu bir darbe <i>süresince</i> değil, saatin bir <i>kenarında</i> değiştiren flip-floplar.</li>
+    </ol>
+    <div class="gorsel">
+      <div class="ard-sim" data-sim="dmandal"></div>
+      <p class="not">$En = 1$ iken $D$'yi değiştirin: $Q$ hemen izler. $En = 0$ yapıp $D$'yi değiştirin: $Q$ korunur.</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Mandal ile flip-flop arasındaki fark</h2><span class="ctx">Zamanlama</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">Aynı $D$ girişi bir D mandala ($En = Clk$) ve kenar tetiklemeli bir D flip-flopa veriliyor. Çıkışlar neden farklı?</li>
+      <li class="fragment">Mandal <b>seviyeye</b> duyarlıdır: $Clk = 1$ olduğu sürece $Q$, $D$'yi izler. 1. darbe sırasında $D$ 0'a düşünce ($t = 1{,}25$) mandal çıkışı da düşer.</li>
+      <li class="fragment">Flip-flop <b>kenara</b> duyarlıdır: $D$ yalnızca yükselen kenar anında örneklenir. 1. kenarda $D = 1$ → $Q = 1$; darbe sırasındaki değişim görülmez.</li>
+      <li class="fragment">2. kenarda $D = 1$ (1,75'te 1 olmuştu) → flip-flop 1'de kalır; mandal ise 2,2'de yine $D$'yi izleyip 0 olur.</li>
+      <li class="fragment">3. kenarda $D = 0$ → flip-flop 0 olur. 4. darbede mandal $D$'nin bütün iniş çıkışlarını izler, flip-flop yalnızca 4. kenardaki 1'i alır.</li>
+      <li class="fragment sonuc">Senkron devrelerde flip-flop kullanılır: her saat çevriminde her bellek elemanı tam bir kez ve aynı anda güncellenir.</li>
+    </ol>
+    <div class="gorsel">
+      <svg class="ard-dalga" data-serbest="mandalFF" aria-label="Clk, D, mandal çıkışı ve flip-flop çıkışı"></svg>
+      <p class="not">Kesikli çizgiler yükselen kenarlar. “Q mandal” saat yüksekken $D$'yi izler; “Q ff” yalnızca kenarlarda değişir.</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Kenar tetiklemeli D flip-flop</h2><span class="ctx">Flip-floplar</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">Durumu yalnızca saatin yükselen kenarında değiştiren bir bellek elemanı kurun.</li>
+      <li class="fragment">Ana-uydu (master-slave) yapı: iki D mandal arka arkaya; birincisi $Clk = 0$ iken, ikincisi $Clk = 1$ iken saydam.</li>
+      <li class="fragment">$Clk = 0$: ana mandal $D$'yi izler, uydu mandal kilitli. $Clk$ 0'dan 1'e geçince ana mandal kilitlenir ve uydu, ana mandalın o anki değerini çıkışa verir.</li>
+      <li class="fragment">Sonuç: $Q$ yalnızca yükselen kenarda, $D$'nin <i>o andaki</i> değerini alır: $Q(t+1) = D$.</li>
+      <li class="fragment">Kenardan önce $D$ bir süre kararlı olmalıdır (kurulma zamanı, $t_s$) ve kenardan sonra bir süre değişmemelidir (tutma zamanı, $t_h$).</li>
+      <li class="fragment sonuc">Grafik sembolde saat girişindeki küçük üçgen kenar tetiklemeyi, önündeki daire düşen kenarı gösterir.</li>
+    </ol>
+    <div class="gorsel">
+      <div class="ard-sim" data-sim="dff"></div>
+      <p class="not">$D$'yi istediğiniz kadar değiştirin: $Q$ yalnızca “Saat ↑” düğmesine basınca güncellenir.</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Ana-uydu yapı adım adım</h2><span class="ctx">Flip-floplar</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">İki D mandalla kurulan kenar tetiklemeli flip-flopun iç sinyali $Y$ (ana mandalın çıkışı) nasıl değişir?</li>
+      <li class="fragment">Ana mandalın etkinleştirme girişine $\overline{Clk}$, uydu mandalınkine $Clk$ bağlanır. İkisi hiçbir zaman aynı anda saydam değildir.</li>
+      <li class="fragment">$Clk = 0$: ana mandal saydam, $Y$ $D$'yi izler. Uydu kilitli, $Q$ değişmez.</li>
+      <li class="fragment">$Clk$ 0 → 1: ana mandal kilitlenir; $Y$, kenardan hemen önceki $D$ değerinde donar. Uydu saydam olur ve $Q \leftarrow Y$.</li>
+      <li class="fragment">$Clk = 1$ iken $D$ değişse de (ör. $t = 1{,}25$ ve $t = 2{,}2$) $Y$ değişmez, dolayısıyla $Q$ da değişmez.</li>
+      <li class="fragment sonuc">$Q$ dalgası bir önceki slayttaki kenar tetiklemeli flip-flopun dalgasıyla aynıdır: iki mandal birlikte bir kenar tetiklemeli flip-flop gibi davranır.</li>
+    </ol>
+    <div class="gorsel">
+      <svg class="ard-dalga" data-serbest="anaUydu" aria-label="Clk, D, ana mandal çıkışı Y ve uydu çıkışı Q"></svg>
+      <table class="ard-t">
+        <tr><th>Clk</th><th class="sep">Ana mandal</th><th class="sep">Uydu mandal</th></tr>
+        <tr><td>0</td><td class="sep">saydam: Y = D</td><td class="sep">kilitli: Q korunur</td></tr>
+        <tr><td>1</td><td class="sep">kilitli: Y korunur</td><td class="sep">saydam: Q = Y</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Düşen kenar tetiklemeli flip-flop</h2><span class="ctx">Flip-floplar</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">Bazı flip-floplar saatin 1 → 0 geçişinde (düşen kenarda) tetiklenir. Aynı $D$ girişiyle çıkış nasıl değişir?</li>
+      <li class="fragment">Grafik sembolde saat girişinin önünde küçük bir daire (tümleyen) bulunur; üçgen kenar tetiklemeyi gösterir.</li>
+      <li class="fragment">İç yapıda ana-uydu mandalların etkinleştirme girişleri yer değiştirir: ana mandal $Clk = 1$ iken saydamdır.</li>
+      <li class="fragment">Yükselen kenarlı flip-flop $D$'yi $t = 1, 2, 3, 4$ anlarında; düşen kenarlı flip-flop $t = 1{,}5;\ 2{,}5;\ 3{,}5;\ 4{,}5$ anlarında örnekler.</li>
+      <li class="fragment">Bu yüzden aynı giriş farklı çıkış verir: $t = 1$'de $D = 1$ olduğu için $Q(\uparrow) = 1$, ama $t = 1{,}5$'te $D$ çoktan 0'a düşmüştür ve $Q(\downarrow)$ 0 kalır.</li>
+      <li class="fragment sonuc">Bir sistemde bütün flip-floplar aynı kenarda tetiklenmelidir; karışık kullanım ancak bilinçli tasarımla yapılır.</li>
+    </ol>
+    <div class="gorsel">
+      <svg class="ard-dalga" data-serbest="dusen" aria-label="Yükselen ve düşen kenar tetiklemeli flip-flop çıkışları"></svg>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Kurulma, tutma ve yayılma gecikmesi</h2><span class="ctx">Zamanlama</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">Flip-flop, kenar anındaki $D$ değerini güvenle yakalayabilmek için ne ister?</li>
+      <li class="fragment"><b>Kurulma zamanı</b> $t_s$: $D$, kenardan en az $t_s$ önce kararlı olmalıdır.</li>
+      <li class="fragment"><b>Tutma zamanı</b> $t_h$: $D$, kenardan sonra en az $t_h$ süre değişmemelidir. Gri bantlar bu “dokunulmaz” pencereleri gösteriyor.</li>
+      <li class="fragment"><b>Yayılma gecikmesi</b> $t_{pd}$: kenardan sonra $Q$'nun yeni değere ulaşması için geçen süre.</li>
+      <li class="fragment">3. kenarda $D$ pencerenin içinde değişiyor: kurulma zamanı ihlal edilmiş. $Q$ bir süre belirsiz kalır (yarı kararlı durum) ve 0'a da 1'e de düşebilir.</li>
+      <li class="fragment sonuc">Tasarımcının görevi, bütün sinyallerin bu pencerelerin dışında değişmesini sağlamaktır; saat frekansının üst sınırı buradan gelir.</li>
+    </ol>
+    <div class="gorsel">
+      <svg class="ard-dalga" data-serbest="kurulma" aria-label="Kurulma ve tutma pencereleri, ihlal ve belirsiz Q"></svg>
+      <p class="not">Gri bantlar her kenardaki kurulma + tutma penceresi. Soru işaretli bölge: yarı kararlı (belirsiz) çıkış.</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Tahtada çözelim: en yüksek saat frekansı</h2><span class="ctx">Zamanlama</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">Bir flip-flopun çıkışı bir kombinasyonel devreden geçip yine bir flip-flopun girişine gidiyor. $t_{pd} = 3$ ns, kombinasyonel gecikme $t_{komb} = 10$ ns, $t_s = 2$ ns, $t_h = 1$ ns. Saat en fazla kaç MHz olabilir?</li>
+      <li class="fragment">Bir kenardan sonra sinyal şu yolu izler: flip-flop çıkışı ($t_{pd}$) → kombinasyonel devre ($t_{komb}$) → sonraki flip-flopun girişi. Bir sonraki kenardan $t_s$ önce orada olmalıdır.</li>
+      <li class="fragment">Koşul: $T \geq t_{pd} + t_{komb} + t_s = 3 + 10 + 2 = 15$ ns.</li>
+      <li class="fragment">$f_{max} = 1 / T = 1 / 15\,\text{ns} \approx 66{,}7$ MHz.</li>
+      <li class="fragment">Tutma koşulu: en kısa yol, $t_h$'den uzun olmalıdır. Kombinasyonel devrenin en kısa gecikmesi 2 ns ise $3 + 2 = 5 \geq 1$ ns: sağlanıyor.</li>
+      <li class="fragment sonuc">Devreyi hızlandırmak için en uzun kombinasyonel yol kısaltılır; tutma ihlali ise saat frekansıyla düzelmez, yola gecikme eklenerek düzeltilir.</li>
+    </ol>
+    <div class="gorsel">
+      <table class="ard-t">
+        <tr><th>Parametre</th><th class="sep">Değer</th></tr>
+        <tr><td>$t_{pd}$ (Clk → Q)</td><td class="sep">3 ns</td></tr>
+        <tr><td>$t_{komb}$ (en uzun)</td><td class="sep">10 ns</td></tr>
+        <tr><td>$t_s$</td><td class="sep">2 ns</td></tr>
+        <tr><td>$t_h$</td><td class="sep">1 ns</td></tr>
+        <tr><td>En kısa $t_{komb}$</td><td class="sep">2 ns</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>JK ve T flip-floplar</h2><span class="ctx">Flip-floplar</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">Bir D flip-flopun girişine kombinasyonel mantık eklenerek başka flip-flop türleri elde edilir.</li>
+      <li class="fragment"><b>JK:</b> $J$ kurar, $K$ sıfırlar; $J = K = 0$ durumu korur. SR'den farkı: $J = K = 1$ yasak değildir, durumu <b>tümler</b>.</li>
+      <li class="fragment">D flip-flopla: $D = J\overline{Q} + \overline{K}Q$.</li>
+      <li class="fragment"><b>T (toggle):</b> $T = 0$ iken değişmez, $T = 1$ iken her kenarda tümlenir.</li>
+      <li class="fragment">D flip-flopla: $D = T \oplus Q$. JK flip-flopla: $J = K = T$.</li>
+      <li class="fragment sonuc">T flip-floplar ikili sayıcıların temel elemanıdır: $T = 1$ olan bir flip-flop her kenarda tümlenir, yani saatin frekansını ikiye böler.</li>
+    </ol>
+    <div class="gorsel">
+      <div class="yan">
+        <div class="ard-sim" data-sim="jkff"></div>
+        <div class="ard-sim" data-sim="tff"></div>
+      </div>
+      <svg class="ard-dalga" data-dalga="jkff" aria-label="JK flip-flop örnek dalga biçimi"></svg>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>JK flip-floptan D ve T elde etme</h2><span class="ctx">Flip-floplar</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">Elimizde yalnızca JK flip-flop var. D ve T flip-flop gibi nasıl kullanırız?</li>
+      <li class="fragment"><b>T için:</b> $J = K = T$. $T = 0$ → $JK = 00$, durum korunur; $T = 1$ → $JK = 11$, tümler.</li>
+      <li class="fragment"><b>D için:</b> $J = D$, $K = \overline{D}$. $D = 1$ → $JK = 10$, kurar; $D = 0$ → $JK = 01$, sıfırlar. Bir DEĞİL kapısı yeter.</li>
+      <li class="fragment">Kontrol: karakteristik denklemde yerine koyalım. $J = K = T$: $Q(t+1) = T\overline{Q} + \overline{T}Q = T \oplus Q$. $J = D$, $K = \overline{D}$: $Q(t+1) = D\overline{Q} + DQ = D$.</li>
+      <li class="fragment">Tersi de mümkün: D flip-flopla T için $D = T \oplus Q$, JK için $D = J\overline{Q} + \overline{K}Q$.</li>
+      <li class="fragment sonuc">JK en genel türdür: girişlerine uygun kombinasyonel devre konarak diğer türlerin hepsi elde edilir. Rastgele dönüşüm alıştırması sunumun sonunda.</li>
+    </ol>
+    <div class="gorsel">
+      <table class="ard-t">
+        <tr><th>İstenen</th><th class="sep">JK ile</th><th class="sep">D ile</th></tr>
+        <tr><td>D</td><td class="sep">$J = D,\ K = \overline{D}$</td><td class="sep">—</td></tr>
+        <tr><td>T</td><td class="sep">$J = K = T$</td><td class="sep">$D = T \oplus Q$</td></tr>
+        <tr><td>JK</td><td class="sep">—</td><td class="sep">$D = J\overline{Q} + \overline{K}Q$</td></tr>
+        <tr><td>SR</td><td class="sep">$J = S,\ K = R$</td><td class="sep">$D = S + \overline{R}Q$</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Tahtada çözelim: JK flip-flopun zamanlaması</h2><span class="ctx">Flip-floplar</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">Pozitif kenar tetiklemeli JK flip-flop, başlangıçta $Q = 0$. Her kenardan sonraki $Q$ değerini bulun.</li>
+      <li class="fragment">Her kenarda o andaki $J, K$'ye bakılır: 00 korur, 01 sıfırlar, 10 kurar, 11 tümler.</li>
+      <li class="fragment">1. kenar $JK = 10$ → 1. &nbsp; 2. kenar $01$ → 0. &nbsp; 3. kenar $11$ → tümle: 1.</li>
+      <li class="fragment">4. kenar $10$ → 1 (zaten 1). &nbsp; 5. kenar $01$ → 0. &nbsp; 6. kenar $11$ → tümle: 1.</li>
+      <li class="fragment">7. kenar $10$ → 1. &nbsp; 8. kenar $00$ → korur: 1.</li>
+      <li class="fragment sonuc">$Q$: 1, 0, 1, 1, 0, 1, 1, 1. Kenarlar arasında $J$ ve $K$ ne yaparsa yapsın $Q$ değişmez.</li>
+    </ol>
+    <div class="gorsel">
+      <svg class="ard-dalga" data-dalga="jkSoru" aria-label="J ve K girişleri, Q bilinmiyor"></svg>
+      <div class="fragment"><svg class="ard-dalga" data-dalga="jkCevap" aria-label="Çözülmüş Q dalgası"></svg></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>T flip-floplarla frekans bölme</h2><span class="ctx">Flip-floplar</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">$T_0 = 1$ ve $T_1 = Q_0$ olan iki T flip-flop aynı saatle sürülüyor. $Q_0$ ve $Q_1$ nasıl değişir?</li>
+      <li class="fragment">$T_0 = 1$: $Q_0$ her kenarda tümlenir. İki kenarda bir tam periyot yapar: frekansı saatin yarısıdır.</li>
+      <li class="fragment">$T_1 = Q_0$: $Q_1$ yalnızca kenardan önce $Q_0 = 1$ ise tümlenir; yani her iki kenarda bir.</li>
+      <li class="fragment">Kenar kenar: $Q_0Q_1$ = 10, 01, 11, 00, 10, … ($Q_1Q_0$ olarak okunursa 01, 10, 11, 00: ikili sayma).</li>
+      <li class="fragment">$Q_1$'in frekansı saatin dörtte biridir.</li>
+      <li class="fragment sonuc">Bu, ikili sayıcının çekirdeğidir; sayıcılar 11. ve 12. haftada ayrıntılı.</li>
+    </ol>
+    <div class="gorsel">
+      <svg class="ard-dalga" data-dalga="tBolme" aria-label="Saat, Q0 ve Q1: ikiye ve dörde bölme"></svg>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Karakteristik tablo ve denklemler</h2><span class="ctx">Flip-floplar</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">Bir flip-flopun davranışı: girişler ve $Q(t)$ verildiğinde $Q(t+1)$ ne olur?</li>
+      <li class="fragment">$Q(t)$: saat kenarından önceki durum. $Q(t+1)$: kenardan sonraki durum.</li>
+      <li class="fragment">D: $Q(t+1) = D$</li>
+      <li class="fragment">JK: $Q(t+1) = J\overline{Q} + \overline{K}Q$</li>
+      <li class="fragment">T: $Q(t+1) = T \oplus Q = T\overline{Q} + \overline{T}Q$</li>
+      <li class="fragment">SR: $Q(t+1) = S + \overline{R}Q$, koşul $SR = 0$.</li>
+      <li class="fragment sonuc">Bu denklemler, ardışıl devre <i>analizinde</i> durum denklemlerini yazmak için kullanılır (9. hafta).</li>
+    </ol>
+    <div class="gorsel">
+      <div class="yan">
+        <table class="ard-t">
+          <tr><th>J</th><th>K</th><th class="sep">Q(t+1)</th><th></th></tr>
+          <tr><td>0</td><td>0</td><td class="sep">Q(t)</td><td class="dim">değişmez</td></tr>
+          <tr><td>0</td><td>1</td><td class="sep">0</td><td class="dim">sıfırla</td></tr>
+          <tr><td>1</td><td>0</td><td class="sep">1</td><td class="dim">kur</td></tr>
+          <tr><td>1</td><td>1</td><td class="sep">Q'(t)</td><td class="dim">tümle</td></tr>
+        </table>
+        <table class="ard-t">
+          <tr><th>T</th><th class="sep">Q(t+1)</th><th></th></tr>
+          <tr><td>0</td><td class="sep">Q(t)</td><td class="dim">değişmez</td></tr>
+          <tr><td>1</td><td class="sep">Q'(t)</td><td class="dim">tümle</td></tr>
+        </table>
+        <table class="ard-t">
+          <tr><th>D</th><th class="sep">Q(t+1)</th><th></th></tr>
+          <tr><td>0</td><td class="sep">0</td><td class="dim">sıfırla</td></tr>
+          <tr><td>1</td><td class="sep">1</td><td class="dim">kur</td></tr>
+        </table>
+      </div>
+      <div class="ard-sim" data-sim="srff"></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Karakteristik denklemi haritadan bulmak</h2><span class="ctx">Flip-floplar</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">JK flip-flopun karakteristik denklemi $Q(t+1) = J\overline{Q} + \overline{K}Q$ nereden gelir?</li>
+      <li class="fragment">$Q(t+1)$'i $J, K, Q(t)$'nin fonksiyonu olarak yazalım (değişken sırası $J, K, Q$).</li>
+      <li class="fragment">$Q(t+1) = 1$ olan satırlar: 001 (korur, $Q = 1$), 100 ve 101 (kurar), 110 (tümler, $Q = 0$ → 1). Yani $\sum m(1, 4, 5, 6)$.</li>
+      <li class="fragment">Haritada 4 ve 6 bir ikili: $J\overline{Q}$. 1 ve 5 bir ikili: $\overline{K}Q$.</li>
+      <li class="fragment">SR için aynı yol: $\sum m(1, 4, 5)$, yasak 110 ve 111 önemsiz → $Q(t+1) = S + \overline{R}Q$.</li>
+      <li class="fragment sonuc">Sağdaki haritada JK'nın denklemini kendiniz gruplayarak bulun.</li>
+    </ol>
+    <div class="gorsel">
+      <div class="kmap" data-vars="J,K,Q" data-minterms="1,4,5,6"></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Uyarma tabloları</h2><span class="ctx">Flip-floplar</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">Tersi soru: $Q(t) \to Q(t+1)$ geçişi isteniyorsa girişler ne olmalı? Bu tablo ardışıl devre <i>tasarımında</i> kullanılır.</li>
+      <li class="fragment">D: $D = Q(t+1)$. Geçişten bağımsız, çok basit.</li>
+      <li class="fragment">T: durum değişecekse $T = 1$, değişmeyecekse $T = 0$.</li>
+      <li class="fragment">JK, $0 \to 0$: $J = 0$ olmalı; $K$ ne olursa olsun Q = 0 kalır (sıfırla ya da koru). Yani $J = 0$, $K = X$.</li>
+      <li class="fragment">JK, $0 \to 1$: kur ($J=1,K=0$) ya da tümle ($J=K=1$): $J = 1$, $K = X$. Benzer biçimde $1 \to 0$: $J = X$, $K = 1$; $1 \to 1$: $J = X$, $K = 0$.</li>
+      <li class="fragment sonuc">X'ler (önemsiz terimler) haritada büyük gruplar oluşturur; bu yüzden JK ile tasarım genellikle en sade giriş denklemlerini verir.</li>
+    </ol>
+    <div class="gorsel">
+      <table class="ard-t">
+        <tr><th>Q(t)</th><th>Q(t+1)</th><th class="sep">D</th><th class="sep">T</th><th class="sep">J</th><th>K</th><th class="sep">S</th><th>R</th></tr>
+        <tr><td>0</td><td>0</td><td class="sep">0</td><td class="sep">0</td><td class="sep">0</td><td>X</td><td class="sep">0</td><td>X</td></tr>
+        <tr><td>0</td><td>1</td><td class="sep">1</td><td class="sep">1</td><td class="sep">1</td><td>X</td><td class="sep">1</td><td>0</td></tr>
+        <tr><td>1</td><td>0</td><td class="sep">0</td><td class="sep">1</td><td class="sep">X</td><td>1</td><td class="sep">0</td><td>1</td></tr>
+        <tr><td>1</td><td>1</td><td class="sep">1</td><td class="sep">0</td><td class="sep">X</td><td>0</td><td class="sep">X</td><td>0</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Asenkron girişler</h2><span class="ctx">Flip-floplar</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">Sistem açıldığında flip-flopların durumu bilinmez. Saatten bağımsız olarak başlangıç durumu nasıl verilir?</li>
+      <li class="fragment">Doğrudan kurma (preset, $PR$) ve doğrudan sıfırlama (clear, $CLR$) girişleri saati beklemeden etkili olur.</li>
+      <li class="fragment">Genellikle aktif-düşüktür: $\overline{CLR} = 0$ olduğu anda $Q = 0$.</li>
+      <li class="fragment">Bu girişler etkin değilken ($\overline{PR} = \overline{CLR} = 1$) flip-flop normal, saatli çalışır.</li>
+      <li class="fragment sonuc">Tipik kullanım: bütün flip-flopların $\overline{CLR}$ girişleri tek bir “reset” hattına bağlanır; açılışta sistem bilinen bir duruma (çoğunlukla 0) getirilir.</li>
+    </ol>
+    <div class="gorsel">
+      <table class="ard-t">
+        <tr><th>PR'</th><th>CLR'</th><th>Clk</th><th>D</th><th class="sep">Q</th><th class="sep"></th></tr>
+        <tr><td>0</td><td>1</td><td>X</td><td>X</td><td class="sep">1</td><td class="sep dim">doğrudan kur</td></tr>
+        <tr><td>1</td><td>0</td><td>X</td><td>X</td><td class="sep">0</td><td class="sep dim">doğrudan sıfırla</td></tr>
+        <tr><td>1</td><td>1</td><td>↑</td><td>0</td><td class="sep">0</td><td class="sep dim">normal</td></tr>
+        <tr><td>1</td><td>1</td><td>↑</td><td>1</td><td class="sep">1</td><td class="sep dim">normal</td></tr>
+        <tr><td>0</td><td>0</td><td>X</td><td>X</td><td class="sep">?</td><td class="sep dim">kullanılmaz</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Asenkron sıfırlamanın dalga biçimi</h2><span class="ctx">Flip-floplar</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">Aktif-düşük $\overline{CLR}$ girişli bir D flip-flopta $\overline{CLR}$ iki kez kısa süre 0 yapılıyor. $Q$ nasıl değişir?</li>
+      <li class="fragment">1. kenarda $D = 1$ → $Q = 1$. 2. kenarda da $D = 1$, $Q = 1$ kalır.</li>
+      <li class="fragment">$t = 2{,}25$: $\overline{CLR} = 0$. Saat beklenmeden $Q = 0$ olur.</li>
+      <li class="fragment">$\overline{CLR}$ 1'e döndükten sonra flip-flop yeniden saatli çalışır: 3. kenarda $D = 1$ → $Q = 1$; 4. kenarda $D = 0$ → 0; 5. kenarda $D = 1$ → 1.</li>
+      <li class="fragment">$t = 5{,}2$: kısa bir $\overline{CLR}$ darbesi $Q$'yu yine hemen sıfırlar; 6. kenarda $D = 1$ ile tekrar 1 olur.</li>
+      <li class="fragment sonuc">Asenkron girişler saatten bağımsızdır ve önceliklidir. Bu yüzden yalnızca başlangıç ayarı ve acil sıfırlama için kullanılır; normal işlemde saatli girişler kullanılır.</li>
+    </ol>
+    <div class="gorsel">
+      <svg class="ard-dalga" data-serbest="asenkron" aria-label="Clk, D, CLR' ve Q"></svg>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Flip-flop türlerinin karşılaştırılması</h2><span class="ctx">Özet</span></div>
+  <table class="ard-t">
+    <tr><th>Tür</th><th class="sep">Giriş</th><th class="sep">Karakteristik denklem</th><th class="sep">Uyarmada</th><th class="sep">Tipik kullanım</th></tr>
+    <tr><td>D</td><td class="sep">1</td><td class="sep">$Q(t+1) = D$</td><td class="sep">$D = Q(t+1)$, X yok</td><td class="sep">yazmaçlar, bellek, genel tasarım</td></tr>
+    <tr><td>T</td><td class="sep">1</td><td class="sep">$Q(t+1) = T \oplus Q$</td><td class="sep">değişecekse 1</td><td class="sep">sayıcılar, frekans bölücüler</td></tr>
+    <tr><td>JK</td><td class="sep">2</td><td class="sep">$Q(t+1) = J\overline{Q} + \overline{K}Q$</td><td class="sep">yarısı X: sade denklemler</td><td class="sep">elle tasarımda en esnek tür</td></tr>
+    <tr><td>SR</td><td class="sep">2</td><td class="sep">$Q(t+1) = S + \overline{R}Q$, $SR = 0$</td><td class="sep">X var; $S = R = 1$ yasak</td><td class="sep">mandallar, anahtar sıçramasını giderme</td></tr>
+  </table>
+  <p class="not">Bugünkü tümleşik devrelerde ve FPGA'larda temel eleman D flip-floptur; diğer türler, girişine eklenen kapılarla D'den elde edilir.</p>
+</section>
+
+<section>
+  <div class="head"><h2>Alıştırma: zamanlama diyagramı</h2><span class="ctx">Yeni soru'ya basın</span></div>
+  <div class="ard" data-tur="zamanlama"></div>
+</section>
+
+<section>
+  <div class="head"><h2>Alıştırma: uyarma tablosu</h2><span class="ctx">Yeni soru'ya basın</span></div>
+  <div class="ard" data-tur="uyarma"></div>
+</section>
+
+<section>
+  <div class="head"><h2>Alıştırma: flip-flop dönüşümü</h2><span class="ctx">Yeni soru'ya basın</span></div>
+  <div class="ard" data-tur="donusum"></div>
+</section>
+
+<section>
+  <div class="head"><h2>Çalışma soruları</h2><span class="ctx">Haftanın tekrarı</span></div>
+  <ol class="adim">
+    <li>Mandal ile flip-flop arasındaki temel fark nedir? <span class="fragment sonuc">Mandal seviyeye duyarlıdır (etkinken girişi izler), flip-flop yalnızca saat kenarında durum değiştirir.</span></li>
+    <li>VEYADEĞİL ve VEDEĞİL kapılı SR mandallarında yasak giriş nedir? <span class="fragment sonuc">VEYADEĞİL: $S = R = 1$. VEDEĞİL: $\overline{S} = \overline{R} = 0$.</span></li>
+    <li>D mandal SR mandalın hangi sorununu çözer? <span class="fragment sonuc">$S = D$, $R = \overline{D}$ olduğundan yasak giriş hiç oluşamaz.</span></li>
+    <li>JK flip-flopta $Q = 1$, $J = 1$, $K = 1$; kenardan sonra $Q$? <span class="fragment sonuc">0 (tümler).</span></li>
+    <li>T flip-flopla D flip-flop gibi çalışmak için $T$ ne olmalı? <span class="fragment sonuc">$T = D \oplus Q$.</span></li>
+    <li>JK uyarma tablosunda $0 \to 1$ geçişi için gereken girişler? <span class="fragment sonuc">$J = 1$, $K = X$.</span></li>
+    <li>$t_{pd} = 4$ ns, $t_{komb} = 12$ ns, $t_s = 4$ ns. En yüksek saat frekansı? <span class="fragment sonuc">$T \geq 20$ ns → 50 MHz.</span></li>
+    <li>Asenkron girişler neden normal işlemde kullanılmaz? <span class="fragment sonuc">Saatten bağımsız etki ettikleri için devre senkron olmaktan çıkar; yalnızca başlangıç ve sıfırlama içindir.</span></li>
+  </ol>
+</section>
+
+
+</div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/reveal.js/5.1.0/reveal.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+
+<script src="assets/js/ders.js"></script>
+<script src="assets/js/ardisil.js"></script>
+<script src="assets/js/ard-ff.js"></script>
+</body>
+</html>

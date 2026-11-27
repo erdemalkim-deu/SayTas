@@ -1,5 +1,5 @@
 @import url("ortak.css");   /* ortak ders temeli: ~/.claude/ders-tasarim/ (uygula.py kopyalar) */
-/* Sayısal Tasarım — ortak slayt stilleri (kombinasyonel-mantik.html'den ayrıldı) */
+/* Sayısal Tasarım — ortak slayt stilleri (eski vize sayfasından ayrıldı) */
   :root {
     --accent-ink: #ffffff;
     --ok-bg: #e6f4ec;

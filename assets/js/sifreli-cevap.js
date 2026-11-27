@@ -1,5 +1,8 @@
-/* Sayısal Tasarım — şifreli cevap denetimi (yalnız yayın sürümünde bulunur)
-   .araclar/yayinla.py, kaynakta data-beklenen işaretli cevapları şifreler ve bu dosyayı ekler.
+/* =====================================================================
+   DERS ORTAK TEMELİ — şifreli cevap ve hoca kilidi (yalnız yayın sürümünde)
+   Asıl dosya: ~/.claude/ders-tasarim/yayin/sifreli-cevap.js
+   Derslerdeki kopyaları uygula.py yazar; kopyada değişiklik yapmayın.
+   (Derste .araclar/yayin-ek/ altında durur; yayinla.py yayına ekler.)
 
    Yöntem (Python tarafıyla birebir aynı):
      norm(x)      küçük harf (Türkçe), boşluklar silinir, ondalık virgül → nokta
@@ -8,7 +11,21 @@
      etiket       HMAC-SHA256(anahtar_doğrulama, şifreli) ilk 16 bayt
      parça denetimi  PBKDF2(norm(parça), tuz ‖ sıra, PARCA_YINELEME) ilk 8 bayt (hangi parçanın yanlış olduğunu söylemek için)
    Doğru cevap girilmeden açıklama çözülemez; sayfa kaynağında cevap düz metin olarak yoktur.
-   Tarayıcının Web Crypto'su HTTPS gerektirdiği için SHA-256, HMAC ve PBKDF2 burada saf JavaScript'tir. */
+
+   Hoca kilidi (data-hoca):
+     KH           PBKDF2-HMAC-SHA256(parola, ders tuzu, i) → 32 bayt  (<meta name="hoca-anahtar" content='{"s","i","d"}'>)
+     doğrulama    HMAC(KH, "ders-hoca-dogrulama") ilk 16 bayt = d
+     kutu         kŞ = HMAC(KH, b‖01), kM = HMAC(KH, b‖02); içerik = akış(kŞ) XOR c; etiket = HMAC(kM, c) ilk 16 bayt
+   Açma: hoca sayfayı adresin sonuna ?code=PAROLA ekleyerek açar (kod adres çubuğundan silinir). Kod yoksa ya da
+   yanlışsa hoca içeriği hiç görünmez: <section data-hoca> slaytları desteden çıkarılır, öteki kutular gizlenir.
+   Soru başına parola kutusu yoktur. Kod dersin ana sayfasına da verilebilir (yayinla.py meta etiketini
+   her sayfaya koyar); anahtar sessionStorage'a yazılır ve o sekmede açılan bütün sunumlar açık gelir. KH sekme kapanana kadar sessionStorage'da tutulur (aynı dersin bütün
+   sayfaları açılır); "Kilitle" düğmesi siler.
+   Tarayıcının Web Crypto'su HTTPS gerektirdiği için SHA-256, HMAC ve PBKDF2 burada saf JavaScript'tir.
+   Açılan içerik window.dersIsle(öğe) ile sayfanın geri kalanı gibi işlenir. Deste "new Reveal(...)" ile
+   kuruluyorsa ders bu örneği window.dersReveal'e koyar (slayt çıkarılınca/açılınca deste yenilensin diye).
+   ===================================================================== */
+
 (function () {
   "use strict";
   /* ---------- SHA-256 ---------- */
@@ -91,6 +108,15 @@
   }
   const parcaDogru = (kayit, i, deger) => hex(pbkdf2(kod.encode(norm(deger)), birlestir(ikili(kayit.s), new Uint8Array([i])), kayit.pi, 8)) === kayit.p[i].v;
 
+  /* Açılan içerik sayfanın geri kalanıyla AYNI biçimde işlenir: dersin ders.js'i window.dersIsle(öğe)
+     sağlıyorsa o kullanılır (matematik, kod editörleri, dersin bileşenleri); yoksa ortak matematik yazımı. */
+  const ORTAK_MATEMATIK = [{ left: "$$", right: "$$", display: true }, { left: "\\[", right: "\\]", display: true },
+                           { left: "\\(", right: "\\)", display: false }, { left: "$", right: "$", display: false }];
+  function isle(oge) {
+    if (typeof window.dersIsle === "function") { window.dersIsle(oge); return; }
+    if (window.renderMathInElement) renderMathInElement(oge, { delimiters: ORTAK_MATEMATIK, throwOnError: false });
+  }
+
   /* ---------- Bileşen ---------- */
   function kur(kutu) {
     const kayit = JSON.parse(kutu.dataset.kayit);
@@ -115,11 +141,103 @@
       cozum.innerHTML = sonuc; cozum.hidden = false;
       girdiler.forEach(g => { g.readOnly = true; });
       dugme.disabled = true;
-      if (window.renderMathInElement) renderMathInElement(cozum, { delimiters: [{ left: "$$", right: "$$", display: true }, { left: "$", right: "$", display: false }], throwOnError: false });
+      isle(cozum);
     };
     dugme.addEventListener("click", dene);
     girdiler.forEach(g => g.addEventListener("keydown", e => { e.stopPropagation(); if (e.key === "Enter") { e.preventDefault(); dene(); } }));
     kutu.addEventListener("keydown", e => { if (e.target.closest("button")) e.stopPropagation(); });
+  }
+
+  /* ---------- Hoca kilidi ---------- */
+  async function pbkdf2Hizli(parola, tuz, yineleme) {
+    if (window.crypto && crypto.subtle) {
+      try {
+        const k = await crypto.subtle.importKey("raw", parola, "PBKDF2", false, ["deriveBits"]);
+        return new Uint8Array(await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt: tuz, iterations: yineleme }, k, 256));
+      } catch (e) { /* saf JS'e düş */ }
+    }
+    return pbkdf2(parola, tuz, yineleme, 32);
+  }
+  const hocaMetaEl = document.querySelector('meta[name="hoca-anahtar"]');
+  const hocaMeta = hocaMetaEl ? JSON.parse(hocaMetaEl.content) : null;
+  const hocaSakla = hocaMeta ? "ders:hoca:" + hocaMeta.s : "";
+  const hocaDogrula = kh => hex(hmac(kh, kod.encode("ders-hoca-dogrulama")).subarray(0, 16)) === hocaMeta.d;
+  function hocaAc(kh, kutu) {
+    const k = JSON.parse(kutu.dataset.hocaKayit), b = ikili(k.b), c = ikili(k.c);
+    const kM = hmac(kh, birlestir(b, new Uint8Array([2])));
+    if (hex(hmac(kM, c).subarray(0, 16)) !== k.t) return false;
+    const icerik = coz.decode(akis(hmac(kh, birlestir(b, new Uint8Array([1]))), c));
+    const yer = document.createElement("div");
+    yer.className = "hoca-acik";
+    yer.innerHTML = icerik;
+    kutu.replaceChildren(yer);
+    kutu.classList.add("acildi");
+    isle(yer);
+    return true;
+  }
+  function hocaHepsi(kh) {
+    document.querySelectorAll(".hoca-kilit[data-hoca-kayit]:not(.acildi)").forEach(k => hocaAc(kh, k));
+    revealYenile();
+    const kilitle = document.querySelector(".hoca-kilitle");
+    if (kilitle) kilitle.hidden = false;
+  }
+  /* Kilitliyken hoca içeriği hiç görünmez: <section data-hoca> slaytları desteden çıkarılır, diğer kutular gizlenir.
+     Hoca sunumu adresin sonuna ?code=PAROLA ekleyerek açar; kod adres çubuğundan hemen silinir ve anahtar
+     sekme kapanana kadar sessionStorage'da tutulur (aynı dersin öteki sayfaları da açık gelir). */
+  /* Deste örneği: ders kendi örneğini (new Reveal(...)) window.dersReveal'e koyar; yoksa genel Reveal. */
+  function revealYenile() {
+    const R = window.dersReveal || window.Reveal;
+    if (!R || !R.sync) return;
+    const yap = () => {
+      R.sync(); R.layout();
+      const s = R.getIndices ? R.getIndices() : null;          // geçerli slayt silindiyse en yakın slayta git
+      if (s && R.getTotalSlides && s.h >= R.getTotalSlides()) R.slide(R.getTotalSlides() - 1);
+      else if (s) R.slide(s.h, s.v);
+    };
+    if (R.isReady && R.isReady()) yap(); else if (R.on) R.on("ready", yap);
+  }
+  function hocaGizle() {
+    document.querySelectorAll(".hoca-kilit[data-hoca-kayit]:not(.acildi)").forEach(k => {
+      const slayt = k.classList.contains("hoca-slayt") ? k.closest("section") : null;
+      if (slayt) slayt.remove(); else k.remove();
+    });
+    revealYenile();
+  }
+  function duyuru(metin, tur) {
+    const d = document.createElement("div");
+    d.className = "hoca-duyuru" + (tur === "ok" ? " ok" : ""); d.setAttribute("role", "status"); d.textContent = metin;
+    document.body.append(d);
+    setTimeout(() => d.remove(), 4000);
+  }
+  async function hocaBaslat() {
+    const kutular = document.querySelectorAll(".hoca-kilit[data-hoca-kayit]");
+    if (!hocaMeta) return;                    // ana sayfa gibi hoca içeriği olmayan sayfalar da ?code= alır
+    let verilen = null;
+    try {
+      const adres = new URL(location.href);
+      verilen = adres.searchParams.get("code");
+      if (verilen !== null) {
+        adres.searchParams.delete("code");
+        history.replaceState(history.state, "", adres.pathname + adres.search + adres.hash);
+      }
+    } catch (e) { /* yok say */ }
+    let kh = null;
+    try { const sakli = sessionStorage.getItem(hocaSakla); if (sakli && hocaDogrula(ikili(sakli))) kh = ikili(sakli); } catch (e) { /* yok say */ }
+    if (!kh && verilen) {
+      const aday = await pbkdf2Hizli(kod.encode(verilen.trim().normalize("NFC")), ikili(hocaMeta.s), hocaMeta.i);
+      if (hocaDogrula(aday)) {
+        kh = aday;
+        try { sessionStorage.setItem(hocaSakla, hex(kh)); } catch (e) { /* yok say */ }
+      } else duyuru("Kod yanlış: çözümler kapalı.");
+    }
+    if (!kh) { if (kutular.length) hocaGizle(); return; }
+    const kilitle = document.createElement("button");
+    kilitle.type = "button"; kilitle.className = "hoca-kilitle"; kilitle.textContent = "🔒 Kilitle"; kilitle.hidden = true;
+    kilitle.title = "Hoca çözümlerini yeniden kilitle (bu sekmede)";
+    kilitle.addEventListener("click", () => { try { sessionStorage.removeItem(hocaSakla); } catch (e) { } location.reload(); });
+    document.body.append(kilitle);
+    if (kutular.length) hocaHepsi(kh);
+    else { kilitle.hidden = false; if (verilen) duyuru("Çözümler bu sekmede açık.", "ok"); }
   }
   const stil = document.createElement("style");
   stil.textContent = `
@@ -127,15 +245,22 @@
     .sifreli label { display: inline-flex; align-items: center; gap: 0.3em; color: var(--muted); }
     .sifreli input.sf-girdi { font: 600 0.95em "Source Code Pro", Consolas, monospace; width: 8.5em; padding: 0.15em 0.4em;
       border: 2px solid var(--ink); border-radius: 4px; background: var(--panel); color: var(--ink); }
-    .sifreli input.sf-girdi.bad { border-color: var(--err); background: var(--err-bg); }
-    .sifreli input.sf-girdi.okc { border-color: var(--ok); background: var(--ok-bg); }
+    .sifreli input.sf-girdi.bad { border-color: var(--err); background: var(--err-bg, #fde8e6); }
+    .sifreli input.sf-girdi.okc { border-color: var(--ok); background: var(--ok-bg, #e3f4ea); }
     .reveal .sifreli button.sf-dugme { font: 600 0.8em "Source Sans 3", system-ui, sans-serif; border: 2px solid var(--accent); background: var(--accent);
-      color: var(--accent-ink); border-radius: 6px; padding: 0.25em 0.8em; cursor: pointer; }
+      color: var(--accent-ink, #fff); border-radius: 6px; padding: 0.25em 0.8em; cursor: pointer; }
     .reveal .sifreli button.sf-dugme:disabled { opacity: 0.5; cursor: default; }
     .sifreli .sf-mesaj { font-size: 0.85em; font-weight: 600; }
     .sifreli .sf-mesaj.err { color: var(--err); } .sifreli .sf-mesaj.ok { color: var(--ok); }
-    .sifreli .sf-cozum { flex-basis: 100%; color: var(--ok); }`;
+    .sifreli .sf-cozum { flex-basis: 100%; color: var(--ok); }
+    .hoca-kilit:not(.acildi) { display: none; }
+    .hoca-duyuru { position: fixed; left: 50%; top: 12px; transform: translateX(-50%); z-index: 50; font: 600 14px system-ui, sans-serif;
+      background: var(--panel, #fff); color: var(--err, #b3261e); border: 2px solid var(--err, #b3261e); border-radius: 6px; padding: 6px 12px; }
+    .hoca-duyuru.ok { color: var(--ok, #157f5c); border-color: var(--ok, #157f5c); }
+    .hoca-kilitle { position: fixed; right: 8px; top: 8px; z-index: 40; font: 600 12px system-ui, sans-serif; opacity: 0.6;
+      border: 1px solid var(--rule); background: var(--panel); color: var(--ink); border-radius: 5px; padding: 3px 8px; cursor: pointer; }
+    .hoca-kilitle:hover { opacity: 1; }`;
   document.head.append(stil);
-  const baslat = () => document.querySelectorAll(".sifreli[data-kayit]").forEach(kur);
+  const baslat = () => { document.querySelectorAll(".sifreli[data-kayit]").forEach(kur); hocaBaslat(); };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", baslat); else baslat();
 })();

@@ -367,35 +367,35 @@ ARD_TUR["vo-bcd"] = host => {
 
 /* ===================== 2. HAFTA: BOOLE CEBRİ ===================== */
 const VO_V = ["A", "B", "C"];
-const voLit = (v, n) => ({ t: "v", v, n });
-function voEval(e, a) {
+const vsLit = (v, n) => ({ t: "v", v, n });
+function vsEval(e, a) {
   if (e.t === "v") return a[e.v] ^ (e.n ? 1 : 0);
-  if (e.t === "and") return e.c.every(x => voEval(x, a)) ? 1 : 0;
-  return e.c.some(x => voEval(x, a)) ? 1 : 0;
+  if (e.t === "and") return e.c.every(x => vsEval(x, a)) ? 1 : 0;
+  return e.c.some(x => vsEval(x, a)) ? 1 : 0;
 }
-function voTex(e, parent) {
+function vsTex(e, parent) {
   if (e.t === "v") return e.n ? "\\overline{" + e.v + "}" : e.v;
   if (e.t === "and") {
-    const parts = e.c.map(x => voTex(x, "and"));
+    const parts = e.c.map(x => vsTex(x, "and"));
     return parts.reduce((s, p, i) => s + (i && (p.startsWith("\\") || parts[i - 1].endsWith("}") || p.startsWith("(")) ? "\\," : "") + p, "");
   }
-  const s = e.c.map(x => voTex(x, "or")).join(" + ");
+  const s = e.c.map(x => vsTex(x, "or")).join(" + ");
   return parent === "and" ? "(" + s + ")" : s;
 }
 const voDual = e => e.t === "v" ? e : { t: e.t === "and" ? "or" : "and", c: e.c.map(voDual) };
-const voComp = e => e.t === "v" ? voLit(e.v, !e.n) : { t: e.t === "and" ? "or" : "and", c: e.c.map(voComp) };
-const voFlip = e => e.t === "v" ? voLit(e.v, !e.n) : { t: e.t, c: e.c.map(voFlip) };
-const voTT = e => range(8).map(m => voEval(e, { A: bitAt(m, 3, 0), B: bitAt(m, 3, 1), C: bitAt(m, 3, 2) }));
+const voComp = e => e.t === "v" ? vsLit(e.v, !e.n) : { t: e.t === "and" ? "or" : "and", c: e.c.map(voComp) };
+const voFlip = e => e.t === "v" ? vsLit(e.v, !e.n) : { t: e.t, c: e.c.map(voFlip) };
+const voTT = e => range(8).map(m => vsEval(e, { A: bitAt(m, 3, 0), B: bitAt(m, 3, 1), C: bitAt(m, 3, 2) }));
 function voRandExpr() {
   for (let t = 0; t < 200; t++) {
     const k = 2 + rnd(2), terms = [];
     for (let i = 0; i < k; i++) {
       const vs = shuffle(VO_V.slice()).slice(0, 1 + rnd(3)).sort();
-      let fac = vs.map(v => voLit(v, Math.random() < 0.45));
+      let fac = vs.map(v => vsLit(v, Math.random() < 0.45));
       const other = VO_V.filter(v => !vs.includes(v));
       if (fac.length === 2 && other.length && Math.random() < 0.4) {
         const last = fac[1];
-        fac[1] = { t: "or", c: [last, voLit(pick(other), Math.random() < 0.4)] };
+        fac[1] = { t: "or", c: [last, vsLit(pick(other), Math.random() < 0.4)] };
       }
       terms.push(fac.length === 1 ? fac[0] : { t: "and", c: fac });
     }
@@ -404,11 +404,11 @@ function voRandExpr() {
     if (new Set(tts).size < tts.length) continue;                       // aynı terim iki kez
     if (tts.some((a, i) => tts.some((b, j) => i !== j && [...a].every((x, k) => x === "0" || b[k] === "1")))) continue;  // bir terim diğerini yutuyor
     const tt = voTT(e), ones = tt.filter(x => x).length;
-    const texs = new Set([voTex(e), voTex(voDual(e)), voTex(voFlip(e)), voTex(voComp(e))]);
+    const texs = new Set([vsTex(e), vsTex(voDual(e)), vsTex(voFlip(e)), vsTex(voComp(e))]);
     const lits = JSON.stringify(e).split('"t":"v"').length - 1;
     if (ones >= 2 && ones <= 6 && texs.size === 4 && lits >= 5 && terms.some(x => x.t === "and")) return e;
   }
-  return { t: "or", c: [{ t: "and", c: [voLit("A", true), voLit("B")] }, { t: "and", c: [voLit("A"), voLit("C", true)] }] };
+  return { t: "or", c: [{ t: "and", c: [vsLit("A", true), vsLit("B")] }, { t: "and", c: [vsLit("A"), vsLit("C", true)] }] };
 }
 
 function voTTStep(name, help, cols) {
@@ -425,13 +425,13 @@ ARD_TUR["vo-boole"] = host => {
     const e = voRandExpr();
     const P = { e, tt: voTT(e), ans: {} };
     P.opts = shuffle([{ k: "dual", e: voDual(e) }, { k: "flip", e: voFlip(e) }, { k: "comp", e: voComp(e) }]);
-    P.describe = d => { const f = el("span", "km-func"); tex(f, "F = " + voTex(e)); d.append(f); };
+    P.describe = d => { const f = el("span", "km-func"); tex(f, "F = " + vsTex(e)); d.append(f); };
     return P;
   }, [
     voTTStep("Doğruluk tablosu", () => "$F$'nin her satırdaki değerini bulun (hücreye tıklayınca 0/1 değişir).", P => [{ head: "F", key: "f", tt: P.tt, edit: true }]),
     { name: "Tümleyen (De Morgan)",
       help: () => "$\\overline{F}$ hangisi? Genelleştirilmiş De Morgan: VE ↔ VEYA değiştirilir <b>ve</b> her değişken tümlenir (yani ikiliğini alıp değişkenleri tümlemek).",
-      render(body, P) { voOpts(body, P, "selC", P.opts.map(o => ({ tex: voTex(o.e) }))); },
+      render(body, P) { voOpts(body, P, "selC", P.opts.map(o => ({ tex: vsTex(o.e) }))); },
       check(P) {
         if (P.selC == null) return { ok: false, msg: "Bir seçenek seçin." };
         const ok = voTT(P.opts[P.selC].e).every((x, m) => x === 1 - P.tt[m]);
@@ -440,7 +440,7 @@ ARD_TUR["vo-boole"] = host => {
       show(P) { P.selC = P.opts.findIndex(o => o.k === "comp"); } },
     { name: "İkilik (dual)",
       help: () => "$F$'nin ikiliği hangisi? İkilik: VE ↔ VEYA ve 0 ↔ 1 değiştirilir; değişkenler <b>olduğu gibi</b> kalır. (Ayraçlara dikkat: işlem önceliği korunmalı.)",
-      render(body, P) { voOpts(body, P, "selD", P.opts.map(o => ({ tex: voTex(o.e) }))); },
+      render(body, P) { voOpts(body, P, "selD", P.opts.map(o => ({ tex: vsTex(o.e) }))); },
       check(P) {
         if (P.selD == null) return { ok: false, msg: "Bir seçenek seçin." };
         return P.opts[P.selD].k === "dual" ? { ok: true, msg: "Doğru. Bir özdeşlik doğruysa ikiliği de doğrudur; ancak F'nin ikiliği F'ye eşit olmak zorunda değildir." }
@@ -453,8 +453,8 @@ ARD_TUR["vo-boole"] = host => {
         const comp = voComp(P.e), dual = voDual(P.e);
         body.append(voTable([{ t: "A" }, { t: "B" }, { t: "C" }, { tex: "F", cls: "sep" }, { tex: "\\overline{F}" }, { tex: "F^D", cls: "sep" }],
           range(8).map(m => [bitAt(m, 3, 0), bitAt(m, 3, 1), bitAt(m, 3, 2), { t: P.tt[m], cls: "sep" }, voTT(comp)[m], { t: voTT(dual)[m], cls: "sep" }])));
-        const e1 = el("div", "ard-eq"); tex(e1, "\\overline{F} = " + voTex(comp));
-        const e2 = el("div", "ard-eq"); tex(e2, "F^D = " + voTex(dual));
+        const e1 = el("div", "ard-eq"); tex(e1, "\\overline{F} = " + vsTex(comp));
+        const e2 = el("div", "ard-eq"); tex(e2, "F^D = " + vsTex(dual));
         const col = el("div", "ard-col"); col.append(e1, e2); body.append(col);
       } }
   ]);

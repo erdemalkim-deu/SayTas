@@ -1,0 +1,436 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Final çalışma soruları — Sayısal Tasarım</title>
+<meta name="ders-kod" content="SD">
+
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/reveal.js/5.1.0/reveal.min.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Source+Code+Pro:wght@400;500&family=Source+Sans+3:wght@400;600&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
+
+<link rel="stylesheet" href="assets/css/ders.css">
+<link rel="stylesheet" href="assets/css/ardisil.css">
+<style>
+  .vo-t td { font-size: 0.95em; }
+  .vo-t td input.ard-num { text-align: center; }
+  .hesap.sag td { text-align: right; }
+  .hesap td.elde { color: var(--muted); font-size: 0.8em; }
+
+  /* çalışma soruları: cevaplar tıklayınca açılır */
+  ol.calisma { font-size: 0.98em; line-height: 1.5; margin: 0; padding-left: 1.6em; max-width: 78ch; columns: 1; }
+  ol.calisma li { margin-bottom: 0.55em; }
+  ol.calisma details { display: inline; margin-left: 0.4em; }
+  ol.calisma summary { display: inline; cursor: pointer; color: var(--accent); font-weight: 700; font-size: 0.9em; list-style: none; }
+  ol.calisma summary::-webkit-details-marker { display: none; }
+  ol.calisma summary::before { content: "▸ "; }
+  ol.calisma details[open] summary::before { content: "▾ "; }
+  ol.calisma details[open] { display: block; margin: 0.25em 0 0.2em 0.6em; padding: 0.3em 0.7em; border-left: 4px solid var(--ok); background: var(--ok-bg); color: var(--ink); }
+</style>
+<style>
+  .vo-t td input.ard-num { text-align: center; }
+  .hesap.sag td { text-align: right; }
+  .hesap td.elde { color: var(--muted); font-size: 0.8em; }
+  svg.vo-kapilar { max-height: 22vh; }
+
+  /* çalışma soruları: cevaplar tıklayınca açılır */
+  ol.calisma { font-size: 0.98em; line-height: 1.5; margin: 0; padding-left: 1.6em; max-width: 78ch; columns: 1; }
+  ol.calisma li { margin-bottom: 0.55em; }
+  ol.calisma details { display: inline; margin-left: 0.4em; }
+  ol.calisma summary { display: inline; cursor: pointer; color: var(--accent); font-weight: 700; font-size: 0.9em; list-style: none; }
+  ol.calisma summary::-webkit-details-marker { display: none; }
+  ol.calisma summary::before { content: "▸ "; }
+  ol.calisma details[open] summary::before { content: "▾ "; }
+  ol.calisma details[open] { display: block; margin: 0.25em 0 0.2em 0.6em; padding: 0.3em 0.7em; border-left: 4px solid var(--ok); background: var(--ok-bg); color: var(--ink); }
+</style>
+<style>
+  .vo-chips button.bad { box-shadow: inset 0 0 0 2px var(--err); background: var(--err-bg); }
+  .vo-lbl { margin: 0.3em 0 0; font-size: 0.82em; color: var(--muted); }
+  .vo-trow { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3em 0.9em; }
+  .vo-term { min-width: 4em; font-size: 0.95em; }
+  .vo-miss { font-size: 0.75em; color: var(--muted); min-width: 12em; }
+  table.vo-map td.vo-cell { position: relative; width: 2.2em; height: 2.2em; border: 1px solid var(--rule); font-size: 1.05em; }
+  table.vo-map td.vo-cell.one { color: var(--accent); font-weight: 600; }
+  table.vo-map td.vo-cell.hi { background: var(--sel); }
+  table.vo-map .vo-mi { position: absolute; left: 0.2em; top: 0.05em; font-size: 0.5em; color: var(--muted); font-weight: 400; }
+  table.vo-map th.vo-corner { font-size: 0.75em; }
+  .vo-name { font-family: "Source Sans 3", system-ui, sans-serif; text-align: left; }
+  table.ard-t td.one { color: var(--accent); font-weight: 600; }
+
+  /* çalışma soruları: cevaplar tıklayınca açılır */
+  ol.calisma { font-size: 0.98em; line-height: 1.5; margin: 0; padding-left: 1.6em; max-width: 78ch; columns: 1; }
+  ol.calisma li { margin-bottom: 0.55em; }
+  ol.calisma details { display: inline; margin-left: 0.4em; }
+  ol.calisma summary { display: inline; cursor: pointer; color: var(--accent); font-weight: 700; font-size: 0.9em; list-style: none; }
+  ol.calisma summary::-webkit-details-marker { display: none; }
+  ol.calisma summary::before { content: "▸ "; }
+  ol.calisma details[open] summary::before { content: "▾ "; }
+  ol.calisma details[open] { display: block; margin: 0.25em 0 0.2em 0.6em; padding: 0.3em 0.7em; border-left: 4px solid var(--ok); background: var(--ok-bg); color: var(--ink); }
+
+  /* sabit haritalar: projeksiyonda seçilebilsin */
+  html table.vo-map td.vo-cell { border: 2px solid var(--ink); font-weight: 700; }
+  html table.vo-map .vo-mi { color: var(--muted); font-weight: 600; }
+</style>
+<style>
+  ol.calisma { font-size: 0.82em; line-height: 1.5; margin: 0; padding-left: 1.5em; columns: 2; column-gap: 2.5em; }
+  ol.calisma li { margin-bottom: 0.7em; break-inside: avoid; }
+  ol.calisma details { margin-top: 0.25em; color: var(--ok); }
+  ol.calisma summary { cursor: pointer; color: var(--accent); font-weight: 600; }
+</style>
+<style>
+  /* 2 bitlik karşılaştırıcı: üç harita yan yana sığsın (1280×720'de taşmasın) */
+  html [data-vk="vk_karsi2"] .km-map.mini, html [data-vk="vk_karsi2"] .km-map { --cell: min(2.4em, 5.4vh); font-size: 0.82em; }
+  [data-vk="vk_karsi2"] .h-grid { gap: 0.6em 0.6em; flex-wrap: nowrap; }
+  .konu:has([data-vk="vk_karsi2"]) { grid-template-columns: minmax(0, 0.75fr) minmax(0, 1.25fr); }
+</style>
+<style>
+  table.imp td { min-width: 4.2em; font-size: 0.92em; }
+</style>
+<style>
+  svg.devre.asm { max-height: 52vh; }
+  .devre .asm-durum.cur { fill: var(--sel); stroke: var(--accent); stroke-width: 2.6; }
+  .devre .asm-git { fill: var(--sel); stroke: var(--muted); stroke-width: 1; }
+  .devre .asm-uc { fill: var(--ink); }
+  .ard-t td .ard-num { width: 5.5em; }
+  table.asm-iz { font-size: 0.72em; }
+  .wz .seg.chips button .katex { font-size: 1em; }
+  .gorsel table.ard-t { align-self: flex-start; }
+  svg.ard-durum.kucuk { max-width: 14em !important; max-height: 24vh; flex: 0 1 14em; }
+  ol.calisma { font-size: 0.8em; line-height: 1.45; padding-left: 1.6em; margin: 0; columns: 2; column-gap: 2.6em; }
+  ol.calisma > li { margin-bottom: 0.7em; break-inside: avoid; }
+  ol.calisma details { margin-top: 0.25em; }
+  ol.calisma summary { cursor: pointer; color: var(--accent); font-weight: 700; }
+  ol.calisma details[open] { color: var(--ok); font-weight: 600; }
+</style>
+<style>
+  .gorsel table.ard-t, .ard-panel table.ard-t { align-self: flex-start; }
+  .ard-t td.pg { font-family: "Source Code Pro", Consolas, monospace; letter-spacing: 0.15em; }
+  ol.calisma { font-size: 0.8em; line-height: 1.45; padding-left: 1.6em; margin: 0; columns: 2; column-gap: 2.6em; }
+  ol.calisma > li { margin-bottom: 0.7em; break-inside: avoid; }
+  ol.calisma details { margin-top: 0.25em; }
+  ol.calisma summary { cursor: pointer; color: var(--accent); font-weight: 700; }
+  ol.calisma details[open] { color: var(--ok); font-weight: 600; }
+</style>
+<style>
+  table.bitler { border-collapse: collapse; font: 1.05em "Source Code Pro", Consolas, monospace; }
+  .bitler td { border: 1px solid var(--ink); padding: 0.3em 0.75em; text-align: center; }
+  .bitler td.op { background: var(--sel); }
+  .bitler td.rd { background: var(--ok-bg); }
+  .bitler th { color: var(--muted); font: 600 0.7em "Source Sans 3", system-ui, sans-serif; padding: 0.1em 0.3em; }
+  .gruplar { display: flex; gap: 0.7em; flex-wrap: wrap; }
+  .grup { border: 1px solid var(--rule); border-radius: 8px; padding: 0.45em 0.75em; background: var(--panel); font-size: 0.78em; min-width: 11em; }
+  .grup b { font-family: "Source Code Pro", Consolas, monospace; color: var(--accent); font-size: 1.12em; }
+  .grup ul { margin: 0.3em 0 0; padding-left: 1.1em; }
+  .rs-sim.yol svg.rs-svg { max-height: 50vh; }
+
+  .denk { font-size: 0.86em; line-height: 1.8; }
+  ol.tekrar { columns: 2; column-gap: 2.4em; font-size: 0.82em; line-height: 1.5; padding-left: 1.5em; margin: 0; }
+  ol.tekrar li { margin-bottom: 0.35em; break-inside: avoid; }
+  .reveal section.tam > .slide-inner { padding-bottom: 0; }
+
+  pre.kod { margin: 0; padding: 0.6em 0.8em; background: var(--panel); border: 1px solid var(--rule); border-radius: 6px;
+    font: 0.68em/1.45 "Source Code Pro", Consolas, monospace; color: var(--ink); white-space: pre; overflow-x: auto; box-shadow: none; width: auto; }
+  a.dene { align-self: flex-start; font: 600 0.72em "Source Sans 3", system-ui, sans-serif; color: var(--accent-ink); background: var(--accent);
+    border-radius: 6px; padding: 0.35em 0.85em; text-decoration: none; }
+  a.dene:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  .beklenen { font-size: 0.72em; color: var(--muted); margin: 0; }
+  .beklenen b { color: var(--ok); font-family: "Source Code Pro", Consolas, monospace; }
+  table.kalip { border-collapse: collapse; font-size: 0.7em; }
+  table.kalip th { color: var(--muted); font-weight: 600; text-align: left; padding: 0.15em 0.7em; border-bottom: 1px solid var(--rule); }
+  table.kalip td { padding: 0.25em 0.7em; vertical-align: top; border-bottom: 1px solid var(--rule); }
+  table.kalip td pre { margin: 0; font: 0.95em/1.4 "Source Code Pro", Consolas, monospace; white-space: pre; background: none; box-shadow: none; width: auto; }
+  .cozumler { display: grid; grid-template-columns: repeat(auto-fit, minmax(19em, 1fr)); gap: 0.8em; align-items: start; }
+  .cozum { display: flex; flex-direction: column; gap: 0.4em; }
+  .cozum h3 { margin: 0; font: 600 0.85em "Source Sans 3", system-ui, sans-serif; }
+  .cozum p { margin: 0; font-size: 0.72em; color: var(--muted); line-height: 1.4; }
+  .gelecek { display: flex; gap: 0.8em; flex-wrap: wrap; margin-top: 0.4em; }
+  a.buyuk { font: 600 0.85em "Source Sans 3", system-ui, sans-serif; color: var(--accent-ink); background: var(--accent); border-radius: 8px; padding: 0.6em 1.2em; text-decoration: none; }
+  a.buyuk.ikinci { background: transparent; color: var(--accent); border: 2px solid var(--accent); }
+</style>
+<style>
+  .calisma-kapsam { columns: 2; font-size: 0.8em; margin: 0.4em 0 0.8em; }
+</style>
+<meta name="yayin" content="2026-11-27T07:35:11">
+</head>
+<body>
+<div class="ders-ust"><a href="index.html">← Ders ana sayfası</a></div>
+<div class="reveal">
+<div class="slides">
+
+<section class="cover">
+  <div class="slide-body">
+    <div class="course">Sayısal tasarım</div>
+    <h1>Final çalışma soruları</h1>
+    <p>Bu sayfadaki her slayt bir soru üretecidir. Kapsanan haftalar:</p>
+    <ul class="calisma-kapsam">
+  <li><b>1.</b> Sayı sistemleri</li>
+  <li><b>2.</b> İkili kodlar ve Boole cebri</li>
+  <li><b>3.</b> Boole fonksiyonları ve kapılar</li>
+  <li><b>4.</b> Karnaugh haritaları</li>
+  <li><b>5.</b> VEDEĞİL/VEYADEĞİL, XOR ve tablo yöntemi</li>
+  <li><b>6.</b> Kombinasyonel devreler I</li>
+  <li><b>7.</b> Kombinasyonel devreler II</li>
+  <li><b>8.</b> Mandallar ve flip-floplar</li>
+  <li><b>9.</b> Saatli ardışıl devre analizi</li>
+  <li><b>10.</b> Ardışıl devre tasarımı</li>
+  <li><b>11.</b> ASM ve kontrol birimi</li>
+  <li><b>12.</b> Yazmaçlar, sayıcılar ve RTL</li>
+  <li><b>13.</b> Bellek ve programlanabilir mantık</li>
+  <li><b>14.</b> RISC işlemci</li>
+</ul>
+    <ul>
+      <li>Önce soruyu kendiniz çözün, sonra adım adım denetleyin. <b>Yeni soru</b> başka bir örnek üretir.</li>
+      <li>Her sorunun bir <b>soru kodu</b> vardır (ör. <code>SD-vo-taban-48213</code>); aynı kod her zaman aynı soruyu açar.
+          Bir soruda hata olduğunu düşünüyorsanız bu kodu hocanıza iletin.</li>
+    </ul>
+    <p class="keys"><kbd>→</kbd> sonraki soru, <kbd>K</kbd> yüksek kontrast</p>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>1 · Taban dönüşümü</h2><span class="ctx">1. hafta · Sayı sistemleri</span></div>
+  <div class="ard" data-tur="vo-taban" data-surum="1"></div>
+</section>
+
+<section>
+  <div class="head"><h2>2 · Tümleyenler ve taşma</h2><span class="ctx">1. hafta · Sayı sistemleri</span></div>
+  <div class="ard" data-tur="vo-tumleyen" data-surum="1"></div>
+</section>
+
+<section>
+  <div class="head"><h2>3 · İkili kodlar</h2><span class="ctx">2. hafta · İkili kodlar ve Boole cebri</span></div>
+  <div class="ard" data-tur="vo-kod" data-surum="1"></div>
+</section>
+
+<section>
+  <div class="head"><h2>4 · BCD toplama</h2><span class="ctx">2. hafta · İkili kodlar ve Boole cebri</span></div>
+  <div class="ard" data-tur="vo-bcd" data-surum="1"></div>
+</section>
+
+<section>
+  <div class="head"><h2>5 · Tümleyen ve ikilik</h2><span class="ctx">2. hafta · İkili kodlar ve Boole cebri</span></div>
+  <div class="ard" data-tur="vo-boole" data-surum="1"></div>
+</section>
+
+<section>
+  <div class="head"><h2>6 · İki ifade eşdeğer mi?</h2><span class="ctx">2. hafta · İkili kodlar ve Boole cebri</span></div>
+  <div class="ard" data-tur="vo-esdeger" data-surum="1"></div>
+</section>
+
+<section>
+  <div class="head"><h2>7 · Doğruluk tablosu ve kanonik biçimler</h2><span class="ctx">3. hafta · Boole fonksiyonları ve kapılar</span></div>
+  <div class="ard" data-tur="vo-dogruluk" data-surum="1"></div>
+</section>
+
+<section>
+  <div class="head"><h2>8 · Kanonik biçime genişletme</h2><span class="ctx">3. hafta · Boole fonksiyonları ve kapılar</span></div>
+  <div class="ard" data-tur="vo-kanonik" data-surum="1"></div>
+</section>
+
+<section>
+  <div class="head"><h2>9 · Karnaugh haritası ile indirgeme</h2><span class="ctx">4. hafta · Karnaugh haritaları</span></div>
+  <div class="kmap-random" data-random="3,4" data-tur="kmap" data-surum="1"></div>
+</section>
+
+<section>
+  <div class="head"><h2>10 · Asal ve temel asal implikantlar</h2><span class="ctx">4. hafta · Karnaugh haritaları</span></div>
+  <div class="ard" data-tur="vo-asal" data-surum="1"></div>
+</section>
+
+<section>
+  <div class="head"><h2>11 · Toplamlar çarpımı</h2><span class="ctx">4. hafta · Karnaugh haritaları</span></div>
+  <div class="ard" data-tur="vo-pos" data-surum="1"></div>
+</section>
+
+<section>
+  <div class="head"><h2>12 · VEDEĞİL / VEYADEĞİL ile gerçekleme</h2><span class="ctx">5. hafta · VEDEĞİL/VEYADEĞİL, XOR ve tablo yöntemi</span></div>
+  <div class="ard" data-tur="vo-nand" data-surum="1"></div>
+</section>
+
+<section>
+  <div class="head"><h2>13 · XOR ifadesi</h2><span class="ctx">5. hafta · VEDEĞİL/VEYADEĞİL, XOR ve tablo yöntemi</span></div>
+  <div class="ard" data-tur="vo-xor" data-surum="1"></div>
+</section>
+
+<section>
+  <div class="head"><h2>14 · Eşlik biti</h2><span class="ctx">5. hafta · VEDEĞİL/VEYADEĞİL, XOR ve tablo yöntemi</span></div>
+  <div class="ard" data-tur="vo-parite" data-surum="1"></div>
+</section>
+
+<section>
+  <div class="head"><h2>15 · Quine–McCluskey yöntemi</h2><span class="ctx">5. hafta · VEDEĞİL/VEYADEĞİL, XOR ve tablo yöntemi</span></div>
+  <div class="qm-random" data-random="3,4" data-max-terms="10" data-tur="qm" data-surum="1"></div>
+</section>
+
+<section>
+  <div class="head"><h2>16 · Toplayıcı-çıkarıcı</h2><span class="ctx">6. hafta · Kombinasyonel devreler I</span></div>
+  <div class="ard" data-tur="vo-toplama" data-surum="1"></div>
+</section>
+
+<section>
+  <div class="head"><h2>17 · Kod çözücü ve çoklayıcı genişletme</h2><span class="ctx">7. hafta · Kombinasyonel devreler II</span></div>
+  <div class="ard" data-tur="vo-genislet" data-surum="1"></div>
+</section>
+
+<section>
+  <div class="head"><h2>18 · Kod çözücü</h2><span class="ctx">7. hafta · Kombinasyonel devreler II</span></div>
+  <div class="adimli" data-tur="kodcozucu" data-surum="1"></div>
+</section>
+
+<section>
+  <div class="head"><h2>19 · Öncelikli kodlayıcı</h2><span class="ctx">7. hafta · Kombinasyonel devreler II</span></div>
+  <div class="adimli" data-tur="oncelikli" data-surum="1"></div>
+</section>
+
+<section>
+  <div class="head"><h2>20 · Çoklayıcıyla fonksiyon</h2><span class="ctx">7. hafta · Kombinasyonel devreler II</span></div>
+  <div class="adimli" data-tur="cokla" data-surum="1"></div>
+</section>
+
+<section>
+  <div class="head"><h2>21 · Zamanlama diyagramı</h2><span class="ctx">8. hafta · Mandallar ve flip-floplar</span></div>
+  <div class="ard" data-tur="zamanlama" data-surum="1"></div>
+</section>
+
+<section>
+  <div class="head"><h2>22 · Uyarma tablosu</h2><span class="ctx">8. hafta · Mandallar ve flip-floplar</span></div>
+  <div class="ard" data-tur="uyarma" data-surum="1"></div>
+</section>
+
+<section>
+  <div class="head"><h2>23 · Flip-flop dönüşümü</h2><span class="ctx">8. hafta · Mandallar ve flip-floplar</span></div>
+  <div class="ard" data-tur="donusum" data-surum="1"></div>
+</section>
+
+<section>
+  <div class="head"><h2>24 · Devre analizi</h2><span class="ctx">9. hafta · Saatli ardışıl devre analizi</span></div>
+  <div class="ard" data-tur="analiz" data-surum="1"></div>
+</section>
+
+<section>
+  <div class="head"><h2>25 · Giriş dizisini izleme</h2><span class="ctx">9. hafta · Saatli ardışıl devre analizi</span></div>
+  <div class="ard" data-tur="giris-dizisi" data-surum="1"></div>
+</section>
+
+<section>
+  <div class="head"><h2>26 · Durum indirgeme</h2><span class="ctx">10. hafta · Ardışıl devre tasarımı</span></div>
+  <div class="ard" data-tur="indirgeme" data-surum="1"></div>
+</section>
+
+<section>
+  <div class="head"><h2>27 · Dizi algılayıcı tasarımı</h2><span class="ctx">10. hafta · Ardışıl devre tasarımı</span></div>
+  <div class="ard" data-tur="dizi-algilayici" data-surum="1"></div>
+</section>
+
+<section>
+  <div class="head"><h2>28 · JK / T flip-floplarla tasarım</h2><span class="ctx">10. hafta · Ardışıl devre tasarımı</span></div>
+  <div class="ard" data-tur="jk-tasarim" data-surum="1"></div>
+</section>
+
+<section>
+  <div class="head"><h2>29 · Kontrol biriminin tasarımı</h2><span class="ctx">11. hafta · ASM ve kontrol birimi</span></div>
+  <div class="ard" data-tur="kontrol-tasarim" data-surum="1"></div>
+</section>
+
+<section>
+  <div class="head"><h2>30 · ASM diyagramını izleme</h2><span class="ctx">11. hafta · ASM ve kontrol birimi</span></div>
+  <div class="ard" data-tur="asm-izle" data-surum="1"></div>
+</section>
+
+<section>
+  <div class="head"><h2>31 · Dalgalı sayıcıda gecikme</h2><span class="ctx">11. hafta · ASM ve kontrol birimi</span></div>
+  <div class="ard" data-tur="dalgali-gecikme" data-surum="1"></div>
+</section>
+
+<section>
+  <div class="head"><h2>32 · Sayıcı tasarımı</h2><span class="ctx">12. hafta · Yazmaçlar, sayıcılar ve RTL</span></div>
+  <div class="ard" data-tur="sayici-tasarim" data-surum="1"></div>
+</section>
+
+<section>
+  <div class="head"><h2>33 · Evrensel kaydırmalı yazmaç</h2><span class="ctx">12. hafta · Yazmaçlar, sayıcılar ve RTL</span></div>
+  <div class="ard" data-tur="kaydirma" data-surum="1"></div>
+</section>
+
+<section>
+  <div class="head"><h2>34 · Sayıcı izleme</h2><span class="ctx">12. hafta · Yazmaçlar, sayıcılar ve RTL</span></div>
+  <div class="ard" data-tur="sayici-izle" data-surum="1"></div>
+</section>
+
+<section>
+  <div class="head"><h2>35 · Yazmaç aktarımları</h2><span class="ctx">12. hafta · Yazmaçlar, sayıcılar ve RTL</span></div>
+  <div class="ard" data-tur="rtl" data-surum="1"></div>
+</section>
+
+<section>
+  <div class="head"><h2>36 · Sıralı çarpıcıyı izleme</h2><span class="ctx">12. hafta · Yazmaçlar, sayıcılar ve RTL</span></div>
+  <div class="ard" data-tur="carpici-izle" data-surum="1"></div>
+</section>
+
+<section>
+  <div class="head"><h2>37 · Bellek boyutu ve genişletme</h2><span class="ctx">13. hafta · Bellek ve programlanabilir mantık</span></div>
+  <div class="ard" data-tur="bellek-boyut" data-surum="1"></div>
+</section>
+
+<section>
+  <div class="head"><h2>38 · RAM'de okuma ve yazma</h2><span class="ctx">13. hafta · Bellek ve programlanabilir mantık</span></div>
+  <div class="ard" data-tur="ram-islem" data-surum="1"></div>
+</section>
+
+<section>
+  <div class="head"><h2>39 · Hamming kodu</h2><span class="ctx">13. hafta · Bellek ve programlanabilir mantık</span></div>
+  <div class="ard" data-tur="hamming" data-surum="1"></div>
+</section>
+
+<section>
+  <div class="head"><h2>40 · ROM ile fonksiyon</h2><span class="ctx">13. hafta · Bellek ve programlanabilir mantık</span></div>
+  <div class="ard" data-tur="rom" data-surum="1"></div>
+</section>
+
+<section>
+  <div class="head"><h2>41 · Makine kodu</h2><span class="ctx">14. hafta · RISC işlemci</span></div>
+  <div class="ard" data-tur="risc-kodla" data-surum="1"></div>
+</section>
+
+<section>
+  <div class="head"><h2>42 · ALU ve bayraklar</h2><span class="ctx">14. hafta · RISC işlemci</span></div>
+  <div class="ard" data-tur="risc-alu" data-surum="1"></div>
+</section>
+
+<section>
+  <div class="head"><h2>43 · Aşamalar ve kontrol sinyalleri</h2><span class="ctx">14. hafta · RISC işlemci</span></div>
+  <div class="ard" data-tur="risc-asama" data-surum="1"></div>
+</section>
+
+<section>
+  <div class="head"><h2>44 · Programı izle</h2><span class="ctx">14. hafta · RISC işlemci</span></div>
+  <div class="ard" data-tur="risc-izle" data-surum="1"></div>
+</section>
+
+</div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/reveal.js/5.1.0/reveal.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+
+<script src="assets/js/tohum.js"></script>
+<script src="assets/js/ders.js"></script>
+<script src="assets/js/ardisil.js"></script>
+<script src="assets/js/vo-sayi.js"></script>
+<script src="assets/js/vo-boole.js"></script>
+<script src="assets/js/vo-nand.js"></script>
+<script src="assets/js/vo-komb.js"></script>
+<script src="assets/js/ard-ff.js"></script>
+<script src="assets/js/ard-analiz.js"></script>
+<script src="assets/js/ard-fsm.js"></script>
+<script src="assets/js/ard-tasarim.js"></script>
+<script src="assets/js/ard-sayici.js"></script>
+<script src="assets/js/ard-asm.js"></script>
+<script src="assets/js/ard-bellek.js"></script>
+<script src="assets/js/ard-risc.js"></script>
+</body>
+</html>

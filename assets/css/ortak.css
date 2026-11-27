@@ -5,6 +5,7 @@
 
    Ortak değişkenler (her ders bunları kullanır, kendisi tanımlamaz):
      --bg --panel --ink --muted --rule --accent --ok --err
+     --accent-ink --ok-bg --err-bg   (düğme yazısı, doğru/yanlış kutu zeminleri)
      --cizgi --cizgi-kalin   (kenarlık kalınlıkları)
    Derse özgü renkler (ör. CompA --sage/--c, DDesign --g0..g5) dersin
    kendi CSS'inde kalır. Koyu teması olmayan dersler (AaT) koyu temada
@@ -29,6 +30,9 @@
   --accent: var(--acik-accent);
   --ok: var(--acik-ok);
   --err: var(--acik-err);
+  --accent-ink: #ffffff;    /* vurgu zemini üzerindeki yazı (düğmeler) */
+  --ok-bg: #e3f4ea;         /* doğru cevap kutusu zemini */
+  --err-bg: #fde8e6;        /* yanlış cevap kutusu zemini */
   --cizgi: 2px;
   --cizgi-kalin: 3px;
   --yazi-kalin: 0.3px;      /* metne eklenen kontur */
@@ -44,6 +48,9 @@
     --accent: #7db6ea;
     --ok: #6fcf97;
     --err: #f08a80;
+    --accent-ink: #0b0e13;
+    --ok-bg: #12301f;
+    --err-bg: #3a1714;
     --yazi-kalin: 0.15px;
     color-scheme: dark;
   }

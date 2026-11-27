@@ -26,7 +26,7 @@
   window.dersKontrast = degistir;
 
   // K: reveal.js'in K (yukarı) tuşundan önce yakala; yazı alanlarında devre dışı
-  var YAZI_ALANI = "input, textarea, select, [contenteditable], .CodeMirror, .cm-editor";
+  var YAZI_ALANI = "input, textarea, select, [contenteditable]:not([contenteditable=\"false\"]), .CodeMirror, .cm-editor";
   window.addEventListener("keydown", function (e) {
     if (e.key !== "k" && e.key !== "K") return;
     if (e.ctrlKey || e.altKey || e.metaKey) return;

@@ -283,6 +283,7 @@ function setupKmap(host, opts = {}) {
   let solBtn = null;
   if (allowReveal) { solBtn = el("button", "link", TEXT.showSolution); links.append(solBtn); }
   panel.append(steps, help, bar, groupList, msg, links);
+  if (opts.tohum) TOHUM.arac(panel, opts.tohum);        // rastgele alıştırmada soru kodu
 
   const btnCheckMap = el("button", "btn primary", TEXT.checkMap);
   const btnAdd = el("button", "btn primary", TEXT.addGroup);
@@ -549,8 +550,10 @@ const randomListeners = [];
 
 function setupRandom(host) {
   const counts = nums(host.dataset.random || "3,4").filter(k => k >= 2 && k <= 4);
-  function fresh() {
-    const pr = randomProblem(counts.length ? counts : [3, 4]);
+  const tur = host.dataset.tur || "kmap", surum = +(host.dataset.surum || 1);
+  function fresh(t) {
+    const tohum = typeof t === "number" ? t : TOHUM.yeni();
+    const pr = TOHUM.ile(tohum, () => randomProblem(counts.length ? counts : [3, 4]));
     currentRandom = pr;
     const box = el("div", "kmap");
     box.dataset.vars = pr.vars.join(",");
@@ -559,11 +562,11 @@ function setupRandom(host) {
     if (host.dataset.indices) box.dataset.indices = host.dataset.indices;
     if (host.dataset.solution) box.dataset.solution = host.dataset.solution;
     host.replaceChildren(box);
-    setupKmap(box, { onNew: fresh });
+    setupKmap(box, { onNew: () => fresh(), tohum: { tur, surum, tohum, yenile: fresh } });
     randomListeners.forEach(f => f(pr));
   }
   host.style.display = "contents";
-  fresh();
+  fresh(TOHUM.url(tur) || undefined);
 }
 
 /* ===================== QUINE–McCLUSKEY ===================== */
@@ -787,9 +790,12 @@ function setupQMPractice(host) {
   });
 
   let S;   // state of the current problem
+  const tur = host.dataset.tur || "qm", surum = +(host.dataset.surum || 1);
+  let tohum;
 
-  function fresh() {
-    const pr = randomProblem(counts.length ? counts : [3, 4], { maxTerms, needPairs: true });
+  function fresh(t) {
+    tohum = typeof t === "number" ? t : TOHUM.yeni();
+    const pr = TOHUM.ile(tohum, () => randomProblem(counts.length ? counts : [3, 4], { maxTerms, needPairs: true }));
     const n = pr.vars.length, full = (1 << n) - 1;
     const first = [...new Set([...pr.on, ...pr.dc])].map(m => ({ mask: full, value: m, ms: [m] })).sort(byOnes);
     S = {
@@ -826,6 +832,7 @@ function setupQMPractice(host) {
     links.append(bReset);
     if (allowShow) { bShow = el("button", "link", TEXT.qpShowPairs); links.append(bShow); }
     top.append(func, bar, links);
+    TOHUM.arac(top, { tur, surum, tohum, yenile: fresh });
     msgEl = el("p", "msg");
     msgEl.setAttribute("aria-live", "polite");
     stage = el("div", "qm-stage");
@@ -836,7 +843,7 @@ function setupQMPractice(host) {
     host.append(top, msgEl, stage, result);
 
     bMain.addEventListener("click", onMain);
-    bNew.addEventListener("click", fresh);
+    bNew.addEventListener("click", () => fresh());
     bReset.addEventListener("click", () => {
       S.cols = [S.cols[0]]; S.used = []; S.found = new Map(); S.pick = null; S.missing = new Set();
       S.phase = "pair"; S.primes = null;
@@ -1052,7 +1059,7 @@ function setupQMPractice(host) {
     }
   }
 
-  fresh();
+  fresh(TOHUM.url(tur) || undefined);
 }
 
 /* ===================== DEVRE ÇİZİMİ ===================== */
@@ -1806,6 +1813,9 @@ function setupMuxDesign(host) {
   const exercise = host.dataset.alistirma === "1";
   const showCompare = host.dataset.karsilastir === "1";
   let P, k, choices, choice, answers = [], sim = {};
+  const tur = host.dataset.tur || "mux", surum = +(host.dataset.surum || 1);
+  let tohum = null;
+  function yeniMux(t) { tohum = typeof t === "number" ? t : TOHUM.yeni(); load(TOHUM.ile(tohum, randomMuxProblem)); }
   host.classList.add("mx");
   keepTouch(host);
   host.addEventListener("keydown", e => {
@@ -1841,8 +1851,13 @@ function setupMuxDesign(host) {
     top.append(f);
     if (exercise) {
       const nb = el("button", "btn", TEXT.newProblem);
-      nb.addEventListener("click", () => load(randomMuxProblem()));
+      nb.addEventListener("click", () => yeniMux());
       top.append(nb);
+    }
+    if (tohum !== null) {
+      const kutu = el("div"); kutu.style.flexBasis = "100%";
+      TOHUM.arac(kutu, { tur, surum, tohum, yenile: yeniMux });
+      top.append(kutu);
     }
     host.append(top);
 
@@ -2014,7 +2029,7 @@ function setupMuxDesign(host) {
     }
   }
 
-  if (host.dataset.random === "1") load(randomMuxProblem());
+  if (host.dataset.random === "1") yeniMux(TOHUM.url(tur) || undefined);
   else load({ vars: host.dataset.vars.split(",").map(s => s.trim()), on: new Set(nums(host.dataset.minterms)), dc: new Set(nums(host.dataset.dontcares)) });
 }
 
@@ -2061,8 +2076,13 @@ function setupWizard(host, make, steps) {
       e.stopPropagation();
     }
   });
-  let st, cur, done;
-  function fresh() { st = make(); cur = 0; done = []; draw(); }
+  let st, cur, done, tohum;
+  // Tohumlu üretim: aynı soru kodu (SD-<tür>-<tohum>) her zaman aynı soruyu verir (~/.claude/ders-tasarim/tohum.js)
+  const tur = host.dataset.tur || "soru", surum = +(host.dataset.surum || 1);
+  function fresh(t) {
+    tohum = typeof t === "number" ? t : TOHUM.yeni();
+    st = TOHUM.ile(tohum, make); cur = 0; done = []; draw();
+  }
   function draw(after) {
     host.replaceChildren();
     const S = steps[cur], last = steps.length - 1;
@@ -2070,8 +2090,9 @@ function setupWizard(host, make, steps) {
     const desc = el("div", "wz-desc");
     st.describe(desc);
     const nb = el("button", "btn", TEXT.newProblem);
-    nb.addEventListener("click", fresh);
+    nb.addEventListener("click", () => fresh());
     top.append(desc, nb);
+    TOHUM.arac(desc, { tur, surum, tohum, yenile: fresh });
     const bar0 = el("ol", "steps");
     steps.forEach((s, i) => {
       const li = el("li", i < cur || done[i] && i !== cur ? "done" : i === cur ? "now" : "");
@@ -2114,7 +2135,7 @@ function setupWizard(host, make, steps) {
     if (after) say(after.text, after.kind);
     if (window.renderMathInElement) renderMathInElement(msg, { delimiters: [{ left: "$", right: "$", display: false }], throwOnError: false });
   }
-  fresh();
+  fresh(TOHUM.url(tur) || undefined);
 }
 
 /* ---------- Kod çözücüyle rastgele fonksiyon ---------- */

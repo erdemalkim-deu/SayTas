@@ -155,7 +155,7 @@ function setupAsnSim(host) {
 /* ---------- Geri beslemeli devre çizimi: Y1 = x y1 + x'y2, Y2 = x y1' + x'y2 ---------- */
 const ASN_CIZIM = {
   analiz: (() => {
-    const W = 560, H = 330;
+    const W = 560, H = 340;
     const buses = [
       { name: "x", x: 30, y1: 40, y2: 312, lx: 30, ly: 326 },
       { name: "y1", label: "y_1", x: 55, y1: 10, y2: 312, lx: 55, ly: 326 },

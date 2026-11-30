@@ -1102,7 +1102,7 @@ function drawGate(g, q, pins) {
     d = `M${x} ${y}L${x + 28} ${y + h / 2}L${x} ${y + h}Z`;
     outX = x + 28;
   }
-  sv("path", { d, class: "gate" }, g);
+  sv("path", { d, class: q.cls || "gate" }, g);
   if (t === "xor" || t === "xnor") sv("path", { d: `M${x - 7} ${y}Q${x + 5} ${y + h / 2} ${x - 7} ${y + h}`, class: "w" }, g);
   if (["nand", "nor", "not", "xnor"].includes(t)) {
     sv("circle", { cx: outX + 4, cy: y + h / 2, r: 4, class: "gate" }, g);
@@ -1120,7 +1120,7 @@ function drawGate(g, q, pins) {
 }
 
 function drawBlock(g, b, pins) {
-  sv("rect", { x: b.x, y: b.y, width: b.w, height: b.h, rx: 4, class: "gate" }, g);
+  sv("rect", { x: b.x, y: b.y, width: b.w, height: b.h, rx: 4, class: b.cls || "gate" }, g);
   const lines = b.label.split("\n");
   lines.forEach((ln, i) => svText(g, b.x + b.w / 2, b.y + b.h / 2 + (i - (lines.length - 1) / 2) * 15 + 4, ln, "middle", b.small ? "lb small" : "lb"));
   (b.pins || []).forEach(p => {
@@ -1141,6 +1141,8 @@ function drawCircuit(svg, given) {
   svg.style.maxWidth = Math.round(spec.w * 1.5) + "px";
   const g = sv("g", {}, svg);
   const pins = {};
+  // isteğe bağlı zemin dikdörtgenleri ve vurgular: { x, y, w, h, cls, rx }
+  (spec.rects || []).forEach(r => sv("rect", { x: r.x, y: r.y, width: r.w, height: r.h, rx: r.rx ?? 0, class: r.cls || "gate" }, g));
   (spec.buses || []).forEach(b => {
     sv("line", { x1: b.x, y1: b.y1, x2: b.x, y2: b.y2, class: "w" }, g);
     svText(g, b.lx ?? b.x, b.ly ?? b.y1 - 6, b.label || b.name, b.la || "middle");
@@ -1177,9 +1179,9 @@ function drawCircuit(svg, given) {
     else if (a.o === "v" && b.o === "v") d += a.x === b.x ? `V${b.y}` : `V${opt.my ?? (a.y + b.y) / 2}H${b.x}V${b.y}`;
     else if (a.o === "h") d += `H${b.x}V${b.y}`;
     else d += `V${b.y}H${b.x}`;
-    sv("path", { d, class: "w" }, g);
+    sv("path", { d, class: opt.cls || "w" }, g);
   });
-  (spec.lines || []).forEach(d => sv("path", { d, class: "w" }, g));
+  (spec.lines || []).forEach(d => typeof d === "string" ? sv("path", { d, class: "w" }, g) : sv("path", { d: d.d, class: d.cls || "w" }, g));
   (spec.dots || []).forEach(([x, y]) => sv("circle", { cx: x, cy: y, r: 2.6, class: "dot" }, g));
   (spec.texts || []).forEach(t => svText(g, t.x, t.y, t.s, t.a || "middle", t.cls || "lb small"));
 }
@@ -2748,7 +2750,9 @@ document.querySelectorAll("ol.adim").forEach(ol => {
 });
 if (window.renderMathInElement) {
   renderMathInElement(document.querySelector(".reveal .slides"), {
-    delimiters: [{ left: "$$", right: "$$", display: true }, { left: "$", right: "$", display: false }],
+    // \( … \) ve \[ … \] yeni içerik için (KURALLAR.md §7); $ … $ eski içerikte kalır
+    delimiters: [{ left: "$$", right: "$$", display: true }, { left: "\\[", right: "\\]", display: true },
+                 { left: "\\(", right: "\\)", display: false }, { left: "$", right: "$", display: false }],
     throwOnError: false
   });
 }

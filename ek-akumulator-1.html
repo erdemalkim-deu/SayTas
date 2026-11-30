@@ -15,6 +15,8 @@
 <link rel="stylesheet" href="assets/css/ders.css">
 <link rel="stylesheet" href="assets/css/ardisil.css">
 <style>
+  .ard-genis svg.devre.genis { max-height: 66vh; }
+  .ard-yanyana svg.devre.genis { max-height: 60vh; }
   .cpu { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 0.6em 1.4em; flex: 1; min-height: 0; }
   .cpu.cpu-tek { grid-template-columns: minmax(0, 1fr); }
   .cpu.cpu-tek svg.cpu-svg { max-height: 50vh; }
@@ -73,7 +75,7 @@
   table.cpu-prog { font-size: 0.72em; }
   .wz-desc { align-items: flex-start; }
 </style>
-<meta name="yayin" content="2026-11-27T07:35:11">
+<meta name="yayin" content="2026-11-29T12:54:58">
 </head>
 <body>
 <div class="ders-ust"><a href="index.html">← Ders ana sayfası</a></div>
@@ -167,6 +169,13 @@
     </div>
   </div>
 </section>
+<section>
+  <div class="head"><h2>Ortak veri yolu: blok şema</h2><span class="ctx">Veri yolu · şema</span></div>
+  <div class="ard-genis">
+    <svg class="devre genis" data-ard-devre="b8Yol" aria-label="8×1 çoklayıcıdan çıkan ortak veri yolu; AR, PC, DR, AC, IR, OUT yükleme girişleriyle"></svg>
+    <p class="not">Kaynaklar çoklayıcının girişleridir; $S_2S_1S_0$ birini yola koyar. Hedefler yolu ortak dinler, yalnız LD girişi 1 olan yükler. Vurgulu örnek: $AR \leftarrow PC$ için $S = 010$ ve $AR\_LD = 1$.</p>
+  </div>
+</section>
 
 <section>
   <div class="head"><h2>Bellek arayüzü</h2><span class="ctx">Veri yolu</span></div>
@@ -188,6 +197,13 @@
       </table>
       <p class="not">Kapasite: $2^4 = 16$ sözcük × 8 bit = 128 bit. Adresi 4 bitten 8 bite çıkarmak belleği 256 bayta büyütür ama komutun 4 bitlik adres alanı yetmez: bu, komut biçiminin bir tasarım ödünleşimidir.</p>
     </div>
+  </div>
+</section>
+<section>
+  <div class="head"><h2>Bellek arayüzü: blok şema</h2><span class="ctx">Veri yolu · şema</span></div>
+  <div class="ard-genis">
+    <svg class="devre genis" data-ard-devre="b8Bellek" aria-label="Bellek: adres AR'den, giriş veri yolundan, çıkış çoklayıcının 5. girişine; OKU ve YAZ kontrol girişleri"></svg>
+    <p class="not">Adres her zaman AR'den gelir. Okumada bellek çıkışı veri yoluna konur (çoklayıcının 5. girişi); yazmada yoldaki bilgi saat kenarında seçili sözcüğe yazılır.</p>
   </div>
 </section>
 
@@ -303,6 +319,13 @@
     </div>
   </div>
 </section>
+<section>
+  <div class="head"><h2>ALU ve bayraklar: blok şema</h2><span class="ctx">Veri yolu · şema</span></div>
+  <div class="ard-genis">
+    <svg class="devre genis" data-ard-devre="b8Alu" aria-label="Basit-8 ALU: AC ve DR girişleri, toplayıcı-çıkarıcı, mantık, kaydırıcı, çıkış seçici ve bayraklar"></svg>
+    <p class="not">AC ve DR üç birime birlikte girer; çıkış seçici IR bitlerine göre sonucu seçer ve AC onu yükler. Bayraklar: Z sekiz girişli VEYADEĞİL, N en anlamlı bit, C son elde ya da kaydırmada dışarı çıkan bit.</p>
+  </div>
+</section>
 
 <section>
   <div class="head"><h2>Getir–çöz–yürüt çevrimi</h2><span class="ctx">Zamanlama</span></div>
@@ -379,5 +402,7 @@
 <script src="assets/js/ders.js"></script>
 <script src="assets/js/ardisil.js"></script>
 <script src="assets/js/ard-basit8.js"></script>
+<script src="assets/js/ard-devre.js"></script>
+<script src="assets/js/ard-mimari-sema.js"></script>
 </body>
 </html>

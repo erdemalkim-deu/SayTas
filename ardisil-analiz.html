@@ -14,7 +14,7 @@
 
 <link rel="stylesheet" href="assets/css/ders.css">
 <link rel="stylesheet" href="assets/css/ardisil.css">
-<meta name="yayin" content="2026-11-27T07:35:11">
+<meta name="yayin" content="2026-11-29T12:54:58">
 </head>
 <body>
 <div class="ders-ust"><a href="index.html">← Ders ana sayfası</a></div>
@@ -60,6 +60,7 @@
       <li class="fragment sonuc">Sol taraf saat kenarından <i>sonraki</i>, sağ taraf kenardan <i>önceki</i> değerlerdir. Sağdaki panelde girişi ayarlayıp “Saat ↑” ile kontrol edin.</li>
     </ol>
     <div class="gorsel">
+      <svg class="devre" data-ard-devre="manoD" aria-label="İki D flip-floplu devre: D_A = Ax + Bx, D_B = A'x, y = (A + B)x'"></svg>
       <div class="ard-sim" data-sim="manoD"></div>
     </div>
   </div>
@@ -128,6 +129,14 @@
 </section>
 
 <section>
+  <div class="head"><h2>Tahtada çözelim: devre</h2><span class="ctx">Analiz</span></div>
+  <div class="ard-genis">
+    <svg class="devre genis" data-ard-devre="dtah" aria-label="Tahtada çözülen iki D flip-floplu devre"></svg>
+    <p class="not">İki D flip-flop, bir giriş $x$, bir çıkış $y$: $D_A = A \oplus B$, $D_B = \overline{A} + x$, $y = \overline{A}B\overline{x}$. Önce devreden denklemleri okuyun, sonra durum tablosuna geçin.</p>
+  </div>
+</section>
+
+<section>
   <div class="head"><h2>Tahtada çözelim: D flip-floplu bir devre</h2><span class="ctx">Analiz</span></div>
   <div class="konu">
     <ol class="adim">
@@ -144,6 +153,14 @@
         <svg class="ard-durum" data-sim="dtah" aria-label="Tahtada çözülen devrenin durum diyagramı" style="flex:1 1 16em"></svg>
       </div>
     </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Flip-flop giriş denklemleri: örnek devre</h2><span class="ctx">Analiz</span></div>
+  <div class="ard-genis">
+    <svg class="devre genis" data-ard-devre="dxor" aria-label="Tek D flip-flop ve üç girişli XOR kapısı"></svg>
+    <p class="not">Bir D flip-flop ($A$), iki giriş ($x$, $y$). Flip-flopun girişini süren kombinasyonel kısım tek bir XOR kapısıdır; çıkışı $A$ da bu kapıya geri döner.</p>
   </div>
 </section>
 
@@ -169,6 +186,14 @@
 </section>
 
 <section>
+  <div class="head"><h2>Devre ne yapıyor? Devre</h2><span class="ctx">Analiz</span></div>
+  <div class="ard-genis">
+    <svg class="devre genis" data-ard-devre="d11" aria-label="11 algılayıcı devresi"></svg>
+    <p class="not">İki D flip-flop, bir giriş $x$, bir çıkış $y$: $D_A = Bx$, $D_B = x$, $y = A$. Çıkış yalnızca duruma bağlıdır (Moore).</p>
+  </div>
+</section>
+
+<section>
   <div class="head"><h2>Devre ne yapıyor? Tablodan anlam çıkarmak</h2><span class="ctx">Analiz</span></div>
   <div class="konu">
     <ol class="adim">
@@ -189,7 +214,7 @@
 </section>
 
 <section>
-  <div class="head"><h2>JK flip-floplu devre analizi</h2><span class="ctx">Analiz</span></div>
+  <div class="head"><h2>JK flip-floplu devre analizi: durum tablosu</h2><span class="ctx">Analiz</span></div>
   <div class="konu">
     <ol class="adim">
       <li class="soru">$J_A = B$, $K_A = B\overline{x}$, $J_B = \overline{x}$, $K_B = A \oplus x$. Durum tablosunu ve diyagramı bulun.</li>
@@ -197,12 +222,26 @@
       <li class="fragment"><b>1. yol:</b> tabloya flip-flop giriş sütunlarını ekleyin, her satırda $J, K$ değerlerini hesaplayın ve karakteristik tabloyu uygulayın (00 korur, 01 sıfırlar, 10 kurar, 11 tümler).</li>
       <li class="fragment">Örnek: $AB = 00$, $x = 0$: $J_A K_A = 00$ → $A$ = 0 kalır; $J_B K_B = 10$ → $B$ = 1. Sonraki durum 01.</li>
       <li class="fragment"><b>2. yol:</b> karakteristik denkleme yerleştirin: $A(t+1) = J_A\overline{A} + \overline{K_A}A = \overline{A}B + A\overline{B} + Ax$.</li>
-      <li class="fragment">$B(t+1) = J_B\overline{B} + \overline{K_B}B = \overline{B}\,\overline{x} + ABx + \overline{A}B\overline{x}$.</li>
-      <li class="fragment sonuc">Bu devrenin çıkışı yok; diyagramda oklar yalnızca girişle etiketlenir.</li>
+      <li class="fragment sonuc">$B(t+1) = J_B\overline{B} + \overline{K_B}B = \overline{B}\,\overline{x} + ABx + \overline{A}B\overline{x}$.</li>
+    </ol>
+    <div class="gorsel">
+      <svg class="devre" data-ard-devre="manoJK" aria-label="İki JK flip-floplu devre: J_A = B, K_A = Bx', J_B = x', K_B = A⊕x"></svg>
+      <table class="ard-t ard-tablo" data-sim="manoJK"></table>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>JK flip-floplu devre analizi: diyagram</h2><span class="ctx">Analiz</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">Önceki slayttaki tablodan durum diyagramını çizin.</li>
+      <li class="fragment">Tablonun her satırı bir oktur: şimdiki durumdan sonraki duruma, okun üstünde $x$.</li>
+      <li class="fragment">Bu devrenin çıkışı yok; diyagramda oklar yalnızca girişle etiketlenir.</li>
+      <li class="fragment sonuc">Diyagramı panelle doğrulayın: bir durum ve $x$ seçip saat verin; varılan durum tablodaki satırla aynı olmalı.</li>
     </ol>
     <div class="gorsel">
       <div class="yan">
-        <table class="ard-t ard-tablo" data-sim="manoJK"></table>
         <svg class="ard-durum" data-sim="manoJK" aria-label="JK devresinin durum diyagramı" style="flex:1 1 16em"></svg>
       </div>
       <div class="ard-sim" data-sim="manoJK"></div>
@@ -222,6 +261,7 @@
       <li class="fragment sonuc">Çıkış yalnızca duruma bağlı ($y = \overline{A}B$): Moore. 01 durumunda $y = 1$.</li>
     </ol>
     <div class="gorsel">
+      <svg class="devre" data-ard-devre="jk2" aria-label="İkinci JK örneği: J_A = x, K_A = B', J_B = A, K_B = x', y = A'B"></svg>
       <table class="ard-t ard-tablo" data-sim="jk2"></table>
     </div>
   </div>
@@ -248,19 +288,33 @@
 </section>
 
 <section>
-  <div class="head"><h2>T flip-floplu devre analizi</h2><span class="ctx">Analiz</span></div>
+  <div class="head"><h2>T flip-floplu devre analizi: durum tablosu</h2><span class="ctx">Analiz</span></div>
   <div class="konu">
     <ol class="adim">
       <li class="soru">$T_A = Bx$, $T_B = x$, $y = AB$. Devre ne yapar?</li>
       <li class="fragment">T karakteristik denklemi $Q(t+1) = T \oplus Q$.</li>
       <li class="fragment">$A(t+1) = (Bx) \oplus A = \overline{A}Bx + A\overline{B} + A\overline{x}$.</li>
       <li class="fragment">$B(t+1) = x \oplus B$.</li>
-      <li class="fragment">$x = 0$: iki $T$ de 0, durum değişmez. $x = 1$: $B$ her kenarda tümlenir, $A$ yalnızca $B = 1$ iken tümlenir: 2 bitlik ikili sayıcı (00 → 01 → 10 → 11 → 00).</li>
-      <li class="fragment sonuc">Çıkış yalnızca duruma bağlı ($y = AB$): durum 11'de $y = 1$. Diyagramda çıkış durumun içine yazılır (durum/çıkış).</li>
+      <li class="fragment sonuc">$x = 0$: iki $T$ de 0, durum değişmez. $x = 1$: $B$ her kenarda tümlenir, $A$ yalnızca $B = 1$ iken tümlenir: 2 bitlik ikili sayıcı (00 → 01 → 10 → 11 → 00).</li>
+    </ol>
+    <div class="gorsel">
+      <svg class="devre" data-ard-devre="manoT" aria-label="İki T flip-floplu devre: T_A = Bx, T_B = x, y = AB"></svg>
+      <table class="ard-t ard-tablo" data-sim="manoT"></table>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>T flip-floplu devre analizi: diyagram</h2><span class="ctx">Analiz</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">Önceki slayttaki tablodan durum diyagramını çizin.</li>
+      <li class="fragment">Çıkış yalnızca duruma bağlı ($y = AB$): durum 11'de $y = 1$. Diyagramda çıkış durumun içine yazılır (durum/çıkış).</li>
+      <li class="fragment">$x = 1$ okları 00 → 01 → 10 → 11 → 00 halkasını oluşturur; $x = 0$ okları her durumda kendine döner.</li>
+      <li class="fragment sonuc">Diyagramı panelle doğrulayın: $x = 1$ ile dört saat verin; 11'den geçerken $y$'nin 1 olduğunu görün.</li>
     </ol>
     <div class="gorsel">
       <div class="yan">
-        <table class="ard-t ard-tablo" data-sim="manoT"></table>
         <svg class="ard-durum" data-sim="manoT" aria-label="T devresinin durum diyagramı" style="flex:1 1 16em"></svg>
       </div>
       <div class="ard-sim" data-sim="manoT"></div>
@@ -280,6 +334,7 @@
       <li class="fragment sonuc">Çıkış $x$'e bağlı: Mealy. $y = 1$ yalnızca $AB = 11$ ve $x = 1$ satırında.</li>
     </ol>
     <div class="gorsel">
+      <svg class="devre" data-ard-devre="t2" aria-label="T flip-floplu Mealy örneği: T_A = x', T_B = A + x, y = ABx"></svg>
       <table class="ard-t ard-tablo" data-sim="t2"></table>
     </div>
   </div>
@@ -302,6 +357,14 @@
         <div class="ard-sim" data-sim="t2"></div>
       </div>
     </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>SR flip-floplu devre analizi: devre</h2><span class="ctx">Analiz · Moore</span></div>
+  <div class="ard-genis">
+    <svg class="devre genis" data-ard-devre="sr2" aria-label="İki SR flip-floplu devre"></svg>
+    <p class="not">İki SR flip-flop: $S_A = Bx$, $R_A = \overline{x}$, $S_B = \overline{A}x$, $R_B = A$, $y = AB$ (Moore).</p>
   </div>
 </section>
 
@@ -481,6 +544,7 @@
 <script src="assets/js/tohum.js"></script>
 <script src="assets/js/ders.js"></script>
 <script src="assets/js/ardisil.js"></script>
+<script src="assets/js/ard-devre.js"></script>
 <script src="assets/js/ard-analiz.js"></script>
 <script src="assets/js/ard-fsm.js"></script>
 </body>

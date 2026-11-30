@@ -15,6 +15,8 @@
 <link rel="stylesheet" href="assets/css/ders.css">
 <link rel="stylesheet" href="assets/css/ardisil.css">
 <style>
+  .ard-genis svg.devre.genis { max-height: 66vh; }
+  .ard-yanyana svg.devre.genis { max-height: 60vh; }
   svg.devre.asm { max-height: 52vh; }
   .devre .asm-durum.cur { fill: var(--sel); stroke: var(--accent); stroke-width: 2.6; }
   .devre .asm-git { fill: var(--sel); stroke: var(--muted); stroke-width: 1; }
@@ -30,7 +32,7 @@
   ol.calisma summary { cursor: pointer; color: var(--accent); font-weight: 700; }
   ol.calisma details[open] { color: var(--ok); font-weight: 600; }
 </style>
-<meta name="yayin" content="2026-11-27T07:35:11">
+<meta name="yayin" content="2026-11-29T12:54:58">
 </head>
 <body>
 <div class="ders-ust"><a href="index.html">← Ders ana sayfası</a></div>
@@ -77,6 +79,14 @@
 </section>
 
 <section>
+  <div class="head"><h2>Paralel yüklemeli yazmaç: devre</h2><span class="ctx">Yazmaçlar</span></div>
+  <div class="ard-genis">
+    <svg class="devre genis" data-ard-devre="yazmac4" aria-label="Paralel yüklemeli yazmaç: devre"></svg>
+    <p class="not">Her bitin önünde 2×1 çoklayıcı: $Load = 0$ iken flip-flop kendi çıkışını (0 girişi), $Load = 1$ iken $I_i$'yi (1 girişi) alır. Saat bütün flip-floplara doğrudan gider.</p>
+  </div>
+</section>
+
+<section>
   <div class="head"><h2>Kaydırmalı yazmaç ve seri aktarma</h2><span class="ctx">Yazmaçlar</span></div>
   <div class="konu">
     <ol class="adim">
@@ -102,6 +112,14 @@
 </section>
 
 <section>
+  <div class="head"><h2>Kaydırmalı yazmaç: devre</h2><span class="ctx">Yazmaçlar</span></div>
+  <div class="ard-genis">
+    <svg class="devre genis" data-ard-devre="kaydir4" aria-label="Kaydırmalı yazmaç: devre"></svg>
+    <p class="not">Her $Q$ bir sonrakinin $D$'sine bağlıdır; her kenarda bilgi bir konum sağa kayar. Seri giriş $A_3$'e, seri çıkış $A_0$'dan.</p>
+  </div>
+</section>
+
+<section>
   <div class="head"><h2>Seri toplama</h2><span class="ctx">Yazmaçlar</span></div>
   <div class="konu">
     <ol class="adim">
@@ -116,6 +134,14 @@
       <div class="ard-sim" data-sim="seritop"></div>
       <p class="not">Başlangıç A = 0110 (6), B = 0011 (3). Dört kez saat verin: A = 1001 (9) olmalı.</p>
     </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Seri toplama: devre</h2><span class="ctx">Yazmaçlar</span></div>
+  <div class="ard-genis">
+    <svg class="devre genis" data-ard-devre="seritop" aria-label="Seri toplama: devre"></svg>
+    <p class="not">A ve B'nin seri çıkışları ($A_0$, $B_0$) tam toplayıcının $x$, $y$ girişlerine; elde $Q$'da saklanıp $z$'ye döner; toplam $S$ A'nın seri girişine kayar.</p>
   </div>
 </section>
 
@@ -139,6 +165,14 @@
         <tr><td>1</td><td>1</td><td class="sep dim">paralel yükle</td></tr>
       </table>
     </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Evrensel kaydırmalı yazmaç: devre</h2><span class="ctx">Yazmaçlar</span></div>
+  <div class="ard-genis">
+    <svg class="devre genis" data-ard-devre="evrensel" aria-label="Evrensel kaydırmalı yazmaç: devre"></svg>
+    <p class="not">Her çoklayıcının girişleri: 0 ← kendi çıkışı, 1 ← soldaki bit (sağa kaydırma), 2 ← sağdaki bit (sola kaydırma), 3 ← $I_i$. $S_1S_0$ bütün çoklayıcılarda ortaktır.</p>
   </div>
 </section>
 
@@ -189,6 +223,15 @@
 </section>
 
 <section>
+  <div class="head"><h2>Senkron ikili sayıcı: devre</h2><span class="ctx">Sayıcılar</span></div>
+  <div class="ard-genis">
+    <svg class="devre genis" data-ard-devre="senkron" aria-label="4 bitlik senkron ikili sayıcı: T flip-floplar ve VE kapısı zinciri"></svg>
+    <p class="not">Bütün flip-floplar aynı saati alır. $T_0 = Count$; her VE kapısı zincirdeki değeri bir sonraki bitle çarpar: $T_1 = Count\,A_0$, $T_2 = Count\,A_0A_1$, $T_3 = Count\,A_0A_1A_2$. Son kapının çıkışı bir sonraki 4 bitlik bölüme eldedir.</p>
+    <div class="ard-sim" data-sim="senkron"></div>
+  </div>
+</section>
+
+<section>
   <div class="head"><h2>Yukarı/aşağı ve BCD sayıcı</h2><span class="ctx">Sayıcılar</span></div>
   <div class="konu">
     <ol class="adim">
@@ -203,6 +246,22 @@
       <div class="ard-sim" data-sim="yukasa"></div>
       <div class="ard-sim" data-sim="bcd"></div>
     </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Yukarı/aşağı sayıcı: devre</h2><span class="ctx">Sayıcılar</span></div>
+  <div class="ard-genis">
+    <svg class="devre genis" data-ard-devre="yukasa" aria-label="Yukarı/aşağı sayıcı: devre"></svg>
+    <p class="not">$T_0 = Up + Down$, $T_i = Up\cdot(A_{i-1}\cdots A_0) + \overline{Up}\cdot Down\cdot(\overline{A_{i-1}}\cdots\overline{A_0})$. $Up$ önceliklidir.</p>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>BCD sayıcı: devre</h2><span class="ctx">Sayıcılar</span></div>
+  <div class="ard-genis">
+    <svg class="devre genis" data-ard-devre="bcd" aria-label="BCD sayıcı: devre"></svg>
+    <p class="not">$T_{Q1} = 1$, $T_{Q2} = \overline{Q_8}Q_1$, $T_{Q4} = Q_2Q_1$, $T_{Q8} = Q_8Q_1 + Q_4Q_2Q_1$, $y = Q_8Q_1$.</p>
   </div>
 </section>
 
@@ -231,6 +290,14 @@
 </section>
 
 <section>
+  <div class="head"><h2>Paralel yüklemeli sayıcı: bir bit</h2><span class="ctx">Sayıcılar</span></div>
+  <div class="ard-genis">
+    <svg class="devre genis" data-ard-devre="yuklemeliBit" aria-label="Paralel yüklemeli sayıcı: bir bit"></svg>
+    <p class="not">Bir bitin devresi ($C$: alttaki bitlerin VE'si, elde). Öncelik $Clear > Load > Count$: $D = \overline{Clear}\,Load\,I + \overline{Clear}\,\overline{Load}\,\overline{Count}\,A + \overline{Clear}\,\overline{Load}\,Count\,(A \oplus C)$. Dört bit aynı saati alır.</p>
+  </div>
+</section>
+
+<section>
   <div class="head"><h2>Keyfi dizili sayıcı</h2><span class="ctx">Sayıcılar</span></div>
   <div class="konu">
     <ol class="adim">
@@ -245,6 +312,14 @@
       <div class="ard-sim" data-sim="keyfi"></div>
       <svg class="ard-durum" data-sim="keyfi" aria-label="Keyfi dizili sayıcının tam durum diyagramı"></svg>
     </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Keyfi dizili sayıcı: devre</h2><span class="ctx">Sayıcılar</span></div>
+  <div class="ard-genis">
+    <svg class="devre genis" data-ard-devre="keyfi" aria-label="Keyfi dizili sayıcı: devre"></svg>
+    <p class="not">$J_A = K_A = B$, $J_B = C$, $K_B = 1$, $J_C = \overline{B}$, $K_C = 1$. Tek tel iki girişi birden sürer.</p>
   </div>
 </section>
 
@@ -416,6 +491,13 @@
     </div>
   </div>
 </section>
+<section>
+  <div class="head"><h2>E, F, A örneğinin veri yolu</h2><span class="ctx">Mano, Bölüm 8.5 · şema</span></div>
+  <div class="ard-genis">
+    <svg class="devre genis" data-ard-devre="efaVeriYolu" aria-label="Kontrol birimi, kontrol sinyallerini üreten VE kapıları, A sayacı ve E, F JK flip-flopları"></svg>
+    <p class="not">Kontrol biriminin $T_0$, $T_1$, $T_2$ çıkışları ve durum girişleri ($S$, $A_3$, $A_4$) ad etiketleriyle bağlanmıştır: aynı ad aynı teldir. $T_0S$ sayacı ve $F$'yi temizler, $T_1$ sayar, $T_1A_3$ ve $T_1\overline{A_3}$ $E$'yi kurar ya da temizler, $T_2$ $F$'yi kurar.</p>
+  </div>
+</section>
 
 <section>
   <div class="head"><h2>Sıralı ikili çarpıcı: algoritma</h2><span class="ctx">Mano, Bölüm 8.7</span></div>
@@ -570,7 +652,9 @@
 <script src="assets/js/tohum.js"></script>
 <script src="assets/js/ders.js"></script>
 <script src="assets/js/ardisil.js"></script>
+<script src="assets/js/ard-devre.js"></script>
 <script src="assets/js/ard-sayici.js"></script>
 <script src="assets/js/ard-asm.js"></script>
+<script src="assets/js/ard-hafta-sema.js"></script>
 </body>
 </html>

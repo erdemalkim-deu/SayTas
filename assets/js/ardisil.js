@@ -98,13 +98,16 @@ const FF_CHAR_TEX = {
   SR: "Q(t+1) = S + \\overline{R}Q \\quad (SR = 0)"
 };
 
-// drawCircuit için flip-flop bloğu. pins: <id>.D / .J .K / .T / .S .R, <id>.clk, <id>.Q, <id>.Qn
-function ffBlock(id, x, y, type, name) {
+// drawCircuit için flip-flop bloğu. pins: <id>.D / .J .K / .T / .S .R, <id>.clk, <id>.Q
+function ffBlock(id, x, y, type, name, cikis) {   // cikis: "Q" (varsayılan) ya da "Qn" — yalnız kullanılan çıkış çizilir
   const ins = FF_IN[type];
   const pins = ins.map((n, i) => ({ n, side: "left", at: ins.length === 1 ? 0.3 : (i === 0 ? 0.22 : 0.78), lbl: n }));
   if (ins.length === 2) pins.push({ n: "clk", side: "left", at: 0.5 });
   else pins.push({ n: "clk", side: "left", at: 0.72 });
-  pins.push({ n: "Q", side: "right", at: 0.25, lbl: "Q" }, { n: "Qn", side: "right", at: 0.75, lbl: "Q'" });
+  // Yalnız kullanılan çıkış çizilir (hoca kararı 29/11/2026): yalnız Q' gerekiyorsa Q', aksi hâlde Q;
+  // ikisi birden gerekiyorsa Q çizilir ve Q' ondan DEĞİL kapısıyla alınır.
+  if (cikis === "Qn") pins.push({ n: "Qn", side: "right", at: 0.75, lbl: "Q'" });
+  else pins.push({ n: "Q", side: "right", at: 0.25, lbl: "Q" });
   const h = 64, w = 56, cy = y + h * (ins.length === 2 ? 0.5 : 0.72);
   return {
     block: { id, x, y, w, h, label: name || "", small: true, pins },
@@ -179,10 +182,10 @@ function drawStateDiagram(svg, spec) {
   const n = spec.states.length;
   const w = spec.w || (n <= 2 ? 360 : n <= 4 ? 400 : 460), h = spec.h || (n <= 2 ? 190 : n <= 4 ? 330 : 400);
   svg.setAttribute("viewBox", `0 0 ${w} ${h}`);
-  svg.style.maxWidth = Math.round(w * 1.5) + "px";
+  svg.style.maxWidth = Math.round(w * 2) + "px";
   const mid = "ok" + (++ardMarker);
   const defs = sv("defs", {}, svg);
-  const mk = sv("marker", { id: mid, viewBox: "0 0 10 10", refX: 9, refY: 5, markerWidth: 7, markerHeight: 7, orient: "auto-start-reverse" }, defs);
+  const mk = sv("marker", { id: mid, viewBox: "0 0 10 10", refX: 9, refY: 5, markerWidth: 5.5, markerHeight: 5.5, orient: "auto-start-reverse" }, defs);
   sv("path", { d: "M0 0L10 5L0 10Z", class: "ok-uc" }, mk);
   const g = sv("g", {}, svg);
   const cx = w / 2, cy = h / 2, R = Math.min(w, h) / 2 - (n <= 2 ? 30 : 58), r = 22;
@@ -241,20 +244,60 @@ function drawStateDiagram(svg, spec) {
   // görünüm kutusu: durumlar, döngüler ve etiketler sığacak kadar genişler (yalnızca büyür)
   let x0 = 0, y0 = 0, x1 = w, y1 = h;
   Object.values(pos).forEach(P => { x0 = Math.min(x0, P.x - r - 6); y0 = Math.min(y0, P.y - r - 6); x1 = Math.max(x1, P.x + r + 6); y1 = Math.max(y1, P.y + r + 6); });
-  sinirlar.forEach(q => { const yw = q.lab ? String(q.lab).length * 3.8 + 6 : 6; x0 = Math.min(x0, q.x - yw); x1 = Math.max(x1, q.x + yw); y0 = Math.min(y0, q.y - 12); y1 = Math.max(y1, q.y + 12); });
+  sinirlar.forEach(q => { const yw = q.lab ? String(q.lab).length * 5.2 + 6 : 6; x0 = Math.min(x0, q.x - yw); x1 = Math.max(x1, q.x + yw); y0 = Math.min(y0, q.y - 12); y1 = Math.max(y1, q.y + 12); });
   if (spec.start != null && pos[spec.start]) { const A = pos[spec.start]; x0 = Math.min(x0, A.x - r - 30); y0 = Math.min(y0, A.y - r - 18); }
   if (x0 < 0 || y0 < 0 || x1 > w || y1 > h) {
     svg.setAttribute("viewBox", `${x0} ${y0} ${x1 - x0} ${y1 - y0}`);
-    svg.style.maxWidth = Math.round((x1 - x0) * 1.5) + "px";
+    svg.style.maxWidth = Math.round((x1 - x0) * 2) + "px";
   }
   spec.states.forEach(s => {
     const P = pos[s.id];
     sv("circle", { cx: P.x, cy: P.y, r, class: "durum" + (spec.cur === s.id ? " cur" : "") }, g);
     if (s.out != null) {
-      svText(g, P.x, P.y - 2, s.label, "middle", "lb");
+      svText(g, P.x, P.y - 2, s.label, "middle", "lb" + (String(s.label).length >= 4 ? " uzun" : ""));
       svText(g, P.x, P.y + 13, s.out, "middle", "lb small");
-    } else svText(g, P.x, P.y + 4, s.label, "middle", "lb");
+    } else svText(g, P.x, P.y + 4, s.label, "middle", "lb" + (String(s.label).length >= 4 ? " uzun" : ""));   // 4+ karakter daireye sığsın
   });
+  ardSigdirSonra(svg);
+}
+
+/* Durum diyagramlarının yüksekliği slayta göre (29/11/2026, projeksiyonda okunurluk için):
+   diyagram en çok ekranın %62'si kadar büyür (ardisil.css); slayt ya da içindeki bir kutu taşarsa adım adım küçülür.
+   Alt sınır %40: yazılar 14'ten 17 birime büyüdüğü için %40'taki yazı eski %48'deki yazıyla aynı boydadır.
+   Slayt değişince, pencere boyu değişince ve diyagram yeniden çizilince çalışır. */
+const ARD_EN_COK = 62, ARD_EN_AZ = 40;
+function ardSigdir(section) {
+  if (!section) return;
+  // yalnız varsayılan boyuttaki diyagramlar: destenin kendi sınırı olanlara (ör. .kucuk) dokunulmaz
+  const varsayilan = innerHeight * ARD_EN_COK / 100;
+  const svgs = [...section.querySelectorAll("svg.ard-durum, svg.ard-d")].filter(s => {
+    s.style.maxHeight = "";
+    return Math.abs(parseFloat(getComputedStyle(s).maxHeight) - varsayilan) < 1;
+  });
+  if (!svgs.length) return;
+  // slayt ya da içindeki kaydırılabilir bir kutu (ör. .yan sütunu) taşıyor mu?
+  const kutular = [section, ...[...section.querySelectorAll("*")].filter(e => /(auto|scroll)/.test(getComputedStyle(e).overflowY))];
+  const tasiyor = () => kutular.some(k => k.scrollHeight > k.clientHeight + 1);
+  let vh = ARD_EN_COK;
+  svgs.forEach(s => { s.style.maxHeight = vh + "vh"; });
+  while (tasiyor() && vh > ARD_EN_AZ) {
+    vh -= 2;
+    svgs.forEach(s => { s.style.maxHeight = vh + "vh"; });
+  }
+}
+let ardSigdirBekleyen = false;
+function ardSigdirSonra(svg) {
+  if (ardSigdirBekleyen || !window.Reveal || !Reveal.isReady || !Reveal.isReady()) return;
+  const sec = svg.closest(".slides > section, .slides > section > section");
+  if (!sec || sec !== Reveal.getCurrentSlide()) return;
+  ardSigdirBekleyen = true;
+  requestAnimationFrame(() => { ardSigdirBekleyen = false; ardSigdir(Reveal.getCurrentSlide()); });
+}
+if (window.Reveal && Reveal.on) {
+  const simdiki = () => ardSigdir(Reveal.getCurrentSlide());
+  Reveal.on("ready", simdiki);
+  Reveal.on("slidechanged", simdiki);
+  Reveal.on("resize", simdiki);
 }
 
 /* Varsayılan (spec.ayri !== false): her geçiş kendi okuyla çizilir (etiketler virgülle birleştirilmez).
@@ -273,7 +316,7 @@ function ardAyriKenarlar(g, spec, pos, cx, cy, r, mid) {
   const sinif = e => "ok" + (spec.hotEdge && spec.hotEdge[0] === e.from && spec.hotEdge[1] === e.to ? " hot" : "");
   // etiket yerleşimi: durum daireleri ve önceki etiketlerle çakışmayan ilk aday konum seçilir
   const engel = Object.values(pos).map(P => ({ x: P.x - r, y: P.y - r, w: 2 * r, h: 2 * r }));
-  const kutu = (x, y, lab) => { const w = String(lab).length * 8.6 + 8, h = 18; return { x: x - w / 2, y: y - h / 2 - 1, w, h }; };
+  const kutu = (x, y, lab) => { const w = String(lab).length * 10.4 + 8, h = 21; /* ok etiketi 17px kalın (ardisil.css .okta) */ return { x: x - w / 2, y: y - h / 2 - 1, w, h }; };
   const cakisir = (k, o) => Math.min(k.x + k.w, o.x + o.w) - Math.max(k.x, o.x) > 1 && Math.min(k.y + k.h, o.y + o.h) - Math.max(k.y, o.y) > 1;
   const etiket = (adaylar, lab) => {
     let sec = adaylar[0];
@@ -341,6 +384,18 @@ function simDiagram(def) {
     if (def.moore && def.outf) st.out = def.out.map(o => def.outf({}, s)[o]).join("");
     return st;
   });
+  // dongu: girişsiz sayıcılarda durumlar çember üzerine sayma sırasıyla dizilir (oklar çaprazlanmaz)
+  if (def.dongu && !ni) {
+    const sira = [], kalan = new Map(states.map(st => [st.id, st]));
+    let c = simCode(def, def.init || {});
+    if (!kalan.has(c)) c = states[0].id;
+    while (kalan.has(c)) {
+      sira.push(kalan.get(c)); kalan.delete(c);
+      const s = {}; def.state.forEach((b, i) => s[b] = bitAt(c, k, i));
+      c = simCode(def, def.next({}, s));
+    }
+    states.splice(0, states.length, ...sira, ...kalan.values());
+  }
   const edges = [];
   states.forEach(st => {
     const s = {}; def.state.forEach((b, i) => s[b] = bitAt(st.id, k, i));
@@ -475,4 +530,53 @@ document.addEventListener("DOMContentLoaded", () => {
     if (f) f(h); else h.textContent = "Bilinmeyen alıştırma türü: " + h.dataset.tur;
   });
 });
+
+/* ===================== DURUM DİYAGRAMI: TAM EKRAN (29/11/2026) =====================
+   Diyagrama çift tıklayın ya da D tuşuna basın: slayttaki (ilk) durum diyagramı ekranı kaplar.
+   Esc, D ya da tıklama kapatır. Diyagram kopyalanmaz, katmana TAŞINIR; deneme paneli durumu
+   değiştirdiğinde açık görünüm de güncellenir. Kapanınca yerine döner. */
+const ARD_DIYAGRAM = "svg.ard-durum, svg.ard-d, svg.devre[data-ard-devre]";   // durum diyagramları ve ardışıl devre şemaları
+let ardTam = null;   // { katman, svg, yer }
+function ardTamAc(svg) {
+  if (ardTam || !svg || !svg.querySelector("circle, path")) return;
+  const yer = document.createComment("diyagram yeri");
+  svg.parentNode.insertBefore(yer, svg);
+  const katman = document.createElement("div");
+  katman.className = "ard-tam";
+  katman.setAttribute("role", "dialog");
+  katman.setAttribute("aria-label", "Diyagram, tam ekran");
+  const ust = document.createElement("div");
+  ust.className = "ard-tam-ust";
+  const bas = svg.closest("section")?.querySelector("h2");
+  ust.append(Object.assign(document.createElement("span"), { textContent: bas ? bas.textContent : "Durum diyagramı" }),
+             Object.assign(document.createElement("span"), { className: "ard-tam-kapat", textContent: "Kapatmak için Esc, D ya da tıklayın" }));
+  katman.append(ust, svg);
+  document.body.append(katman);
+  katman.addEventListener("click", ardTamKapat);
+  ardTam = { katman, svg, yer };
+}
+function ardTamKapat() {
+  if (!ardTam) return;
+  const { katman, svg, yer } = ardTam;
+  yer.parentNode.insertBefore(svg, yer); yer.remove(); katman.remove();
+  ardTam = null;
+  if (window.Reveal && Reveal.getCurrentSlide) ardSigdir(Reveal.getCurrentSlide());
+}
+document.addEventListener("dblclick", e => {
+  const svg = e.target.closest && e.target.closest(ARD_DIYAGRAM);
+  if (svg && !ardTam) { e.preventDefault(); ardTamAc(svg); }
+});
+// açıkken bütün tuşlar katmana aittir (reveal.js slayt değiştirmesin); Esc / D kapatır
+window.addEventListener("keydown", e => {
+  const yazi = e.target.closest && e.target.closest("input, textarea, select, [contenteditable]:not([contenteditable=\"false\"])");
+  if (ardTam) {
+    e.stopImmediatePropagation(); e.preventDefault();
+    if (e.key === "Escape" || e.key === "d" || e.key === "D") ardTamKapat();
+    return;
+  }
+  if (yazi || e.ctrlKey || e.metaKey || e.altKey || (e.key !== "d" && e.key !== "D")) return;
+  const sec = window.Reveal && Reveal.getCurrentSlide ? Reveal.getCurrentSlide() : null;
+  const svg = sec && [...sec.querySelectorAll(ARD_DIYAGRAM)].find(s => s.querySelector("circle, path"));
+  if (svg) { e.stopImmediatePropagation(); e.preventDefault(); ardTamAc(svg); }
+}, true);
 

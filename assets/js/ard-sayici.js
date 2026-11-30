@@ -78,12 +78,12 @@ ARD_SIMS.keyfi = {
   note: (v, s) => { const x = ofBits(s, ["A", "B", "C"]); return x === 3 || x === 7 ? `${bstr(x, 3)} kullanılmayan bir durum; bir sonraki darbede sayma dizisine döner.` : `Durum ${bstr(x, 3)}.`; },
   dw: 420, dh: 330
 };
-ARD_SIMS.halka = sayac(A4N, x => (x >> 1) | ((x & 1) << 3), { in: [], init: { A3: 1 }, skip: c => popcount(c) !== 1,
+ARD_SIMS.halka = sayac(A4N, x => (x >> 1) | ((x & 1) << 3), { in: [], init: { A3: 1 }, dongu: true, skip: c => popcount(c) !== 1,
   note: (v, s) => `Tek 1 dolaşır: T${subd(A4N.findIndex(b => s[b]))} zaman sinyali etkin.` });
 ARD_SIMS.johnson = {
   in: [], state: ["A", "B", "C", "E"],
   next: (v, s) => ({ A: 1 - s.E, B: s.A, C: s.B, E: s.C }),
-  skip: c => ![0, 8, 12, 14, 15, 7, 3, 1].includes(c),
+  skip: c => ![0, 8, 12, 14, 15, 7, 3, 1].includes(c), dongu: true,
   note: (v, s) => `E' sola geri beslenir. 4 flip-flop, 8 durum; her durum iki girişli bir VE kapısıyla çözülür.`
 };
 

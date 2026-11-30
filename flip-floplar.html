@@ -14,7 +14,11 @@
 
 <link rel="stylesheet" href="assets/css/ders.css">
 <link rel="stylesheet" href="assets/css/ardisil.css">
-<meta name="yayin" content="2026-11-27T07:35:11">
+<style>
+  .ard-genis svg.devre.genis { max-height: 66vh; }
+  .ard-yanyana svg.devre.genis { max-height: 60vh; }
+</style>
+<meta name="yayin" content="2026-11-29T12:54:58">
 </head>
 <body>
 <div class="ders-ust"><a href="index.html">← Ders ana sayfası</a></div>
@@ -75,6 +79,7 @@
       <li class="fragment sonuc">VEDEĞİL kapılarıyla kurulan $\overline{S}\,\overline{R}$ mandalında girişler aktif-düşüktür: $\overline{S} = 0$ kurar, $\overline{R} = 0$ sıfırlar, ikisinin birden 0 olması yasaktır.</li>
     </ol>
     <div class="gorsel">
+      <svg class="devre" data-ard-devre="srNor" aria-label="Çapraz bağlanmış iki VEYADEĞİL kapısıyla SR mandal"></svg>
       <div class="ard-sim" data-sim="srmandal"></div>
       <table class="ard-t">
         <tr><th>S</th><th>R</th><th class="sep">Q</th><th>Q'</th><th class="sep">Anlamı</th></tr>
@@ -100,6 +105,7 @@
       <li class="fragment sonuc">Kural: VEYADEĞİL mandalında 1 etkili, VEDEĞİL mandalında 0 etkilidir. Tablolar birbirinin girişleri tümlenmiş hâlidir.</li>
     </ol>
     <div class="gorsel">
+      <svg class="devre" data-ard-devre="srNand" aria-label="Çapraz bağlanmış iki VEDEĞİL kapısıyla S'R' mandal"></svg>
       <div class="ard-sim" data-sim="srnand"></div>
       <table class="ard-t">
         <tr><th>S'</th><th>R'</th><th class="sep">Q</th><th>Q'</th><th class="sep">Anlamı</th></tr>
@@ -144,6 +150,7 @@
       <li class="fragment sonuc">Çözüm: durumu bir darbe <i>süresince</i> değil, saatin bir <i>kenarında</i> değiştiren flip-floplar.</li>
     </ol>
     <div class="gorsel">
+      <svg class="devre" data-ard-devre="dMandal" aria-label="D mandal: iki giriş VEDEĞİL kapısı, bir DEĞİL kapısı ve VEDEĞİL'li SR mandal"></svg>
       <div class="ard-sim" data-sim="dmandal"></div>
       <p class="not">$En = 1$ iken $D$'yi değiştirin: $Q$ hemen izler. $En = 0$ yapıp $D$'yi değiştirin: $Q$ korunur.</p>
     </div>
@@ -180,6 +187,7 @@
       <li class="fragment sonuc">Grafik sembolde saat girişindeki küçük üçgen kenar tetiklemeyi, önündeki daire düşen kenarı gösterir.</li>
     </ol>
     <div class="gorsel">
+      <svg class="devre" data-ard-devre="anaUydu" aria-label="Ana-uydu D flip-flop: iki D mandal, ana mandalın saati tümlenmiş"></svg>
       <div class="ard-sim" data-sim="dff"></div>
       <p class="not">$D$'yi istediğiniz kadar değiştirin: $Q$ yalnızca “Saat ↑” düğmesine basınca güncellenir.</p>
     </div>
@@ -266,6 +274,13 @@
     </div>
   </div>
 </section>
+<section>
+  <div class="head"><h2>En yüksek saat frekansı: şema</h2><span class="ctx">Zamanlama · şema</span></div>
+  <div class="ard-genis">
+    <svg class="devre genis" data-ard-devre="ffYol" aria-label="FF1 çıkışından kombinasyonel devre üzerinden FF2 girişine giden yol ve saat periyodunun bileşenleri"></svg>
+    <p class="not">Bir kenardan sonra sinyal FF₁'den çıkar ($t_{pd}$), en uzun kombinasyonel yoldan geçer ($t_{komb}$) ve FF₂'nin girişinde bir sonraki kenardan $t_s$ önce hazır olmalıdır. Alttaki çubuk bu üç sürenin toplamıdır: en kısa periyot.</p>
+  </div>
+</section>
 
 <section>
   <div class="head"><h2>JK ve T flip-floplar</h2><span class="ctx">Flip-floplar</span></div>
@@ -289,6 +304,17 @@
 </section>
 
 <section>
+  <div class="head"><h2>JK ve T flip-floplar: D flip-flopla kurulum</h2><span class="ctx">Flip-floplar</span></div>
+  <div class="ard-genis">
+    <div class="ard-yanyana">
+      <figure><svg class="devre genis" data-ard-devre="dJK" aria-label="D flip-flopla JK: D = JQ' + K'Q"></svg><figcaption>JK: $D = J\overline{Q} + \overline{K}Q$</figcaption></figure>
+      <figure><svg class="devre genis" data-ard-devre="dT" aria-label="D flip-flopla T: D = T XOR Q"></svg><figcaption>T: $D = T \oplus Q$</figcaption></figure>
+    </div>
+    <p class="not">İkisinde de flip-flopun kendi çıkışı ($Q$ ve $Q'$) girişteki kombinasyonel devreye geri döner: sonraki durum hem girişe hem şimdiki duruma bağlıdır.</p>
+  </div>
+</section>
+
+<section>
   <div class="head"><h2>JK flip-floptan D ve T elde etme</h2><span class="ctx">Flip-floplar</span></div>
   <div class="konu">
     <ol class="adim">
@@ -307,6 +333,7 @@
         <tr><td>JK</td><td class="sep">—</td><td class="sep">$D = J\overline{Q} + \overline{K}Q$</td></tr>
         <tr><td>SR</td><td class="sep">$J = S,\ K = R$</td><td class="sep">$D = S + \overline{R}Q$</td></tr>
       </table>
+      <svg class="devre" data-ard-devre="jkDonusum" aria-label="JK flip-flop: J = K = T ile T, J = D ve K = D' ile D flip-flop"></svg>
     </div>
   </div>
 </section>
@@ -341,6 +368,7 @@
       <li class="fragment sonuc">Bu, ikili sayıcının çekirdeğidir; sayıcılar 11. ve 12. haftada ayrıntılı.</li>
     </ol>
     <div class="gorsel">
+      <svg class="devre" data-ard-devre="tBolme" aria-label="İki T flip-flop: T0 = 1, T1 = Q0, ortak saat"></svg>
       <svg class="ard-dalga" data-dalga="tBolme" aria-label="Saat, Q0 ve Q1: ikiye ve dörde bölme"></svg>
     </div>
   </div>
@@ -442,6 +470,7 @@
         <tr><td>1</td><td>1</td><td>↑</td><td>1</td><td class="sep">1</td><td class="sep dim">normal</td></tr>
         <tr><td>0</td><td>0</td><td>X</td><td>X</td><td class="sep">?</td><td class="sep dim">kullanılmaz</td></tr>
       </table>
+      <svg class="devre" data-ard-devre="asenkronFF" aria-label="Aktif-düşük PR' ve CLR' girişli D flip-flop"></svg>
     </div>
   </div>
 </section>
@@ -515,6 +544,8 @@
 <script src="assets/js/tohum.js"></script>
 <script src="assets/js/ders.js"></script>
 <script src="assets/js/ardisil.js"></script>
+<script src="assets/js/ard-devre.js"></script>
 <script src="assets/js/ard-ff.js"></script>
+<script src="assets/js/ard-hafta-sema.js"></script>
 </body>
 </html>

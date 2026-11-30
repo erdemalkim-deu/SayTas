@@ -15,6 +15,8 @@
 <link rel="stylesheet" href="assets/css/ders.css">
 <link rel="stylesheet" href="assets/css/ardisil.css">
 <style>
+  .ard-genis svg.devre.genis { max-height: 66vh; }
+  .ard-yanyana svg.devre.genis { max-height: 60vh; }
   table.bitler { border-collapse: collapse; font: 1.05em "Source Code Pro", Consolas, monospace; }
   .bitler td { border: 1px solid var(--ink); padding: 0.3em 0.75em; text-align: center; }
   .bitler td.op { background: var(--sel); }
@@ -50,7 +52,7 @@
   a.buyuk { font: 600 0.85em "Source Sans 3", system-ui, sans-serif; color: var(--accent-ink); background: var(--accent); border-radius: 8px; padding: 0.6em 1.2em; text-decoration: none; }
   a.buyuk.ikinci { background: transparent; color: var(--accent); border: 2px solid var(--accent); }
 </style>
-<meta name="yayin" content="2026-11-27T07:35:11">
+<meta name="yayin" content="2026-11-29T12:54:58">
 </head>
 <body>
 <div class="ders-ust"><a href="index.html">← Ders ana sayfası</a></div>
@@ -80,6 +82,7 @@
       <li>II. Görevlerin çözümleri</li>
       <li>II. Alıştırma: programı izle</li>
       <li>II. Dönem tekrarı</li>
+      <li>III. Boru hattı ve sırasız yürütme (ayrı sunum: <a href="islemci-hizli.html">islemci-hizli.html</a>)</li>
     </ol>
     <p class="keys">Basit-RISC bu ders için tasarlanmış özgün bir öğretim işlemcisidir; tahtada tümüyle çizilebilecek kadar küçük tutulmuştur. Akümülatörlü karşılığı “Ek sunumlar” bölümündedir.</p>
   </div>
@@ -148,6 +151,13 @@
         <tr><td>Çıkışı</td><td class="sep">IR</td><td class="sep">MDR</td></tr>
       </table>
     </div>
+  </div>
+</section>
+<section>
+  <div class="head"><h2>Program ve veri belleği: blok şema</h2><span class="ctx">Mimari · şema</span></div>
+  <div class="ard-genis">
+    <svg class="devre genis" data-ard-devre="rsBellek" aria-label="Harvard yapısı: PC, program belleği ve IR; yazmaç dosyası ve veri belleği"></svg>
+    <p class="not">Solda getirme: PC program belleğinin adresidir, çıkan komut IR'ye yazılır. Sağda bellek aşaması: adres $R[Rs]$'den gelir; ST'de $R[Rd]$ belleğe yazılır, LD'de okunan veri yazmaç dosyasına döner (vurgulu yol).</p>
   </div>
 </section>
 
@@ -310,6 +320,13 @@
     </div>
   </div>
 </section>
+<section>
+  <div class="head"><h2>ALU ve bayraklar: blok şema</h2><span class="ctx">Veri yolu · şema</span></div>
+  <div class="ard-genis">
+    <svg class="devre genis" data-ard-devre="rsAlu" aria-label="ALU: toplayıcı-çıkarıcı, mantık birimi, kaydırıcı, çıkış seçici ve Z, N, C bayrakları"></svg>
+    <p class="not">A ve B üç birime birlikte gider; çıkış seçici işleve göre birinin sonucunu (ya da B'yi) Y'ye verir. Z, sekiz girişli bir VEYADEĞİL'dir; N, $Y_7$'dir; C toplayıcının eldesidir. Vurgulu yol çıkarma örneğidir.</p>
+  </div>
+</section>
 
 <section>
   <div class="head"><h2>Veri yolu ve aşamalar</h2><span class="ctx">“Aşama” ile adım adım</span></div>
@@ -370,6 +387,13 @@
         <tr><td>Dur</td><td class="sep">saatin aşama yazmacına ulaşmasını keser (HLT)</td></tr>
       </table>
     </div>
+  </div>
+</section>
+<section>
+  <div class="head"><h2>Kontrol birimi: blok şema</h2><span class="ctx">Kontrol · şema</span></div>
+  <div class="ard-genis">
+    <svg class="devre genis" data-ard-devre="rsKontrol" aria-label="Kontrol birimi: aşama yazmacı, işlem kodu çözücüsü, kontrol mantığı ve sonraki aşama geri beslemesi"></svg>
+    <p class="not">Kontrol birimi bir durum makinesidir: durum aşama yazmacındadır, girişler işlem kodu ($q_i$) ve bayraklardır. Kontrol mantığı her saatte kontrol sinyallerini ve sonraki aşamayı üretir.</p>
   </div>
 </section>
 
@@ -551,6 +575,8 @@
       <li>Görevlerin çözümleri</li>
       <li>Alıştırma: programı izle</li>
       <li>Dönem tekrarı</li>
+      <li>III. bölüm: boru hattı ve sırasız yürütme (ayrı sunum)</li>
+      <li>III. bölüm: boru hattı ve sırasız yürütme (ayrı sunum)</li>
     </ol>
     <p class="keys">Önce <a href="assembly-rehber.html">assembly rehberine</a> göz atın. Kod örneklerinin altındaki “Simülatörde dene” düğmesi kodu simülatöre yükler.</p>
   </div>
@@ -800,6 +826,7 @@ SONRA:  DEC  R3
     <li><b>Yazmaçlar, sayıcılar ve RTL:</b> PC (yüklemeli sayıcı), yazmaç dosyası, IR; aşamaların RTL'i</li>
     <li><b>Bellek ve programlanabilir mantık:</b> program ve veri belleği (ROM, RAM), adres kod çözme</li>
     <li><b>RISC işlemci:</b> ikili tabanda işlemci ve assembly dilinin tasarımı; assembly ile programlama</li>
+    <li><b>RISC işlemci III</b> (ek konu): aynı beş aşama üst üste → boru hattı; çakışmalar ve yönlendirme; sırasız yürütme ve skor tablosu (<a href="islemci-hizli.html">sunum</a>)</li>
     <li class="dim"><b>Ek sunum:</b> akümülatörlü Basit-8</li>
   </ol>
 </section>
@@ -815,6 +842,8 @@ SONRA:  DEC  R3
 <script src="assets/js/ders.js"></script>
 <script src="assets/js/ardisil.js"></script>
 <script src="assets/js/ard-risc.js"></script>
+<script src="assets/js/ard-devre.js"></script>
+<script src="assets/js/ard-mimari-sema.js"></script>
 <script>
   // her kod örneğine "Simülatörde dene" bağlantısı
   document.querySelectorAll("pre.kod").forEach(function (p) {

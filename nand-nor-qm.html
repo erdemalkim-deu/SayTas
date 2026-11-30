@@ -14,7 +14,13 @@
 
 <link rel="stylesheet" href="assets/css/ders.css">
 <link rel="stylesheet" href="assets/css/ardisil.css">
-<meta name="yayin" content="2026-11-27T07:35:11">
+<style>
+  .ard-genis svg.devre.genis { max-height: 66vh; }
+  .ard-yanyana svg.devre.genis { max-height: 60vh; }
+  /* VEYADEĞİL gerçekleme slaytı geniş ekranda sığsın: devre görünümü biraz kısa */
+  [data-vo="vo_nor"] svg.devre { max-height: 25vh; }
+</style>
+<meta name="yayin" content="2026-11-29T12:54:58">
 </head>
 <body>
 <div class="ders-ust"><a href="index.html">← Ders ana sayfası</a></div>
@@ -229,6 +235,16 @@
     </div>
   </div>
 </section>
+<section>
+  <div class="head"><h2>VE-VEYA-DEĞİL ve VEYA-VE-DEĞİL</h2><span class="ctx">Kapı yapıları · şema</span></div>
+  <div class="ard-genis">
+    <div class="ard-yanyana">
+      <figure><svg class="devre genis" data-ard-devre="n5Aoi" aria-label="F = (AB + CD + E)'"></svg><figcaption>F = (AB + CD + E)'</figcaption></figure>
+      <figure><svg class="devre genis" data-ard-devre="n5Oai" aria-label="F = [(A + B)(C + D)E]'"></svg><figcaption>F = [(A + B)(C + D)E]'</figcaption></figure>
+    </div>
+    <p class="not">Her sütunda aynı fonksiyonun iki yapısı var. Solda: VE–VEYADEĞİL ile VEDEĞİL–VE (De Morgan: $\overline{AB + CD + E} = \overline{AB}\cdot\overline{CD}\cdot\overline{E}$). Sağda: VEYA–VEDEĞİL ile VEYADEĞİL–VEYA. Tümlenmiş girişler ($E'$) hazır verilmiştir.</p>
+  </div>
+</section>
 
 <section>
   <div class="head"><h2>Tahtada çözelim: tek VE-VEYA-DEĞİL kapısı</h2><span class="ctx">Kapı yapıları</span></div>
@@ -250,6 +266,13 @@
         <tr><td>VEYA-VE-DEĞİL</td><td class="sep">$\overline{F}$ toplamlar çarpımı</td><td class="sep">1'leri grupla, tümle</td></tr>
       </table>
     </div>
+  </div>
+</section>
+<section>
+  <div class="head"><h2>Tek VE-VEYA-DEĞİL: devre</h2><span class="ctx">Kapı yapıları · şema</span></div>
+  <div class="ard-genis">
+    <svg class="devre genis" data-ard-devre="n5TekAoi" aria-label="F = (B'D + ABD')' devresi: iki VE ve bir VEYADEĞİL"></svg>
+    <p class="not">$\overline{F}$'nin çarpımlar toplamı ($F$'nin 0'larının gruplanmasıyla) iki VE kapısıyla kurulur; son VEYADEĞİL onu tümler ve $F$'yi verir. Toplam iki seviye: tek bir VE-VEYA-DEĞİL kapısı.</p>
   </div>
 </section>
 
@@ -291,6 +314,16 @@
     </div>
   </div>
 </section>
+<section>
+  <div class="head"><h2>Eşlik üreteci ve denetleyicisi: devre</h2><span class="ctx">XOR uygulaması · şema</span></div>
+  <div class="ard-genis">
+    <div class="ard-yanyana">
+      <figure><svg class="devre genis" data-ard-devre="n5Uretec" aria-label="Gönderici: 3 bit için çift eşlik biti"></svg><figcaption>Gönderici: 3 bit için çift eşlik biti</figcaption></figure>
+      <figure><svg class="devre genis" data-ard-devre="n5Denetci" aria-label="Alıcı: 4 bitlik denetleyici"></svg><figcaption>Alıcı: 4 bitlik denetleyici</figcaption></figure>
+    </div>
+    <p class="not">Gönderici $P$'yi üretir ve mesajla birlikte yollar. Alıcı dört bitin XOR'unu alır; hata yoksa 1 sayısı çifttir ve $C = 0$. Tek bir bit bozulursa $C = 1$.</p>
+  </div>
+</section>
 
 <section>
   <div class="head"><h2>Dört bitlik eşlik üreteci ve XOR ağacı</h2><span class="ctx">XOR uygulaması</span></div>
@@ -313,6 +346,16 @@
         <tr><td>0001</td><td class="sep">0</td><td>1</td><td class="sep">1</td><td class="sep">0</td></tr>
       </table>
     </div>
+  </div>
+</section>
+<section>
+  <div class="head"><h2>Zincir ve ağaç: devre</h2><span class="ctx">XOR uygulaması · şema</span></div>
+  <div class="ard-genis">
+    <div class="ard-yanyana">
+      <figure><svg class="devre genis" data-ard-devre="n5Zincir" aria-label="Zincir: ((w ⊕ x) ⊕ y) ⊕ z"></svg><figcaption>Zincir: ((w ⊕ x) ⊕ y) ⊕ z</figcaption></figure>
+      <figure><svg class="devre genis" data-ard-devre="n5Agac" aria-label="Ağaç: (w ⊕ x) ⊕ (y ⊕ z)"></svg><figcaption>Ağaç: (w ⊕ x) ⊕ (y ⊕ z)</figcaption></figure>
+    </div>
+    <p class="not">İkisi de üç XOR kullanır ve aynı sonucu verir: $1011$ için $P = 1$. Zincirde $w$ üç kapıdan, ağaçta yalnız iki kapıdan geçer; bit sayısı arttıkça fark büyür (8 bitte 7'ye karşı 3).</p>
   </div>
 </section>
 
@@ -486,5 +529,7 @@
 <script src="assets/js/ders.js"></script>
 <script src="assets/js/ardisil.js"></script>
 <script src="assets/js/vo-nand.js"></script>
+<script src="assets/js/ard-devre.js"></script>
+<script src="assets/js/ard-kapi-sema.js"></script>
 </body>
 </html>

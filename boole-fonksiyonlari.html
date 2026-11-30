@@ -15,6 +15,8 @@
 <link rel="stylesheet" href="assets/css/ders.css">
 <link rel="stylesheet" href="assets/css/ardisil.css">
 <style>
+  .ard-genis svg.devre.genis { max-height: 66vh; }
+  .ard-yanyana svg.devre.genis { max-height: 60vh; }
   .vo-chips button.bad { box-shadow: inset 0 0 0 2px var(--err); background: var(--err-bg); }
   .vo-lbl { margin: 0.3em 0 0; font-size: 0.82em; color: var(--muted); }
   .vo-trow { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3em 0.9em; }
@@ -42,7 +44,7 @@
   html table.vo-map td.vo-cell { border: 2px solid var(--ink); font-weight: 700; }
   html table.vo-map .vo-mi { color: var(--muted); font-weight: 600; }
 </style>
-<meta name="yayin" content="2026-11-27T07:35:11">
+<meta name="yayin" content="2026-11-29T12:54:58">
 </head>
 <body>
 <div class="ders-ust"><a href="index.html">← Ders ana sayfası</a></div>
@@ -119,6 +121,13 @@
     </div>
   </div>
 </section>
+<section>
+  <div class="head"><h2>İfadeden devreye: şema</h2><span class="ctx">Boole fonksiyonları · şema</span></div>
+  <div class="ard-genis">
+    <svg class="devre genis" data-ard-devre="b3Tahta" aria-label="F = xy' + x'z + yz' iki seviyeli devresi: üç DEĞİL, üç VE, bir VEYA"></svg>
+    <p class="not">Girişler ve tümleyenleri soldaki hatlardır. Her terim bir VE kapısı, terimlerin toplamı bir VEYA kapısıdır. Vurgulu örnek: $xyz = 101$ satırında yalnız $xy'$ terimi 1, bu yüzden $F = 1$.</p>
+  </div>
+</section>
 
 <section>
   <div class="head"><h2>Cebirsel sadeleştirme</h2><span class="ctx">Boole fonksiyonları</span></div>
@@ -189,6 +198,16 @@
       </table>
       <p class="not">DEĞİL kapıları iki gerçeklemede de gerekir; tümlenmiş girişler hazır verilirse sayılmaz.</p>
     </div>
+  </div>
+</section>
+<section>
+  <div class="head"><h2>Sadeleştirme devreyi küçültür</h2><span class="ctx">Boole fonksiyonları · şema</span></div>
+  <div class="ard-genis">
+    <div class="ard-yanyana">
+      <figure><svg class="devre genis" data-ard-devre="b3Maliyet1" aria-label="x'y'z + x'yz + xy'"></svg><figcaption>x'y'z + x'yz + xy'</figcaption></figure>
+      <figure><svg class="devre genis" data-ard-devre="b3Maliyet2" aria-label="x'z + xy'"></svg><figcaption>x'z + xy'</figcaption></figure>
+    </div>
+    <p class="not">İki devre aynı doğruluk tablosunu verir. Sağdaki bir VE kapısı ve beş kapı girişi daha azdır; daha az kablo, daha az gecikme ve güç demektir.</p>
   </div>
 </section>
 
@@ -401,6 +420,16 @@
     </div>
   </div>
 </section>
+<section>
+  <div class="head"><h2>İki ve üç seviyeli devre</h2><span class="ctx">Boole fonksiyonları · şema</span></div>
+  <div class="ard-genis">
+    <div class="ard-yanyana">
+      <figure><svg class="devre genis" data-ard-devre="b3Seviye3" aria-label="AB + C(D + E): 3 seviye, 8 kapı girişi"></svg><figcaption>AB + C(D + E): 3 seviye, 8 kapı girişi</figcaption></figure>
+      <figure><svg class="devre genis" data-ard-devre="b3Seviye2" aria-label="AB + CD + CE: 2 seviye, 9 kapı girişi"></svg><figcaption>AB + CD + CE: 2 seviye, 9 kapı girişi</figcaption></figure>
+    </div>
+    <p class="not">Soldaki devrede $D$ ve $E$ üç kapıdan geçer; sağdakinde her giriş en çok iki kapıdan geçer. İki seviyeli devre daha hızlı, ama burada bir kapı girişi fazla.</p>
+  </div>
+</section>
 
 <section>
   <div class="head"><h2>Diğer mantık işlemleri</h2><span class="ctx">Mantık işlemleri</span></div>
@@ -417,6 +446,13 @@
       <table class="ard-t" data-vo-tablo="on-alti"></table>
       <p class="not">Sütun başlıkları $xy$ değerleri.</p>
     </div>
+  </div>
+</section>
+<section>
+  <div class="head"><h2>Sekiz temel kapı</h2><span class="ctx">Mantık kapıları · şema</span></div>
+  <div class="ard-genis">
+    <svg class="devre genis" data-ard-devre="b3Kapilar" aria-label="Sekiz temel kapının sembolleri: VE, VEYA, DEĞİL, Tampon, VEDEĞİL, VEYADEĞİL, XOR, XNOR"></svg>
+    <p class="not">Küçük daire (kabarcık) çıkışın tümlendiğini gösterir: VEDEĞİL, VE'nin; VEYADEĞİL, VEYA'nın tümlenmişidir. XOR'un girişindeki ikinci yay onu VEYA'dan ayırır.</p>
   </div>
 </section>
 
@@ -478,6 +514,17 @@
         <div class="sim" data-sim="vo_cok"></div>
       </div>
     </div>
+  </div>
+</section>
+<section>
+  <div class="head"><h2>Çok girişli kapılar: şema</h2><span class="ctx">Mantık kapıları · şema</span></div>
+  <div class="ard-genis">
+    <div class="ard-yanyana">
+      <figure><svg class="devre genis" data-ard-devre="b3NorZincir" aria-label="İki VEYADEĞİL art arda"></svg><figcaption>İki VEYADEĞİL art arda</figcaption></figure>
+      <figure><svg class="devre genis" data-ard-devre="b3Nor3" aria-label="Üç girişli VEYADEĞİL"></svg><figcaption>Üç girişli VEYADEĞİL</figcaption></figure>
+      <figure><svg class="devre genis" data-ard-devre="b3Xor3" aria-label="İki XOR art arda"></svg><figcaption>İki XOR art arda</figcaption></figure>
+    </div>
+    <p class="not">Aynı girişlerle ($x = y = 1$, $z = 0$) art arda iki VEYADEĞİL 1, üç girişli VEYADEĞİL 0 verir: VEYADEĞİL birleşmeli değildir. XOR'da sıralama sonucu değiştirmez, bu yüzden art arda iki XOR üç girişli XOR'un aynısıdır.</p>
   </div>
 </section>
 
@@ -547,6 +594,13 @@
     </div>
   </div>
 </section>
+<section>
+  <div class="head"><h2>Pozitif ve negatif mantık: semboller</h2><span class="ctx">Mantık kapıları · şema</span></div>
+  <div class="ard-genis">
+    <svg class="devre genis" data-ard-devre="b3Pozitif" aria-label="Aynı fiziksel kapı: pozitif mantıkta VE, negatif mantıkta polarite üçgenli VEYA"></svg>
+    <p class="not">Ortadaki VE ve sağdaki VEYA aynı fiziksel kapıdır; yalnız H ve L'ye verilen anlam değişir. Negatif mantıkla çalışan uçlar küçük bir üçgenle (polarite göstergesi) işaretlenir.</p>
+  </div>
+</section>
 
 <section>
   <div class="head"><h2>Çalışma soruları</h2><span class="ctx">Cevaplar tıklayınca açılır</span></div>
@@ -583,5 +637,7 @@
 <script src="assets/js/ders.js"></script>
 <script src="assets/js/ardisil.js"></script>
 <script src="assets/js/vo-boole.js"></script>
+<script src="assets/js/ard-devre.js"></script>
+<script src="assets/js/ard-kapi-sema.js"></script>
 </body>
 </html>

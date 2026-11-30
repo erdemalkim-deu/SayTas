@@ -15,6 +15,8 @@
 <link rel="stylesheet" href="assets/css/ders.css">
 <link rel="stylesheet" href="assets/css/ardisil.css">
 <style>
+  .ard-genis svg.devre.genis { max-height: 66vh; }
+  .ard-yanyana svg.devre.genis { max-height: 60vh; }
   .cpu { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 0.6em 1.4em; flex: 1; min-height: 0; }
   .cpu.cpu-tek { grid-template-columns: minmax(0, 1fr); }
   .cpu.cpu-tek svg.cpu-svg { max-height: 50vh; }
@@ -86,7 +88,7 @@
   .tekrar { columns: 2; column-gap: 2em; font-size: 0.8em; line-height: 1.45; padding-left: 1.6em; margin: 0; }
   .tekrar li { margin-bottom: 0.35em; break-inside: avoid; }
 </style>
-<meta name="yayin" content="2026-11-27T07:35:11">
+<meta name="yayin" content="2026-11-29T12:54:58">
 </head>
 <body>
 <div class="ders-ust"><a href="index.html">← Ders ana sayfası</a></div>
@@ -135,6 +137,13 @@
         <tr><td>Kontrol mantığı</td><td class="sep">T, D, IR(4–7), Z, C, N</td><td class="sep">LD, INC, OKU, YAZ, S2S1S0, …</td></tr>
       </table>
     </div>
+  </div>
+</section>
+<section>
+  <div class="head"><h2>Kontrol birimi: blok şema</h2><span class="ctx">Kontrol · şema</span></div>
+  <div class="ard-genis">
+    <svg class="devre genis" data-ard-devre="b8Kontrol" aria-label="Basit-8 kontrol birimi: SC sayıcı, 3×8 ve 4×16 kod çözücüler, kontrol mantığı, S flip-flopu ile kapılı saat"></svg>
+    <p class="not">SC her saatte sayar; 3×8 kod çözücü zaman sinyallerini, 4×16 kod çözücü komutu verir. Kontrol mantığı bunlardan kontrol sinyallerini ve $SC\_CLR$'yi üretir. S = 0 olunca saat kapıdan geçmez ve makine durur.</p>
   </div>
 </section>
 
@@ -201,6 +210,13 @@
         <tr><td>$x_5$</td><td class="sep">1</td><td>0</td><td>1</td><td class="sep">M</td></tr>
       </table>
     </div>
+  </div>
+</section>
+<section>
+  <div class="head"><h2>Yol seçimi: kodlayıcı</h2><span class="ctx">Tahtada · şema</span></div>
+  <div class="ard-genis">
+    <svg class="devre genis" data-ard-devre="b8Secim" aria-label="x1–x5 hatlarından S0, S1, S2'yi üreten üç VEYA kapısı"></svg>
+    <p class="not">Aynı anda en fazla bir $x_i$ 1 olduğundan üç VEYA kapısı bir kodlayıcı olarak yeter. Vurgulu örnek: $T_0$'da yalnız $x_2 = 1$, $S = 010$ ve yolda PC vardır.</p>
   </div>
 </section>
 
@@ -333,5 +349,7 @@
 <script src="assets/js/ders.js"></script>
 <script src="assets/js/ardisil.js"></script>
 <script src="assets/js/ard-basit8.js"></script>
+<script src="assets/js/ard-devre.js"></script>
+<script src="assets/js/ard-mimari-sema.js"></script>
 </body>
 </html>

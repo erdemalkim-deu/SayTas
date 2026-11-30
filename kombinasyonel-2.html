@@ -16,12 +16,17 @@
 <link rel="stylesheet" href="assets/css/ders.css">
 <link rel="stylesheet" href="assets/css/ardisil.css">
 <style>
+  .ard-genis svg.devre.genis { max-height: 66vh; }
+  .ard-yanyana svg.devre.genis { max-height: 60vh; }
+  /* geniş ekranda bu üç slayt sığsın: karşılaştırmalı çoklayıcı tasarımı biraz küçük, kod çözücü şeması kısa */
+  .mx-tasarim[data-karsilastir] { font-size: 0.88em; }
+  [data-ifade="decf"] svg.devre { max-height: 28vh; }
   ol.calisma { font-size: 0.82em; line-height: 1.5; margin: 0; padding-left: 1.5em; columns: 2; column-gap: 2.5em; }
   ol.calisma li { margin-bottom: 0.7em; break-inside: avoid; }
   ol.calisma details { margin-top: 0.25em; color: var(--ok); }
   ol.calisma summary { cursor: pointer; color: var(--accent); font-weight: 600; }
 </style>
-<meta name="yayin" content="2026-11-27T07:35:11">
+<meta name="yayin" content="2026-11-29T12:54:58">
 </head>
 <body>
 <div class="ders-ust"><a href="index.html">← Ders ana sayfası</a></div>
@@ -62,6 +67,16 @@
       <div class="sim" data-sim="comp"></div>
       <p class="not">Girişleri değiştirirken $x_i$ satırını izleyin: soldan ilk $x_i = 0$ olan bit, hangi sayının büyük olduğunu belirler.</p>
     </div>
+  </div>
+</section>
+<section>
+  <div class="head"><h2>Büyüklük karşılaştırıcı: devre</h2><span class="ctx">Karşılaştırma · şema</span></div>
+  <div class="ard-genis">
+    <div class="ard-yanyana">
+      <figure><svg class="devre genis" data-ard-devre="karsiHucre" aria-label="Her bit için: eşitlik ve büyüklük"></svg><figcaption>Her bit için: eşitlik ve büyüklük</figcaption></figure>
+      <figure><svg class="devre genis" data-ard-devre="karsiAg" aria-label="Üç çıkış: x, G ve L hatlarından"></svg><figcaption>Üç çıkış: x, G ve L hatlarından</figcaption></figure>
+    </div>
+    <p class="not">Solda her bit için bir hücre: $x_i$ eşitliği, $G_i$ ve $L_i$ o bitte hangi sayının büyük olduğunu verir. Sağda dört hücrenin hatları üç çıkışı kurar. Örnek $A = 1011$, $B = 1001$: hatların altındaki değerler; yalnız $x_3x_2G_1$ terimi 1, bu yüzden $(A > B) = 1$.</p>
   </div>
 </section>
 
@@ -108,6 +123,13 @@
     </div>
   </div>
 </section>
+<section>
+  <div class="head"><h2>3×8 kod çözücü: devre</h2><span class="ctx">Kod çözücüler ve kodlayıcılar · şema</span></div>
+  <div class="ard-genis">
+    <svg class="devre genis" data-ard-devre="dec3x8" aria-label="3×8 kod çözücü: A, B, C ve tümleyenleri, E, sekiz dört girişli VE kapısı"></svg>
+    <p class="not">Her VE kapısı bir mintermdir: girişleri $A$, $B$, $C$'nin düz ya da tümlenmiş hâli ve $E$. Vurgulu örnek: $E = 1$, $ABC = 101$ → yalnız $D_5 = 1$.</p>
+  </div>
+</section>
 
 <section>
   <div class="head"><h2>VEDEĞİL kapılı 2×4 kod çözücü</h2><span class="ctx">Kod çözücüler ve kodlayıcılar</span></div>
@@ -132,6 +154,13 @@
     </div>
   </div>
 </section>
+<section>
+  <div class="head"><h2>VEDEĞİL kapılı 2×4: devre</h2><span class="ctx">Kod çözücüler ve kodlayıcılar · şema</span></div>
+  <div class="ard-genis">
+    <svg class="devre genis" data-ard-devre="dec2x4nand" aria-label="VEDEĞİL kapılı 2×4 kod çözücü: E' girişi DEĞİL kapısıyla E'ye çevrilir, dört üç girişli VEDEĞİL"></svg>
+    <p class="not">Dışarıdan gelen $\overline{E}$ bir DEĞİL kapısıyla içeride $E$ olur. Seçilen VEDEĞİL'in bütün girişleri 1 olduğundan çıkışı 0'dır. Vurgulu örnek: $\overline{E} = 0$, $AB = 10$ → $\overline{D_2} = 0$, diğerleri 1.</p>
+  </div>
+</section>
 
 <section>
   <div class="head"><h2>İki 3×8'den bir 4×16 kod çözücü</h2><span class="ctx">Kod çözücüler ve kodlayıcılar</span></div>
@@ -147,6 +176,13 @@
     <div class="gorsel">
       <div class="sim" data-sim="vk_dec416"></div>
     </div>
+  </div>
+</section>
+<section>
+  <div class="head"><h2>4×16 kod çözücü: devre</h2><span class="ctx">Kod çözücüler ve kodlayıcılar · şema</span></div>
+  <div class="ard-genis">
+    <svg class="devre genis" data-ard-devre="dec4x16" aria-label="İki 3×8 kod çözücüden 4×16: x, y, z ortak; w alttakini, w' üsttekini etkinleştirir"></svg>
+    <p class="not">$x$, $y$, $z$ iki kod çözücüye ortak gider. $w$ alttakinin $E$'sine, $\overline{w}$ üsttekininkine bağlıdır; aynı anda yalnız biri etkindir. Vurgulu örnek: $wxyz = 1011$ → $D_{11}$.</p>
   </div>
 </section>
 
@@ -171,6 +207,13 @@
         <tr><td>1</td><td>1</td><td class="sep">0</td><td>0</td><td>0</td><td>E</td></tr>
       </table>
     </div>
+  </div>
+</section>
+<section>
+  <div class="head"><h2>Veri dağıtıcı: devre</h2><span class="ctx">Kod çözücüler ve kodlayıcılar · şema</span></div>
+  <div class="ard-genis">
+    <svg class="devre genis" data-ard-devre="demux" aria-label="1×4 veri dağıtıcı: veri E, seçme A ve B, dört üç girişli VE kapısı"></svg>
+    <p class="not">Etkinleştirmeli 2×4 kod çözücüyle aynı devre; yalnız $E$'ye veri bağlanmıştır. Vurgulu örnek: $AB = 10$ → yalnız $D_2$ kapısı açık, $D_2 = E$.</p>
   </div>
 </section>
 
@@ -220,6 +263,13 @@
     </div>
   </div>
 </section>
+<section>
+  <div class="head"><h2>Kod çözücüyle tam toplayıcı: devre</h2><span class="ctx">Kod çözücüler ve kodlayıcılar · şema</span></div>
+  <div class="ard-genis">
+    <svg class="devre genis" data-ard-devre="decFA" aria-label="Tam toplayıcı: 3×8 kod çözücü ve iki dört girişli VEYA"></svg>
+    <p class="not">$S$ kapısı 1, 2, 4, 7. çıkışları; $C$ kapısı 3, 5, 6, 7. çıkışları toplar. $D_7$ iki kapıya da gider. Vurgulu örnek: $xyz = 110$ → $D_6$ → $C = 1$, $S = 0$.</p>
+  </div>
+</section>
 
 <section>
   <div class="head"><h2>Kodlayıcı: sekizliden ikiliye</h2><span class="ctx">Kod çözücüler ve kodlayıcılar</span></div>
@@ -236,6 +286,13 @@
     <div class="gorsel">
       <div class="sim" data-sim="vk_kod83"></div>
     </div>
+  </div>
+</section>
+<section>
+  <div class="head"><h2>Sekizliden ikiliye kodlayıcı: devre</h2><span class="ctx">Kod çözücüler ve kodlayıcılar · şema</span></div>
+  <div class="ard-genis">
+    <svg class="devre genis" data-ard-devre="kod83" aria-label="8×3 kodlayıcı: D1–D7 hatları ve üç dört girişli VEYA; D0 bağlı değil"></svg>
+    <p class="not">Üç VEYA kapısı yeter: $x$ numarası 4–7 olanları, $y$ 2, 3, 6, 7'yi, $z$ tek numaralıları toplar. $D_0$ hiçbir kapıya bağlı değildir, çünkü çıkışı 000'dır. Vurgulu örnek: $D_5 = 1$ → $xyz = 101$.</p>
   </div>
 </section>
 
@@ -325,6 +382,13 @@
     </div>
   </div>
 </section>
+<section>
+  <div class="head"><h2>4×1 çoklayıcı: kapı düzeyi</h2><span class="ctx">Çoklayıcılar · şema</span></div>
+  <div class="ard-genis">
+    <svg class="devre genis" data-ard-devre="mux4kapi" aria-label="4×1 çoklayıcı kapı düzeyinde: S1, S0 ve tümleyenleri, dört üç girişli VE, bir dört girişli VEYA"></svg>
+    <p class="not">Her VE kapısı seçme girişlerinin bir mintermi ile bir veri girişini birleştirir: içeride bir 2×4 kod çözücü vardır. Vurgulu örnek: $S_1S_0 = 10$ → yalnız üçüncü kapı açık, $Y = I_2$.</p>
+  </div>
+</section>
 
 <section>
   <div class="head"><h2>Dörtlü 2×1 çoklayıcı</h2><span class="ctx">Çoklayıcılar</span></div>
@@ -347,6 +411,13 @@
     </div>
   </div>
 </section>
+<section>
+  <div class="head"><h2>Dörtlü 2×1 çoklayıcı: devre</h2><span class="ctx">Çoklayıcılar · şema</span></div>
+  <div class="ard-genis">
+    <svg class="devre genis" data-ard-devre="mux2x1x4" aria-label="Dörtlü 2×1 çoklayıcı: E ve S'den ES' ve ES hatları, her bit için iki VE ve bir VEYA"></svg>
+    <p class="not">$E$ ve $S$'den iki ortak hat üretilir: $E\overline{S}$ A girişlerini, $ES$ B girişlerini açar. Dört bit aynı iki hattı kullanır. Vurgulu örnek: $E = 1$, $S = 1$ → $Y = B = 0111$.</p>
+  </div>
+</section>
 
 <section>
   <div class="head"><h2>İki 4×1'den bir 8×1 çoklayıcı</h2><span class="ctx">Çoklayıcılar</span></div>
@@ -362,6 +433,13 @@
     <div class="gorsel">
       <div class="sim" data-sim="vk_mux8"></div>
     </div>
+  </div>
+</section>
+<section>
+  <div class="head"><h2>8×1 çoklayıcı: devre</h2><span class="ctx">Çoklayıcılar · şema</span></div>
+  <div class="ard-genis">
+    <svg class="devre genis" data-ard-devre="mux8" aria-label="İki 4×1 ve bir 2×1 çoklayıcıdan 8×1: S1, S0 ortak, S2 son seçimi yapar"></svg>
+    <p class="not">$S_1S_0$ iki 4×1'e ortak gider; her biri kendi grubundan bir giriş seçer. $S_2$, 2×1 ile hangisinin çıkışa geçeceğini belirler. Vurgulu örnek: $S_2S_1S_0 = 110$ → $Y = I_6$.</p>
   </div>
 </section>
 
@@ -386,6 +464,16 @@
         <tr><td>1</td><td>1</td><td class="sep">1</td></tr>
       </table>
     </div>
+  </div>
+</section>
+<section>
+  <div class="head"><h2>Üç durumlu tamponlarla çoklayıcı</h2><span class="ctx">Çoklayıcılar · şema</span></div>
+  <div class="ard-genis">
+    <div class="ard-yanyana">
+      <figure><svg class="devre genis" data-ard-devre="ucDurum2" aria-label="2×1: iki tampon, çıkışlar birleşik"></svg><figcaption>2×1: iki tampon, çıkışlar birleşik</figcaption></figure>
+      <figure><svg class="devre genis" data-ard-devre="ucDurum4" aria-label="4×1: kod çözücü ve dört tampon"></svg><figcaption>4×1: kod çözücü ve dört tampon</figcaption></figure>
+    </div>
+    <p class="not">Üçgen bir tamponu, alttan giren hat onun kontrolünü gösterir. Kontrolü 0 olan tamponun çıkışı Z'dir, hattı sürmez. Solda $S$ ve $\overline{S}$, sağda kod çözücü aynı anda yalnız bir tamponu açar.</p>
   </div>
 </section>
 
@@ -546,5 +634,7 @@
 <script src="assets/js/ders.js"></script>
 <script src="assets/js/ardisil.js"></script>
 <script src="assets/js/vo-komb.js"></script>
+<script src="assets/js/ard-devre.js"></script>
+<script src="assets/js/ard-komb-sema.js"></script>
 </body>
 </html>

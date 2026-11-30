@@ -17,7 +17,7 @@
 <style>
   table.imp td { min-width: 4.2em; font-size: 0.92em; }
 </style>
-<meta name="yayin" content="2026-11-27T07:35:11">
+<meta name="yayin" content="2026-11-29T12:54:58">
 </head>
 <body>
 <div class="ders-ust"><a href="index.html">← Ders ana sayfası</a></div>
@@ -340,6 +340,14 @@
 </section>
 
 <section>
+  <div class="head"><h2>D flip-floplarla tasarım: devre</h2><span class="ctx">Tasarım örneği</span></div>
+  <div class="ard-genis">
+    <svg class="devre genis" data-ard-devre="uc1" aria-label="11 algılayıcının devresi: iki D flip-flop"></svg>
+    <p class="not">$D_A = Ax + Bx$, $D_B = Ax + \overline{B}x$, $y = AB$. Çıkış yalnızca duruma bağlıdır (Moore).</p>
+  </div>
+</section>
+
+<section>
   <div class="head"><h2>Mealy dizi algılayıcı: durum diyagramı</h2><span class="ctx">Tasarım örneği</span></div>
   <div class="konu">
     <ol class="adim">
@@ -373,6 +381,14 @@
       </div>
       <div class="kmap" data-vars="A,B,x" data-minterms="3,5" data-dontcares="6,7"></div>
     </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Mealy dizi algılayıcı: devre</h2><span class="ctx">Tasarım örneği</span></div>
+  <div class="ard-genis">
+    <svg class="devre genis" data-ard-devre="m110" aria-label="110 algılayıcının devresi: iki D flip-flop"></svg>
+    <p class="not">$D_A = Ax + Bx$, $D_B = \overline{A}\,\overline{B}x$, $y = A\overline{x}$. Çıkış girişe de bağlıdır (Mealy).</p>
   </div>
 </section>
 
@@ -414,6 +430,14 @@
 </section>
 
 <section>
+  <div class="head"><h2>JK flip-floplarla tasarım: devre</h2><span class="ctx">Tasarım örneği</span></div>
+  <div class="ard-genis">
+    <svg class="devre genis" data-ard-devre="jkOrnek" aria-label="JK örneğinin devresi"></svg>
+    <p class="not">$J_A = B\overline{x}$, $K_A = Bx$, $J_B = x$, $K_B = \overline{A \oplus x}$ (XNOR kapısı).</p>
+  </div>
+</section>
+
+<section>
   <div class="head"><h2>JK ile tam tasarım: yukarı/aşağı sayıcı (tablo)</h2><span class="ctx">Tasarım örneği</span></div>
   <div class="konu">
     <ol class="adim">
@@ -451,6 +475,14 @@
 </section>
 
 <section>
+  <div class="head"><h2>JK ile yukarı/aşağı sayıcı: devre</h2><span class="ctx">Tasarım örneği</span></div>
+  <div class="ard-genis">
+    <svg class="devre genis" data-ard-devre="jkUD" aria-label="JK ile yukarı/aşağı sayıcının devresi"></svg>
+    <p class="not">$J_A = K_A = B \oplus x$, $J_B = K_B = 1$. Tek XOR kapısı iki girişi birden sürer; $B$ her saatte tümlenir.</p>
+  </div>
+</section>
+
+<section>
   <div class="head"><h2>T flip-floplarla tasarım: sayıcı</h2><span class="ctx">Tasarım örneği</span></div>
   <div class="konu">
     <ol class="adim">
@@ -467,6 +499,14 @@
         <div class="ard-sim" data-sim="sayT"></div>
       </div>
     </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>T flip-floplarla sayıcı: devre</h2><span class="ctx">Tasarım örneği</span></div>
+  <div class="ard-genis">
+    <svg class="devre genis" data-ard-devre="sayT" aria-label="3 bitlik T flip-floplu sayıcı"></svg>
+    <p class="not">$T_{A_0} = 1$, $T_{A_1} = A_0$, $T_{A_2} = A_1A_0$: bir bit, altındaki bütün bitler 1 iken tümlenir.</p>
   </div>
 </section>
 
@@ -491,6 +531,14 @@
 </section>
 
 <section>
+  <div class="head"><h2>Kullanılmayan durumlar: devre</h2><span class="ctx">Tasarım</span></div>
+  <div class="ard-genis">
+    <svg class="devre genis" data-ard-devre="dz101" aria-label="101 algılayıcının devresi"></svg>
+    <p class="not">$D_A = B\overline{x}$, $D_B = x$, $y = Ax$. Kullanılmayan 11 durumu bu denklemlerle izlenir.</p>
+  </div>
+</section>
+
+<section>
   <div class="head"><h2>Kendini başlatma: altı durumlu sayıcı</h2><span class="ctx">Kullanılmayan durumlar</span></div>
   <div class="konu">
     <ol class="adim">
@@ -508,6 +556,14 @@
 </section>
 
 <section>
+  <div class="head"><h2>Altı durumlu sayıcı: devre</h2><span class="ctx">Kullanılmayan durumlar</span></div>
+  <div class="ard-genis">
+    <svg class="devre genis" data-ard-devre="johnson3" aria-label="3 bitlik Johnson sayıcı: D_A = B, D_B = C, D_C = A'"></svg>
+    <p class="not">$D_A = B$, $D_B = C$, $D_C = \overline{A}$: kaydırmalı yazmaç, son çıkışın tümleyeni geri beslenir.</p>
+  </div>
+</section>
+
+<section>
   <div class="head"><h2>Kendini başlatmayan devreyi düzeltmek</h2><span class="ctx">Kullanılmayan durumlar</span></div>
   <div class="konu">
     <ol class="adim">
@@ -521,6 +577,14 @@
     <div class="gorsel">
       <svg class="ard-durum" data-sim="johnson3d" aria-label="Düzeltilmiş Johnson sayıcı: bütün durumlar ana döngüye ulaşır"></svg>
     </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Kendini başlatan sayıcı: devre</h2><span class="ctx">Kullanılmayan durumlar</span></div>
+  <div class="ard-genis">
+    <svg class="devre genis" data-ard-devre="johnson3d" aria-label="Düzeltilmiş Johnson sayıcı: D_C = A' + B'C"></svg>
+    <p class="not">Yalnız $D_C$ değişti: $D_C = \overline{A} + \overline{B}C$. Bir VE ve bir VEYA kapısı eklenerek kullanılmayan döngü kırılır.</p>
   </div>
 </section>
 
@@ -576,6 +640,7 @@
 <script src="assets/js/tohum.js"></script>
 <script src="assets/js/ders.js"></script>
 <script src="assets/js/ardisil.js"></script>
+<script src="assets/js/ard-devre.js"></script>
 <script src="assets/js/ard-analiz.js"></script>
 <script src="assets/js/ard-tasarim.js"></script>
 </body>

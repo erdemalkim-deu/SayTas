@@ -15,6 +15,8 @@
 <link rel="stylesheet" href="assets/css/ders.css">
 <link rel="stylesheet" href="assets/css/ardisil.css">
 <style>
+  .ard-genis svg.devre.genis { max-height: 66vh; }
+  .ard-yanyana svg.devre.genis { max-height: 60vh; }
   /* kararlı durum: kalın daire (projeksiyonda belirgin) */
   .asn-k { display: inline-block; min-width: 1.9em; padding: 0.02em 0.35em; border: 3px solid var(--ink); border-radius: 999px; font-weight: 800; line-height: 1.25; }
   table.asn-t td { min-width: 3.2em; }
@@ -43,7 +45,7 @@
   table.cok-satir td { min-width: 3em; font-weight: 700; }
   html table.asn-genis td, html table.asn-genis th { white-space: normal; }
 </style>
-<meta name="yayin" content="2026-11-27T07:35:11">
+<meta name="yayin" content="2026-11-29T12:54:58">
 </head>
 <body>
 <div class="ders-ust"><a href="index.html">← Ders ana sayfası</a></div>
@@ -92,6 +94,13 @@
         <tr><td>Tipik sorun</td><td class="sep">kurulma/tutma zamanı</td><td class="sep">yarış, tehlike</td></tr>
       </table>
     </div>
+  </div>
+</section>
+<section>
+  <div class="head"><h2>Asenkron devrenin blok şeması</h2><span class="ctx">Giriş · şema</span></div>
+  <div class="ard-genis">
+    <svg class="devre genis" data-ard-devre="asnBlok" aria-label="Asenkron devre: kombinasyonel devre, Y çıkışları Δ gecikmeleriyle y girişlerine geri döner"></svg>
+    <p class="not">Saat ve flip-flop yok: kombinasyonel devrenin bazı çıkışları ($Y$) bir gecikmeden ($\Delta$) geçip girişine ($y$) döner. Bir giriş değişince $Y$ değişir, gecikme geçince $y$ onu izler; bütün $Y_i = y_i$ olunca devre kararlıdır.</p>
   </div>
 </section>
 
@@ -168,6 +177,13 @@
       <div class="asn-tablo" data-devre="tahta1"></div>
       <div class="asn-sim" data-devre="tahta1"></div>
     </div>
+  </div>
+</section>
+<section>
+  <div class="head"><h2>Tek geri beslemeli devre: şema</h2><span class="ctx">Analiz · şema</span></div>
+  <div class="ard-genis">
+    <svg class="devre genis" data-ard-devre="asnTahta1" aria-label="Y = x1x2 + x1y devresi: iki VE, bir VEYA, Δ ve y geri beslemesi"></svg>
+    <p class="not">Analizin ilk adımı: geri besleme yolunu bulun ve $\Delta$'da kesin. Kesimin kombinasyonel tarafı $Y$, öteki tarafı $y$'dir. $x_1 = 1$, $x_2 = 0$ iken alttaki VE kapısı $y$'yi kendine geri verir: devre önceki değerini tutar.</p>
   </div>
 </section>
 
@@ -250,6 +266,13 @@
     </div>
   </div>
 </section>
+<section>
+  <div class="head"><h2>SR mandal: geri beslemenin kesilmesi</h2><span class="ctx">Mandallı devreler · şema</span></div>
+  <div class="ard-genis">
+    <svg class="devre genis" data-ard-devre="asnSR" aria-label="VEYADEĞİL SR mandal, Q geri beslemesi Δ ile kesilmiş"></svg>
+    <p class="not">Çapraz bağlı iki VEYADEĞİL'in iki geri besleme yolu vardır; birini ($Q$'dan alt kapıya giden) kesmek yeter. Üst kapının çıkışı $Y$, gecikmeden sonraki değeri $y = Q$'dur. Buradan $Y = S\overline{R} + \overline{R}y$.</p>
+  </div>
+</section>
 
 <section>
   <div class="head"><h2>Tahtada çözelim: SR mandallı asenkron devre</h2><span class="ctx">Mandallı devreler</span></div>
@@ -267,6 +290,13 @@
       <div class="asn-tablo" data-devre="mandalli"></div>
       <div class="asn-sim" data-devre="mandalli"></div>
     </div>
+  </div>
+</section>
+<section>
+  <div class="head"><h2>SR mandallı devre: şema</h2><span class="ctx">Mandallı devreler · şema</span></div>
+  <div class="ard-genis">
+    <svg class="devre genis" data-ard-devre="asnMandalli" aria-label="İki SR mandallı asenkron devre: dört VE kapısı mandalların S ve R girişlerini sürer, y1 ve y2 geri döner"></svg>
+    <p class="not">Dört VE kapısı mandalların $S$ ve $R$ girişlerini sürer; mandal çıkışları $y_1$, $y_2$ olarak üstten geri döner. Mandalın kendi içinde geri beslemesi olduğundan ayrı bir $\Delta$ çizilmez.</p>
   </div>
 </section>
 
@@ -349,6 +379,13 @@
     </div>
   </div>
 </section>
+<section>
+  <div class="head"><h2>Birleştirme diyagramı</h2><span class="ctx">İndirgeme · şema</span></div>
+  <div class="ard-genis">
+    <svg class="devre genis" data-ard-devre="asnBirlestirme" aria-label="Birleştirme diyagramı: a, b, c, d, e, f; uyumlu çiftler çizgiyle; (a,c,d) ve (b,e,f) üçgenleri"></svg>
+    <p class="not">Her durum bir nokta, her uyumlu çift bir çizgi. Herkesin herkese bağlı olduğu kümeler (üçgenler) maksimal uyumlulardır: $(a,c,d)$ ve $(b,e,f)$. $(a,b)$ çizgisi de uyumludur ama bu iki küme bütün durumları zaten kapsar.</p>
+  </div>
+</section>
 
 <section>
   <div class="head"><h2>Kapılı mandal: atama ve lojik</h2><span class="ctx">Tasarım</span></div>
@@ -392,6 +429,16 @@
     </div>
   </div>
 </section>
+<section>
+  <div class="head"><h2>Kapılı mandal: iki gerçekleme</h2><span class="ctx">Tasarım · şema</span></div>
+  <div class="ard-genis">
+    <div class="ard-yanyana">
+      <figure><svg class="devre genis" data-ard-devre="asnKapiliKapi" aria-label="Kapılarla: Y = DG + G'y + Dy"></svg><figcaption>Kapılarla: Y = DG + G'y + Dy</figcaption></figure>
+      <figure><svg class="devre genis" data-ard-devre="asnKapiliSR" aria-label="SR mandalla: S = DG, R = D'G"></svg><figcaption>SR mandalla: S = DG, R = D'G</figcaption></figure>
+    </div>
+    <p class="not">Solda geri besleme bir $\Delta$ ile dışarıdan döner; vurgulu $Dy$ fazlalık terimidir ve $G$ 1'den 0'a inerken tehlikeyi giderir. Sağda belleği SR mandal tutar; $G = 0$ iken $S = R = 0$ olduğundan $Q$ korunur.</p>
+  </div>
+</section>
 
 <section>
   <div class="head"><h2>Yarışsız durum ataması</h2><span class="ctx">Atama</span></div>
@@ -420,6 +467,13 @@
         <tr><th>d = 10</th><td class="sep">a</td><td class="sep">–</td><td class="sep">–</td><td class="sep">c</td></tr>
       </table>
     </div>
+  </div>
+</section>
+<section>
+  <div class="head"><h2>Geçiş diyagramı ve ek satır</h2><span class="ctx">Atama · şema</span></div>
+  <div class="ard-genis">
+    <svg class="devre genis" data-ard-devre="asnGecis" aria-label="Geçiş diyagramı: solda a, b, c üçgeni; sağda a=00, b=01, c=11, d=10 karesi, a-c geçişi d üzerinden"></svg>
+    <p class="not">Solda üç satır birbirine geçiyor: iki bitlik kodlarla üçgenin üç kenarı birden komşu olamaz. Sağda kodlar Karnaugh komşuluğuna göre bir kareye dizilmiş; $a \leftrightarrow c$ geçişi kullanılmayan $d$ satırının üzerinden iki tek bitlik adımla yapılır.</p>
   </div>
 </section>
 
@@ -511,6 +565,16 @@
     </div>
   </div>
 </section>
+<section>
+  <div class="head"><h2>Statik-1 tehlike: devre</h2><span class="ctx">Tehlikeler · şema</span></div>
+  <div class="ard-genis">
+    <div class="ard-yanyana">
+      <figure><svg class="devre genis" data-ard-devre="asnTehlike" aria-label="Tehlikeli: F = x'z + xy"></svg><figcaption>Tehlikeli: F = x'z + xy</figcaption></figure>
+      <figure><svg class="devre genis" data-ard-devre="asnTehlikeYok" aria-label="Tehlikesiz: F = x'z + xy + yz"></svg><figcaption>Tehlikesiz: F = x'z + xy + yz</figcaption></figure>
+    </div>
+    <p class="not">$y = z = 1$ iken $x$ 1'den 0'a inince $xy$ hemen düşer, $\overline{x}z$ ise DEĞİL kapısının gecikmesi kadar geç yükselir: arada $F = 0$. Sağdaki fazlalık terimi $yz$ bu geçişte hep 1 olduğundan $F$ düşmez.</p>
+  </div>
+</section>
 
 <section>
   <div class="head"><h2>Tahtada çözelim: dört değişkenli tehlike</h2><span class="ctx">Tehlikeler</span></div>
@@ -594,6 +658,16 @@
     </div>
   </div>
 </section>
+<section>
+  <div class="head"><h2>İkiye bölen devre: halka ve devre</h2><span class="ctx">Tasarım örneği · şema</span></div>
+  <div class="ard-genis">
+    <div class="ard-yanyana">
+      <figure><svg class="devre genis" data-ard-devre="asnHalka" aria-label="Geçiş halkası: Gray kodlu atama"></svg><figcaption>Geçiş halkası: Gray kodlu atama</figcaption></figure>
+      <figure><svg class="devre genis" data-asn-cizim="analiz" aria-label="Sonuç devre: Y₁ = xy₁ + x'y₂, Y₂ = xy₁' + x'y₂"></svg><figcaption>Sonuç devre: Y₁ = xy₁ + x'y₂, Y₂ = xy₁' + x'y₂</figcaption></figure>
+    </div>
+    <p class="not">Halkada her ok tek bir giriş değişimidir ve kodlar Gray sırasında olduğu için her geçiş tek bit değiştirir: yarış yok. Çıkış $z = y_1$; $x$'in her düşen kenarında (vurgulu oklar) tümlenir. Sağdaki devre, sunumun başında analiz ettiğimiz devrenin aynısı.</p>
+  </div>
+</section>
 
 <section>
   <div class="head"><h2>Alıştırma: geçiş tablosu ve kararlı durumlar</h2><span class="ctx">Yeni soru'ya basın</span></div>
@@ -635,5 +709,7 @@
 <script src="assets/js/ders.js"></script>
 <script src="assets/js/ardisil.js"></script>
 <script src="assets/js/ard-asenkron.js"></script>
+<script src="assets/js/ard-devre.js"></script>
+<script src="assets/js/ard-asenkron-sema.js"></script>
 </body>
 </html>

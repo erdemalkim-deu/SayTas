@@ -1,0 +1,547 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RISC işlemci III: boru hattı ve sırasız yürütme — Sayısal Tasarım</title>
+<meta name="ders-kod" content="SD">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/reveal.js/5.1.0/reveal.min.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Source+Code+Pro:wght@400;500&family=Source+Sans+3:wght@400;600&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/ders.css">
+<link rel="stylesheet" href="assets/css/ardisil.css">
+<style>
+  table.boru td.a { min-width: 1.5em; text-align: center; font: 600 0.95em "Source Code Pro", Consolas, monospace; }
+  table.boru td.komut, table.skor td.komut { font: 0.92em "Source Code Pro", Consolas, monospace; white-space: nowrap; text-align: left; }
+  table.boru td.bekle { background: var(--err-bg); color: var(--err); }
+  table.boru td.sil, table.boru tr.silinir td.komut { color: var(--muted); }
+  table.boru tr.silinir td.a:not(:empty) { text-decoration: line-through; }
+  table.skor td.a { min-width: 2.6em; text-align: center; font: 600 0.95em "Source Code Pro", Consolas, monospace; }
+  table.skor td.a input.ard-num { width: 2.6em; }
+  ul.boru-not { font-size: 0.72em; line-height: 1.45; margin: 0.4em 0 0; padding-left: 1.2em; }
+  ul.boru-not code { font-size: 0.95em; }
+  .boru-tablo, .skor-tablo { overflow-x: auto; }
+  table.ozet { border-collapse: collapse; font-size: 0.78em; }
+  table.ozet th, table.ozet td { border-bottom: 1px solid var(--rule); padding: 0.3em 0.6em; text-align: left; vertical-align: top; }
+  table.ozet th { color: var(--muted); font-weight: 600; }
+  table.camasir td { min-width: 3.2em; text-align: center; }
+  table.camasir td.y { background: var(--sel); } table.camasir td.k { background: var(--ok-bg); } table.camasir td.u { background: var(--err-bg); }
+  .ikili { display: grid; grid-template-columns: 1fr 1fr; gap: 1.2em; width: 100%; }
+  .ikili h3 { margin: 0 0 0.3em; font: 600 0.85em "Source Sans 3", system-ui, sans-serif; }
+  .denk { font-size: 0.86em; line-height: 1.8; }
+  ol.calisma { font-size: 0.8em; line-height: 1.45; padding-left: 1.6em; margin: 0; columns: 2; column-gap: 2.6em; }
+  ol.calisma > li { margin-bottom: 0.7em; break-inside: avoid; }
+  ol.calisma details { margin-top: 0.25em; }
+  ol.calisma summary { cursor: pointer; color: var(--accent); font-weight: 700; }
+  ol.calisma details[open] { color: var(--ok); font-weight: 600; }
+</style>
+<meta name="yayin" content="2026-11-29T12:54:58">
+</head>
+<body>
+<div class="ders-ust"><a href="index.html">← Ders ana sayfası</a> · <a href="islemci.html">I. ve II. bölüm</a></div>
+<div class="reveal">
+<div class="slides">
+
+<section class="cover">
+  <div class="slide-body">
+    <div class="course">Sayısal tasarım · 14. hafta · III. bölüm · Ek konu</div>
+    <h1>RISC işlemci III: boru hattı ve sırasız yürütme</h1>
+    <p><b>I. bölümde</b> Basit-RISC'i tasarladık: her komut beş aşamada (F, D, E, M, W), aşama aşama yürütülüyordu. <b>II. bölümde</b> onunla program yazdık. Bu bölümde aynı işlemciyi <b>hızlandırıyoruz</b>: önce aşamaları üst üste bindiriyoruz (boru hattı), sonra bunun doğurduğu çakışmaları çözüyoruz, en sonda sıralı yürütmenin yetmediği yeri ve sırasız yürütmeyi görüyoruz.</p>
+    <ol class="icindekiler">
+      <li>Geçiş: çok aşamalı işlemciden boru hattına</li>
+      <li>Boru hattı yazmaçları; kontrol komutla ilerler</li>
+      <li>Boru hattlı veri yolu</li>
+      <li>Çakışmalar: yapısal, veri, kontrol</li>
+      <li>Bekletme ve baloncuk</li>
+      <li>Veri yönlendirme ve yönlendirme birimi</li>
+      <li>Yükleme–kullanım; komut sırasını değiştirmek</li>
+      <li>Dallanma cezası; döngü kaç saat?</li>
+      <li>Sırasız yürütme: neden?</li>
+      <li>RAW, WAR, WAW; skor tablosu</li>
+      <li>Yeniden adlandırma, ROB (kavram)</li>
+      <li>Alıştırmalar ve çalışma soruları</li>
+    </ol>
+    <p class="keys">Bu bölümün konuları Mano'nun <i>Digital Design</i> kitabında yoktur (ek konu). Kaynaklar son slaytta. <kbd>D</kbd> şemayı tam ekran açar.</p>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Geçiş: çok aşamalı Basit-RISC'i hatırlayalım</h2><span class="ctx">I. bölüm · Aşamalar ve RTL</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">I. bölümdeki işlemci bir komutu kaç saatte bitiriyordu ve o sırada donanımın ne kadarı çalışıyordu?</li>
+      <li class="fragment">Her komut beş aşamadan geçer: Getir (F), Çöz (D), Yürüt (E), Bellek (M), Geri yaz (W). Kullanılmayan aşama atlanır.</li>
+      <li class="fragment">ALU komutları 4, LD 5, ST 4, dallanma 4 saat. 10 komutluk tipik bir programda 3 LD varsa ortalama \( (3\cdot 5 + 7\cdot 4)/10 = 4{,}3 \) saat/komut (CPI).</li>
+      <li class="fragment">Getir aşamasında yalnız program belleği ve PC çalışır; ALU, veri belleği ve yazmaç dosyası boştur. Her an donanımın çoğu bekler.</li>
+      <li class="fragment sonuc">Fikir: bir komut E'deyken bir sonrakini D'ye, ondan sonrakini F'ye almak. Aşamalar zaten ayrı; aradaki A, B, Y, MDR yazmaçları da zaten var.</li>
+    </ol>
+    <div class="gorsel">
+      <table class="ozet">
+        <tr><th>Komut</th><th>F</th><th>D</th><th>E</th><th>M</th><th>W</th><th>Saat</th></tr>
+        <tr><td>ADD … XOR, tekli</td><td>✓</td><td>✓</td><td>ALU</td><td>—</td><td>Rd, ZCN</td><td>4</td></tr>
+        <tr><td>LD</td><td>✓</td><td>✓</td><td>Y ← B</td><td>MDR</td><td>Rd</td><td>5</td></tr>
+        <tr><td>ST</td><td>✓</td><td>✓</td><td>Y ← B</td><td>DM</td><td>—</td><td>4</td></tr>
+        <tr><td>LI, MOV</td><td>✓</td><td>✓</td><td>Y</td><td>—</td><td>Rd</td><td>4</td></tr>
+        <tr><td>BZ, BNZ, J</td><td>✓</td><td>✓</td><td>hedef</td><td>—</td><td>PC?</td><td>4</td></tr>
+      </table>
+      <p class="not">I. bölümdeki “Aşamalar ve RTL” tablosu. Kontrol birimi bu aşamaları bir durum makinesiyle (ASM) sırayla geziyordu.</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Çamaşırhane: işi üst üste bindirmek</h2><span class="ctx">Ek konu · sezgisel örnek</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">Üç sepet çamaşır: yıkama, kurutma, ütü; her biri 1 saat. Kaç saatte biter?</li>
+      <li class="fragment">Sırayla: her sepet 3 saat, toplam \(3 \cdot 3 = 9\) saat. Makine kururken çamaşır makinesi boştur.</li>
+      <li class="fragment">Üst üste: birinci sepet kurutmaya geçince ikinci sepet yıkamaya girer. Toplam \(3 + 3 - 1 = 5\) saat.</li>
+      <li class="fragment">Bir sepetin kendi süresi kısalmadı (yine 3 saat); kısalan, sepetlerin <b>arka arkaya çıkma aralığı</b>: 1 saat.</li>
+      <li class="fragment sonuc">İki ölçü: <b>gecikme</b> (bir işin baştan sona süresi) değişmez ya da biraz artar; <b>verim</b> (birim zamanda biten iş) aşama sayısı kadar artar.</li>
+    </ol>
+    <div class="gorsel">
+      <table class="ard-t camasir">
+        <tr><th>Sepet</th><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th></tr>
+        <tr><td>1</td><td class="y">yıka</td><td class="k">kurut</td><td class="u">ütü</td><td></td><td></td></tr>
+        <tr><td>2</td><td></td><td class="y">yıka</td><td class="k">kurut</td><td class="u">ütü</td><td></td></tr>
+        <tr><td>3</td><td></td><td></td><td class="y">yıka</td><td class="k">kurut</td><td class="u">ütü</td></tr>
+      </table>
+      <p class="not">Her sütunda üç makine de (aşama) ayrı bir sepetle meşgul olabilir: aşamalar birbirinden bağımsız olduğu sürece.</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Aynı beş aşama üst üste: boru hattı</h2><span class="ctx">Ek konu · P&amp;H Böl. 4</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">Basit-RISC'in beş aşamasını çamaşırhane gibi üst üste bindirin.</li>
+      <li class="fragment">Her saat yeni bir komut getirilir; her komut her saatte bir aşama ilerler. Zaman–aşama diyagramında satırlar komut, sütunlar saattir.</li>
+      <li class="fragment">Bütün komutlar beş aşamanın hepsinden geçer (kullanmadığı aşamada boşta bekler): aşama sayısı herkes için aynı olmalı ki komutlar çarpışmasın.</li>
+      <li class="fragment">Saat periyodu en yavaş aşamaya göre seçilir; I. bölümde de öyleydi. Bir komutun gecikmesi 5 saattir.</li>
+      <li class="fragment sonuc">İdeal durumda her saat bir komut biter: CPI → 1. Sağdaki dört komut birbirinden bağımsızdır, beklemeden akar.</li>
+    </ol>
+    <div class="gorsel">
+      <div class="boru-tablo" data-prog="LI 5; ADD R1, R2; OR R3, R3; DEC R2" data-yon="1" data-aciklama="0"></div>
+      <p class="not">5. saatte beş aşamanın beşi de ayrı bir komutla doludur: F'de yok (program bitti), D'de DEC, E'de OR, M'de ADD, W'de LI.</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Boru hattı yazmaçları: kontrol komutla ilerler</h2><span class="ctx">Ek konu · I. bölümün ara yazmaçları</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">Aynı anda beş komut işlemcide olduğuna göre, her aşama “kendi” komutunun bilgisini nereden alır?</li>
+      <li class="fragment">I. bölümdeki ara yazmaçlar (IR, A, B, Y, MDR) aşamaların arasına konan <b>boru hattı yazmaçlarına</b> dönüşür: F/D, D/E, E/M, M/W. Hepsi her saat kenarında yüklenir (12. hafta: paralel yüklemeli yazmaç).</li>
+      <li class="fragment">Her yazmaç, bir sonraki aşamanın gerek duyduğu her şeyi taşır: işlenenler, hedef yazmaç numarası (Rd) ve <b>kontrol sinyalleri</b>.</li>
+      <li class="fragment">I. bölümde: \( RegYaz = W\,(q_0 + \dots + q_6 + \dots) \). Aşama yazmacı “şimdi W'deyiz” diyordu.</li>
+      <li class="fragment">Boru hattında: \( RegYaz \) D aşamasında yalnız işlem kodundan çözülür, D/E → E/M → M/W ile komutla birlikte ilerler; W'de \( M/W.RegYaz \) kullanılır.</li>
+      <li class="fragment sonuc">Kontrol birimi artık bir durum makinesi (ASM, 11. hafta) değil, D'de bir <b>kombinasyonel çözücüdür</b>: aşamanın kendisi, sinyalin hangi boru hattı yazmacında olduğudur.</li>
+    </ol>
+    <div class="gorsel">
+      <table class="ozet">
+        <tr><th>I. bölüm (çok aşamalı)</th><th>III. bölüm (boru hattı)</th></tr>
+        <tr><td>IR</td><td>F/D: komut, PC + 1</td></tr>
+        <tr><td>A, B</td><td>D/E: A, B, Rd, sabit, kontrol</td></tr>
+        <tr><td>Y</td><td>E/M: Y, (ST için) veri, Rd, kontrol</td></tr>
+        <tr><td>MDR</td><td>M/W: MDR ya da Y, Rd, kontrol</td></tr>
+        <tr><td>aşama yazmacı (F…W)</td><td>yok: her aşama aynı anda çalışır</td></tr>
+        <tr><td>kontrol = aşama · işlem kodu</td><td>kontrol = işlem kodu; aşamayla taşınır</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Boru hattlı veri yolu</h2><span class="ctx">Ek konu · blok şema</span></div>
+  <div class="ard-genis">
+    <svg class="devre genis" data-ard-devre="borYol" aria-label="Boru hattlı Basit-RISC veri yolu: PC, program belleği, F/D, yazmaç dosyası ve kontrol çözücü, D/E, ALU, E/M, veri belleği, M/W, geri yazma çoklayıcısı"></svg>
+    <p class="not">I. bölümdeki veri yolunun aynısı; yalnız aşamaların arasına boru hattı yazmaçları kondu. Kontrol sinyalleri D'de çözülür ve altta komutla birlikte ilerler. Geri yazma (W) yazmaç dosyasına aşağıdan döner.</p>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Tahtada çözelim: kaç saat, ne kadar hızlı?</h2><span class="ctx">Ek konu</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">\(k = 5\) aşamalı boru hattında birbirinden bağımsız \(n\) komut kaç saatte biter? 100 komut için çok aşamalı işlemciyle karşılaştırın.</li>
+      <li class="fragment">İlk komut \(k\) saatte biter; sonra her saat bir komut daha: \(k + (n - 1)\) saat.</li>
+      <li class="fragment">\(n = 4\): \(5 + 3 = 8\) saat (önceki slayttaki tablo). \(n = 100\): \(104\) saat.</li>
+      <li class="fragment">Çok aşamalı işlemci, CPI \(\approx 4{,}3\): \(100 \cdot 4{,}3 = 430\) saat. Aynı saat periyoduyla hızlanma \(430 / 104 \approx 4{,}1\).</li>
+      <li class="fragment">\(n\) büyüdükçe hızlanma aşama sayısına yaklaşır, ama hiçbir zaman aşmaz.</li>
+      <li class="fragment sonuc">Bu ideal durumdur: komutlar birbirinin sonucunu kullanınca ve dallanma olunca bekleme gerekir. Bölümün geri kalanı bunun hakkında.</li>
+    </ol>
+    <div class="gorsel">
+      <div class="boru-tablo" data-prog="ADD R1, R2; OR R3, R3; LI 4; MOV R2, R3; INC R0; DEC R1" data-yon="1" data-aciklama="0"></div>
+      <p class="not">6 komut: \(5 + 6 - 1 = 10\) saat. Bağımlılık varmış gibi görünse de (MOV R2, R3 ← OR) yönlendirme sayesinde bekleme yok; bunu birazdan göreceğiz.</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Çakışmalar (hazard)</h2><span class="ctx">Ek konu · P&amp;H §4.5</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">Bir sonraki komut bir sonraki saatte ilerleyemiyorsa nedeni ne olabilir?</li>
+      <li class="fragment"><b>Yapısal çakışma:</b> iki aşama aynı saatte aynı donanımı ister. Basit-RISC'te yoktur: program ve veri belleği ayrıdır (Harvard, I. bölüm) ve yazmaç dosyasının iki okuma, bir yazma kapısı vardır.</li>
+      <li class="fragment"><b>Veri çakışması:</b> bir komut, henüz yazılmamış bir sonucu okumak ister. ADD R1, R2'nin sonucu W'de yazılır, arkasındaki SUB R3, R1 onu D'de okumak ister.</li>
+      <li class="fragment"><b>Kontrol çakışması:</b> dallanmanın sonucu belli olmadan arkasındaki komutlar getirilmiştir; yanlış yoldaysa silinmeleri gerekir.</li>
+      <li class="fragment">Her bağımlılık çakışma değildir: üretici ile kullanıcı arasında yeterince komut varsa sonuç zamanında hazırdır.</li>
+      <li class="fragment sonuc">Çözüm araçları: <b>bekletme</b> (baloncuk), <b>yönlendirme</b> (sonucu kestirmeden vermek), <b>komut sırasını değiştirmek</b>, <b>tahmin</b> (dallanma alınmaz).</li>
+    </ol>
+    <div class="gorsel">
+      <table class="ozet">
+        <tr><th>Tür</th><th>Örnek</th><th>Basit-RISC'te</th></tr>
+        <tr><td>Yapısal</td><td>getirme ile LD aynı belleği ister</td><td>yok (Harvard)</td></tr>
+        <tr><td>Veri</td><td>ADD R1, R2 → SUB R3, R1</td><td>var: bekletme / yönlendirme</td></tr>
+        <tr><td>Kontrol</td><td>BZ'nin arkasındaki komutlar</td><td>var: E'de karar, silme</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Veri çakışması ve bekletme</h2><span class="ctx">Ek konu · yönlendirme yok</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">ADD R1, R2'nin arkasındaki SUB R3, R1, R1'i ne zaman doğru okuyabilir?</li>
+      <li class="fragment">ADD, R1'i W'de (5. saat) yazar. Varsayım: yazmaç dosyası saatin ilk yarısında yazar, ikinci yarısında okur; böylece aynı saatte D'deki komut yeni değeri görür.</li>
+      <li class="fragment">SUB normalde 3. saatte D'dedir; 5. saate kadar D'de <b>bekler</b> (D D D), 6. saatte E'ye geçer. Arkasındaki AND de F'de bekler.</li>
+      <li class="fragment">AND R1, R0 de R1'i okur, ama R1'i yazan en yakın komut hâlâ ADD'dir: bekleyen SUB'un arkasında zaten geciktiği için ayrıca beklemez.</li>
+      <li class="fragment">OR R2, R1'in okuduğu R1'i en son AND yazar; OR, AND'in W'sini bekler.</li>
+      <li class="fragment sonuc">4 komut, bekleme olmasa 8 saat; burada 12. Kural: <b>kullanıcı D'de, üretici W'deyken okur</b> (yönlendirmesiz).</li>
+    </ol>
+    <div class="gorsel">
+      <div class="boru-tablo" data-prog="ADD R1, R2; SUB R3, R1; AND R1, R0; OR R2, R1" data-yon="0"></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Bekletme donanımı: baloncuk</h2><span class="ctx">Ek konu · P&amp;H §4.7</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">Bir komutu D'de bir saat tutmak için donanım ne yapar?</li>
+      <li class="fragment"><b>PC yazılmaz</b> (PCYaz = 0): aynı komut yeniden getirilir, yani F'deki komut bekler.</li>
+      <li class="fragment"><b>F/D yazılmaz</b> (F/DYaz = 0): D'deki komut yerinde kalır.</li>
+      <li class="fragment"><b>D/E'ye baloncuk girer:</b> D/E'nin kontrol alanı 0 yapılır (RegYaz = DMYaz = BayrakYaz = PCYükle = 0). Baloncuk aşamalardan geçer ama hiçbir şey yazmaz: donanımda bir NOP.</li>
+      <li class="fragment">Önündeki komutlar (E, M, W) ilerlemeye devam eder: bekleme yalnız arkadakileri durdurur.</li>
+      <li class="fragment sonuc">Bunlar 12. haftanın yazmaçlarıdır: yükleme girişi 0 olan yazmaç değerini korur; baloncuk ise D/E'nin önüne bir 2×1 çoklayıcı (kontrol ya da 0).</li>
+    </ol>
+    <div class="gorsel">
+      <table class="ozet">
+        <tr><th>Sinyal</th><th>Normal</th><th>Bekle</th></tr>
+        <tr><td>PCYaz</td><td>1</td><td>0 (aynı komut yeniden getirilir)</td></tr>
+        <tr><td>F/DYaz</td><td>1</td><td>0 (D'deki komut kalır)</td></tr>
+        <tr><td>D/E kontrolü</td><td>çözücüden</td><td>0 (baloncuk)</td></tr>
+      </table>
+      <p class="not">Hangi koşulda “Bekle” sinyalinin 1 olacağı, yönlendirme olup olmamasına bağlıdır.</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Veri yönlendirme</h2><span class="ctx">Ek konu · P&amp;H §4.7</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">ADD'in sonucu E'nin sonunda zaten hesaplanmıştır. SUB neden W'yi beklesin?</li>
+      <li class="fragment">Sonuç E'den sonra E/M yazmacında, bir saat sonra M/W yazmacındadır. Yazmaç dosyasını beklemeden ALU'nun girişine geri verilebilir: <b>yönlendirme</b> (forwarding, bypass).</li>
+      <li class="fragment">SUB R3, R1: R1, E/M'den ALU'ya (bir önceki komut). AND R1, R0: R1, M/W'den ALU'ya (iki önceki komut).</li>
+      <li class="fragment">OR R2, R1: R1'i hem ADD hem AND yazmıştır; <b>en yakın</b> üretici (AND, E/M'de) seçilir. Eski değer yanlıştır.</li>
+      <li class="fragment">Donanım: ALU'nun iki girişinin önüne birer 3×1 çoklayıcı (yazmaç dosyası, E/M, M/W) ve bunları seçen bir <b>yönlendirme birimi</b>.</li>
+      <li class="fragment sonuc">Aynı dört komut, bekleme olmadan 8 saatte biter. Yönlendirme, yazmaç dosyası ile ALU arasına bir “kestirme” ekler.</li>
+    </ol>
+    <div class="gorsel">
+      <div class="boru-tablo" data-prog="ADD R1, R2; SUB R3, R1; AND R1, R0; OR R2, R1" data-yon="1"></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Yönlendirme birimi</h2><span class="ctx">Ek konu · blok şema</span></div>
+  <div class="ard-genis">
+    <svg class="devre genis" data-ard-devre="borYon" aria-label="Yönlendirme birimi: ALU girişlerinde 3×1 çoklayıcılar; E/M.Y ve M/W değerleri geri döner; yönlendirme birimi Rd numaralarını karşılaştırır"></svg>
+    <p class="not">Çoklayıcı girişleri: 0 ← yazmaç dosyası (D/E), 1 ← E/M.Y (bir önceki komut), 2 ← M/W (iki önceki komut; Y ya da MDR). Yönlendirme birimi yalnız 2 bitlik yazmaç numaralarını karşılaştırır: tahtaya sığan bir kombinasyonel devre.</p>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Yönlendirme denklemleri ve uç durumlar</h2><span class="ctx">Ek konu</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">ALU'nun A girişi için seçme sinyalini yazın. (B için aynısı, Rd yerine Rs ile.)</li>
+      <li class="fragment">\( \text{E/M'den} = E/M.RegYaz \cdot (E/M.Rd = D/E.Rd) \)</li>
+      <li class="fragment">\( \text{M/W'den} = M/W.RegYaz \cdot (M/W.Rd = D/E.Rd) \cdot \overline{\text{E/M'den}} \): iki üretici varsa en yakını (E/M) kazanır.</li>
+      <li class="fragment">2 bitlik eşitlik: \( (a_1 \odot b_1)(a_0 \odot b_0) \), iki XNOR ve bir VE (5. hafta).</li>
+      <li class="fragment"><b>Uç durumlar:</b> RegYaz = 0 olan komut (ST, BZ, OUT) yönlendirmez. LI ve LUI'nin hedefi her zaman R0'dır: “hedef” alanı D'de Rd'den değil, işlem kodundan çözülür. ST'nin Rd'si yazılacak veridir, hedef değil: ST, Rd'yi de okur.</li>
+      <li class="fragment sonuc">MOV yalnız Rs'yi okur; tekli işlemler (INC, DEC) Rd'yi hem okur hem yazar. Hangi yazmacın gerçekten okunduğu da D'de çözülür.</li>
+    </ol>
+    <div class="gorsel">
+      <div class="boru-tablo" data-prog="LI 5; ADD R1, R0; ST R1, (R2); INC R1" data-yon="1"></div>
+      <p class="not">LI'nin hedefi R0'dır: ADD R1, R0 R0'ı E/M'den alır. ST R1, (R2) yazmaz ama R1'i okur (ADD'den, E/M). INC R1 de R1'i ADD'den, M/W üzerinden alır.</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Yükleme–kullanım: yönlendirme yetmez</h2><span class="ctx">Ek konu · P&amp;H §4.7</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">LD R1, (R2)'nin hemen arkasındaki ADD R3, R1 için yönlendirme yeterli mi?</li>
+      <li class="fragment">LD'nin sonucu veri belleğinden M aşamasının <b>sonunda</b> gelir. ADD ise R1'i kendi E'sinin <b>başında</b> ister; o saat LD'nin M'sidir.</li>
+      <li class="fragment">Zamanda geriye yönlendirme yoktur: ADD bir saat bekler (bir baloncuk), sonra değeri M/W'den alır.</li>
+      <li class="fragment">Algılama: D/E'deki komut LD ise ve hedefi F/D'deki komutun okuduğu yazmaçlardan biriyse <b>Bekle</b> = 1.</li>
+      <li class="fragment">LD ile kullanıcısı arasında bağımsız bir komut varsa bekleme gerekmez.</li>
+      <li class="fragment sonuc">ST R3, (R2), ADD'in sonucunu E/M'den alır: yönlendirme burada yeter. Toplam 8 saat (bekleme olmasa 7).</li>
+    </ol>
+    <div class="gorsel">
+      <div class="boru-tablo" data-prog="LD R1, (R2); ADD R3, R1; ST R3, (R2)" data-yon="1"></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Yükleme–kullanım algılama birimi</h2><span class="ctx">Ek konu · kapı düzeyi</span></div>
+  <div class="ard-genis">
+    <svg class="devre genis" data-ard-devre="borAlgila" aria-label="Algılama birimi: D/E.Rd iki karşılaştırıcıyla F/D.Rd ve F/D.Rs ile karşılaştırılır, okunuyor bilgisiyle VE'lenir, VEYA'lanır, D/E.DMOku ile VE'lenir; çıkış Bekle, DEĞİL kapısıyla PCYaz ve F/DYaz"></svg>
+    <p class="not">\( Bekle = D/E.DMOku \cdot \big[(D/E.Rd = F/D.Rd)\cdot OkurRd + (D/E.Rd = F/D.Rs)\cdot OkurRs\big] \). “Okur” bitleri gereksiz beklemeyi önler: LI hiçbir yazmacı, MOV yalnız Rs'yi okur.</p>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Komut sırasını değiştirerek beklemeyi kaldırmak</h2><span class="ctx">Ek konu · II. bölümdeki dizi toplamı</span></div>
+  <div class="ard-genis">
+    <div class="ikili">
+      <div><h3>Önce: LD'nin hemen arkasında ADD</h3><div class="boru-tablo" data-prog="LD R1, (R2); ADD R0, R1; INC R2; DEC R3; BNZ -5" data-yon="1" data-aciklama="0"></div></div>
+      <div><h3>Sonra: INC R2 araya alındı</h3><div class="boru-tablo" data-prog="LD R1, (R2); INC R2; ADD R0, R1; DEC R3; BNZ -5" data-yon="1" data-aciklama="0"></div></div>
+    </div>
+    <p class="not">Dizi toplamı döngüsünün gövdesi (BNZ'nin alınmadığı son tur). INC R2, LD'nin adresini değiştirir ama LD adresi kendi E'sinde, INC'den önce okur: anlam değişmez. <b>Uç durum:</b> DEC R3 BNZ'nin hemen önünde kalmalı; ADD de bayrakları yazar, araya girerse BNZ yanlış Z'yi görür. Çevirici ya da programcı bağımlılıkları bozmadan sırayı değiştirebilir.</p>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Kontrol çakışması: dallanma cezası</h2><span class="ctx">Ek konu · P&amp;H §4.8</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">BZ'nin arkasındaki komutlar, dallanmanın alınıp alınmayacağı bilinmeden getirilir. Ne olur?</li>
+      <li class="fragment">Basit-RISC'te bayraklar <b>E aşamasının sonunda</b> yazılır (I. bölümde W'deydi). SUB'un hemen arkasındaki BZ, kendi E'sinde doğru Z'yi görür; bayrak için yönlendirme gerekmez.</li>
+      <li class="fragment">Karar ve hedef (\(PC + 1 + uzaklık\)) BZ'nin E'sinde belli olur. O sırada iki komut daha getirilmiştir (D'de ve F'de).</li>
+      <li class="fragment"><b>Tahmin: dallanma alınmaz.</b> Doğruysa ceza yok. Yanlışsa D ve F'deki iki komut silinir (kontrolleri 0: baloncuk) ve hedef getirilir: <b>2 saat ceza</b>.</li>
+      <li class="fragment">J ailesinin hedefi bir yazmaçtadır; o yazmaç da yönlendirmeyle E'de alınır.</li>
+      <li class="fragment sonuc">Sağda BZ alınıyor: INC R0 ve INC R1 silinir, OR R3, R3 (hedef) 2 saat geç gelir.</li>
+    </ol>
+    <div class="gorsel">
+      <div class="boru-tablo" data-prog="SUB R1, R2; BZ 2; INC R0; INC R1; OR R3, R3" data-yon="1" data-alinir="1"></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Tahtada çözelim: döngü kaç saat?</h2><span class="ctx">Ek konu</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">Sırası değiştirilmiş dizi toplamı döngüsü (LD, INC, ADD, DEC, BNZ) 10 tur döner. Boru hattında ve çok aşamalı işlemcide kaç saat sürer?</li>
+      <li class="fragment">Döngü gövdesinde veri beklemesi yok (önceki slayt): tur başına 5 komut, 5 saat.</li>
+      <li class="fragment">BNZ ilk 9 turda alınır: her biri 2 saat ceza. Son turda alınmaz.</li>
+      <li class="fragment">Toplam \( 10 \cdot 5 + 9 \cdot 2 + 4 = 72 \) saat (\(+4\): boru hattının dolması).</li>
+      <li class="fragment">Çok aşamalı: tur başına \( 5 + 4 + 4 + 4 + 4 = 21 \) saat (LD 5, diğerleri 4), 10 turda 210 saat.</li>
+      <li class="fragment sonuc">Hızlanma \( 210 / 72 \approx 2{,}9 \): idealdeki 5'in altında. Kaybın çoğu dallanmadan: bu yüzden gerçek işlemciler dallanmayı <b>tahmin</b> eder (dallanma tahmini).</li>
+    </ol>
+    <div class="gorsel">
+      <table class="ozet">
+        <tr><th></th><th>Tur başına</th><th>10 tur</th></tr>
+        <tr><td>Çok aşamalı</td><td>21 saat</td><td>210</td></tr>
+        <tr><td>Boru hattı, alınan BNZ</td><td>5 + 2 = 7 saat</td><td>72</td></tr>
+        <tr><td>Boru hattı, ideal</td><td>5 saat</td><td>54</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Özet: çakışma → çözüm → maliyet</h2><span class="ctx">Ek konu</span></div>
+  <div class="ard-genis">
+    <table class="ozet">
+      <tr><th>Durum</th><th>Yönlendirmesiz</th><th>Yönlendirmeli</th><th>Donanım</th></tr>
+      <tr><td>ALU sonucu → hemen arkadaki komut</td><td>2 saat bekler</td><td>bekleme yok (E/M → ALU)</td><td>3×1 çoklayıcılar, karşılaştırıcılar</td></tr>
+      <tr><td>ALU sonucu → iki sonraki komut</td><td>1 saat bekler</td><td>bekleme yok (M/W → ALU)</td><td>aynı</td></tr>
+      <tr><td>ALU sonucu → üç sonraki komut</td><td>bekleme yok (yazmaç dosyası)</td><td>bekleme yok</td><td>yazma ilk yarı, okuma ikinci yarı</td></tr>
+      <tr><td>LD sonucu → hemen arkadaki komut</td><td>2 saat bekler</td><td>1 saat bekler</td><td>algılama birimi, baloncuk</td></tr>
+      <tr><td>Alınan dallanma</td><td>2 saat</td><td>2 saat</td><td>silme (F, D kontrolü 0)</td></tr>
+      <tr><td>Alınmayan dallanma</td><td>0</td><td>0</td><td>“alınmaz” tahmini</td></tr>
+      <tr><td>Yapısal</td><td colspan="2">yok (Harvard; 2 okuma + 1 yazma kapılı yazmaç dosyası)</td><td>—</td></tr>
+    </table>
+    <p class="not">Ortalama CPI = 1 + (bekleme saatleri)/(komut sayısı). Sıralı bir boru hattı en iyi durumda saatte bir komut bitirir.</p>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Sırasız yürütme: neden?</h2><span class="ctx">Ek konu · H&amp;P Böl. 3</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">Veri belleği yavaşsa (LD 3 saat sürsün) sıralı boru hattına ne olur?</li>
+      <li class="fragment">LD R1, (R2) → ADD R3, R1 → INC R0. ADD, R1'i bekler. INC R0'ın ADD ile hiçbir ilgisi yoktur, ama arkasında olduğu için o da bekler.</li>
+      <li class="fragment">Sıralı boru hattında bir komut beklerse <b>arkasındaki her şey</b> bekler: komutlar birbirini sollayamaz.</li>
+      <li class="fragment">Fikir: komutlar sırayla <b>çıkarılsın</b> (issue), ama işlenenleri hazır olan komut <b>yürüsün</b>. INC, ADD'den önce bitebilir.</li>
+      <li class="fragment">Bunun için birden çok yürütme birimi gerekir: iki ALU ve bir bellek birimi. ADD bir ALU'da beklerken INC öbüründe yürür.</li>
+      <li class="fragment sonuc">Yeni sorun: komutlar sırasız biterse bir yazmaca yanlış sırada yazılabilir. Hangi bağımlılıkların gerçekten önemli olduğunu ayırmak gerekir.</li>
+    </ol>
+    <div class="gorsel">
+      <table class="ozet">
+        <tr><th>Varsayım (bu bölüm)</th><th></th></tr>
+        <tr><td>Birimler</td><td>ALU₁, ALU₂ (1 saat), Bellek (LD, ST; 3 saat)</td></tr>
+        <tr><td>Çıkarma</td><td>sırayla, saatte en çok bir komut</td></tr>
+        <tr><td>Yürütme ve bitirme</td><td>sırasız</td></tr>
+        <tr><td>Her adım</td><td>ayrı bir saat (Çıkar, Oku, Yürüt, Yaz)</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Bağımlılıklar: RAW, WAR, WAW</h2><span class="ctx">Ek konu</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">İki komutun sırası hangi durumda değiştirilemez?</li>
+      <li class="fragment"><b>RAW</b> (yazdıktan sonra oku, gerçek bağımlılık): ADD R3, R1, R1'i yazan LD'den sonra okumalı. Sırasız yürütmede de bozulamaz.</li>
+      <li class="fragment"><b>WAR</b> (okuduktan sonra yaz): ADD R3, R1 R1'i okumadan, arkasındaki MOV R1, R0 R1'e yazarsa ADD yanlış değeri okur.</li>
+      <li class="fragment"><b>WAW</b> (yazdıktan sonra yaz): iki komut aynı yazmaca yazıyorsa son değer arkadakinin olmalı.</li>
+      <li class="fragment">WAR ve WAW birer <b>ad çakışmasıdır</b>: veri akmaz, yalnız aynı yazmaç adı kullanılır. Basit-RISC'te yalnız 4 yazmaç olduğu için adlar çabuk biter, bu çakışmalar sıktır.</li>
+      <li class="fragment sonuc">Uç durum: Basit-RISC'in iki işlenenli biçiminde Rd hem kaynak hem hedeftir: ADD R1, R2 R1'i okur ve yazar.</li>
+    </ol>
+    <div class="gorsel">
+      <table class="ozet">
+        <tr><th>Tür</th><th>Önce</th><th>Sonra</th><th>Gerçek mi?</th></tr>
+        <tr><td>RAW</td><td>LD R1, (R2)</td><td>ADD R3, R1</td><td>evet: veri akar</td></tr>
+        <tr><td>WAR</td><td>ADD R3, R1</td><td>MOV R1, R0</td><td>hayır: ad</td></tr>
+        <tr><td>WAW</td><td>LD R1, (R2)</td><td>MOV R1, R0</td><td>hayır: ad</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Skor tablosu (scoreboard): dört adım</h2><span class="ctx">Ek konu · Thornton 1964 (CDC 6600) · H&amp;P Ek C.7</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">Sırasız yürütmeyi en basit hangi donanım yönetir?</li>
+      <li class="fragment"><b>Skor tablosu:</b> iki küçük tablo. <b>Yazmaç durum tablosu:</b> R0–R3 için “bekleyen yazma var mı, hangi birim yazacak?” <b>Birim tablosu:</b> her birim meşgul mü, hangi komut, hedef ve kaynak yazmaçlar, kaynaklar hazır mı?</li>
+      <li class="fragment"><b>1. Çıkar:</b> türünde boş bir birim var ve hedefe yazacak etkin bir komut yoksa (WAW) çıkar. Yoksa çıkarma durur (sıra korunur).</li>
+      <li class="fragment"><b>2. Oku:</b> kaynak yazmaçlarını yazacak önceki komutlar yazmışsa (RAW yok) işlenenleri okur.</li>
+      <li class="fragment"><b>3. Yürüt:</b> ALU 1, Bellek 3 saat. &nbsp; <b>4. Yaz:</b> hedefini okuyacak önceki bir komut henüz okumadıysa (WAR) bekler; yazınca birim boşalır.</li>
+      <li class="fragment sonuc">Bütün kararlar tablo alanlarının karşılaştırılmasıyla verilir: 2 bitlik eşitlikler, meşgul bitleri, VE–VEYA. 4 yazmaçlı Basit-RISC için tahtaya sığar.</li>
+    </ol>
+    <div class="gorsel">
+      <table class="ozet">
+        <tr><th>Adım</th><th>Bekleme nedeni</th></tr>
+        <tr><td>Çıkar</td><td>yapısal (birim meşgul), WAW</td></tr>
+        <tr><td>Oku</td><td>RAW</td></tr>
+        <tr><td>Yürüt</td><td>birimin gecikmesi</td></tr>
+        <tr><td>Yaz</td><td>WAR</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Skor tablosu: blok şema</h2><span class="ctx">Ek konu</span></div>
+  <div class="ard-genis">
+    <svg class="devre genis" data-ard-devre="skorBlok" aria-label="Skor tablosu: sıradaki komut çıkar izni bloğuna, oradan oku izni bloğuna, ALU ve Bellek birimlerine, yaz izni bloğuna gider; yazmaç ve birim durum tabloları izin bloklarını besler"></svg>
+    <p class="not">Çıkar izni yazmaç ve birim tablolarına bakar (birim boş mu, WAW var mı); Oku izni yazmaç tablosuna (RAW); Yaz izni bekleyen okumalara (WAR). Çıkınca tablolar “meşgul”, yazınca “boş” olur.</p>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Tahtada çözelim: skor tablosu izleme</h2><span class="ctx">Ek konu</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">Beş komutun Çıkar, Oku, Yürüt (bitiş) ve Yaz saatlerini bulun.</li>
+      <li class="fragment">LD R1, (R2): Bellek birimi; 1 çıkar, 2 okur, 3–5 yürür, 6 yazar.</li>
+      <li class="fragment">ADD R3, R1: ALU₁'de 2'de çıkar ama R1'i LD 6'da yazar: 7'de okur (RAW).</li>
+      <li class="fragment">INC R0: bağımsız; ALU₂'de 3'te çıkar, 6'da yazar: <b>ADD'den önce biter</b> (sırasız tamamlanma).</li>
+      <li class="fragment">SUB R2, R0: iki ALU da meşgul (ALU₂, INC yazınca 7'de boşalır): 7'de çıkar (yapısal). LD R1, (R3): R3'ü ADD 9'da yazar.</li>
+      <li class="fragment sonuc">Sıralı boru hattında INC, ADD'in arkasında beklerdi. Bekleme nedenleri tablonun altında.</li>
+    </ol>
+    <div class="gorsel">
+      <div class="skor-tablo" data-prog="LD R1, (R2); ADD R3, R1; INC R0; SUB R2, R0; LD R1, (R3)"></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Sınırlar ve sonrası: yeniden adlandırma, ROB</h2><span class="ctx">Ek konu · Tomasulo 1967 · H&amp;P Böl. 3</span></div>
+  <div class="konu">
+    <ol class="adim">
+      <li class="soru">Skor tablosu hangi beklemeleri önleyemez ve gerçek işlemciler ne yapar?</li>
+      <li class="fragment">WAR ve WAW beklemeleri ad çakışmasıdır. <b>Yeniden adlandırma:</b> 4 mimari yazmaç, 8 fiziksel yazmaca eşlenir; her yeni yazma boş bir fiziksel yazmaca gider. WAR ve WAW ortadan kalkar, yalnız RAW kalır.</li>
+      <li class="fragment"><b>Tomasulo</b> (IBM 360/91): yeniden adlandırma ve sonuçların birimlere doğrudan yayınlanması (yönlendirmenin genellemesi).</li>
+      <li class="fragment"><b>Yeniden sıralama tamponu (ROB):</b> komutlar sırasız biter ama sonuçları <b>sırayla</b> kalıcı olur. Bir kesme ya da yanlış tahmin olursa sonraki komutların sonuçları atılır: program sırayla yürümüş gibi görünür.</li>
+      <li class="fragment">Bugünkü işlemciler bunların hepsini birlikte kullanır: dallanma tahmini, yeniden adlandırma, yüzlerce girişli ROB, birden çok birim.</li>
+      <li class="fragment sonuc">Bu dersin yolu: kapılar → flip-floplar → yazmaçlar → kontrol birimi → işlemci → boru hattı → sırasız yürütme. Her adım bir öncekinin parçalarıyla kuruldu.</li>
+    </ol>
+    <div class="gorsel">
+      <table class="ozet">
+        <tr><th></th><th>Sıralı boru hattı</th><th>Skor tablosu</th><th>Yeniden adlandırma + ROB</th></tr>
+        <tr><td>Bağımsız komut öne geçer</td><td>hayır</td><td>evet</td><td>evet</td></tr>
+        <tr><td>RAW</td><td>bekler / yönlendirir</td><td>bekler</td><td>bekler / yayın</td></tr>
+        <tr><td>WAR, WAW</td><td>sorun değil (sıralı)</td><td>bekler</td><td>yok</td></tr>
+        <tr><td>Sonuçlar sırayla kalıcı</td><td>evet</td><td>hayır</td><td>evet (ROB)</td></tr>
+      </table>
+      <p class="not">Kaynaklar (ek konu): Patterson &amp; Hennessy, <i>Computer Organization and Design</i>, RISC-V sürümü (2017), Böl. 4.5–4.8; Hennessy &amp; Patterson, <i>Computer Architecture: A Quantitative Approach</i>, 6. bs. (2017), Böl. 3 ve Ek C (skor tablosu: C.7); Mano, <i>Computer System Architecture</i>, 3. bs. (1993), Böl. 9; J. E. Thornton, “Parallel operation in the Control Data 6600”, AFIPS FJCC 1964, c. 26 kısım II, s. 33–40; R. M. Tomasulo, “An efficient algorithm for exploiting multiple arithmetic units”, <i>IBM J. Res. Dev.</i> 11(1), 1967, s. 25–33.</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Alıştırma: zaman–aşama tablosu</h2><span class="ctx">Yeni soru'ya basın</span></div>
+  <div class="ard" data-tur="boru"></div>
+</section>
+
+<section>
+  <div class="head"><h2>Alıştırma: skor tablosu izleme</h2><span class="ctx">Yeni soru'ya basın</span></div>
+  <div class="ard" data-tur="skor"></div>
+</section>
+
+<section>
+  <div class="head"><h2>Çalışma soruları</h2><span class="ctx">14. hafta III · cevaplar kapalı</span></div>
+  <ol class="calisma">
+    <li>Beş aşamalı boru hattında birbirinden bağımsız 6 komut kaç saatte biter? Çok aşamalı işlemcide (hepsi ALU komutu) kaç saat sürerdi?
+      <details><summary>Cevap</summary>\(5 + 6 - 1 = 10\) saat; çok aşamalıda \(6 \cdot 4 = 24\) saat.</details></li>
+    <li>Yönlendirme yokken ADD R1, R2'nin hemen arkasındaki SUB R3, R1 kaç saat bekler? Neden 3 değil?
+      <details><summary>Cevap</summary>2 saat. Yazmaç dosyası W'de ilk yarıda yazar, D'de ikinci yarıda okur: SUB, ADD'in W'sindeyken D'de okuyabilir.</details></li>
+    <li>Aynı iki komut yönlendirmeyle kaç saat bekler? Değer hangi yoldan gelir?
+      <details><summary>Cevap</summary>Beklemez; R1, E/M'den ALU'nun girişine yönlendirilir.</details></li>
+    <li>LD R1, (R2) ile ADD R1, R1 arka arkaya. Yönlendirme varken kaç saat bekleme olur ve neden yönlendirme yetmez?
+      <details><summary>Cevap</summary>1 saat. LD'nin sonucu M'nin sonunda gelir; ADD onu E'nin başında ister. Bir baloncuktan sonra M/W'den alır.</details></li>
+    <li>LI 5'in hemen arkasında ADD R1, R0 var. Yönlendirme birimi hangi yazmacı karşılaştırmalı?
+      <details><summary>Cevap</summary>R0: LI'nin hedefi her zaman R0'dır; komuttaki Rd alanı değil. Değer E/M'den gelir.</details></li>
+    <li>Alınan bir BZ'nin cezası neden 2 saattir? Bayraklar W'de yazılsaydı ne değişirdi?
+      <details><summary>Cevap</summary>Karar E'de verilir; o sırada F ve D'deki iki komut silinir. Bayraklar W'de yazılsaydı SUB'un arkasındaki BZ doğru Z'yi göremez; ya bekler ya da bayrak yönlendirmesi gerekirdi.</details></li>
+    <li>Dizi toplamı döngüsünde DEC R3'ü BNZ'nin önünden almak neden yanlıştır?
+      <details><summary>Cevap</summary>BNZ, DEC'in yazdığı Z'yi test eder. Araya bayrak yazan bir komut (ADD) girerse BNZ onun Z'sini görür.</details></li>
+    <li>Skor tablosunda Yaz adımı hangi durumda bekler? Örnek verin.
+      <details><summary>Cevap</summary>WAR: önceki bir komut hedef yazmacı henüz okumadıysa. ADD R3, R1 R1'i beklerken arkasındaki MOV R1, R0 R1'e yazamaz.</details></li>
+    <li>Yeniden adlandırma hangi bağımlılıkları kaldırır, hangisini kaldıramaz?
+      <details><summary>Cevap</summary>WAR ve WAW'ı (ad çakışmaları) kaldırır; RAW gerçek bağımlılıktır, kalır.</details></li>
+    <li>ROB olmadan sırasız biten bir işlemcide bir kesme gelirse ne sorun olur?
+      <details><summary>Cevap</summary>Kesmeden sonraki bazı komutlar sonuçlarını yazmış, öncekilerden bazıları yazmamış olabilir; program kesildiği yerde tutarlı bir durumda olmaz (kesin olmayan kesme).</details></li>
+  </ol>
+</section>
+
+</div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/reveal.js/5.1.0/reveal.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+
+<script src="assets/js/tohum.js"></script>
+<script src="assets/js/ders.js"></script>
+<script src="assets/js/ardisil.js"></script>
+<script src="assets/js/ard-devre.js"></script>
+<script src="assets/js/ard-boru.js"></script>
+</body>
+</html>

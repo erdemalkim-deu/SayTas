@@ -151,9 +151,34 @@
   a.buyuk.ikinci { background: transparent; color: var(--accent); border: 2px solid var(--accent); }
 </style>
 <style>
+  table.boru td.a { min-width: 1.5em; text-align: center; font: 600 0.95em "Source Code Pro", Consolas, monospace; }
+  table.boru td.komut, table.skor td.komut { font: 0.92em "Source Code Pro", Consolas, monospace; white-space: nowrap; text-align: left; }
+  table.boru td.bekle { background: var(--err-bg); color: var(--err); }
+  table.boru td.sil, table.boru tr.silinir td.komut { color: var(--muted); }
+  table.boru tr.silinir td.a:not(:empty) { text-decoration: line-through; }
+  table.skor td.a { min-width: 2.6em; text-align: center; font: 600 0.95em "Source Code Pro", Consolas, monospace; }
+  table.skor td.a input.ard-num { width: 2.6em; }
+  ul.boru-not { font-size: 0.72em; line-height: 1.45; margin: 0.4em 0 0; padding-left: 1.2em; }
+  ul.boru-not code { font-size: 0.95em; }
+  .boru-tablo, .skor-tablo { overflow-x: auto; }
+  table.ozet { border-collapse: collapse; font-size: 0.78em; }
+  table.ozet th, table.ozet td { border-bottom: 1px solid var(--rule); padding: 0.3em 0.6em; text-align: left; vertical-align: top; }
+  table.ozet th { color: var(--muted); font-weight: 600; }
+  table.camasir td { min-width: 3.2em; text-align: center; }
+  table.camasir td.y { background: var(--sel); } table.camasir td.k { background: var(--ok-bg); } table.camasir td.u { background: var(--err-bg); }
+  .ikili { display: grid; grid-template-columns: 1fr 1fr; gap: 1.2em; width: 100%; }
+  .ikili h3 { margin: 0 0 0.3em; font: 600 0.85em "Source Sans 3", system-ui, sans-serif; }
+  .denk { font-size: 0.86em; line-height: 1.8; }
+  ol.calisma { font-size: 0.8em; line-height: 1.45; padding-left: 1.6em; margin: 0; columns: 2; column-gap: 2.6em; }
+  ol.calisma > li { margin-bottom: 0.7em; break-inside: avoid; }
+  ol.calisma details { margin-top: 0.25em; }
+  ol.calisma summary { cursor: pointer; color: var(--accent); font-weight: 700; }
+  ol.calisma details[open] { color: var(--ok); font-weight: 600; }
+</style>
+<style>
   .calisma-kapsam { columns: 2; font-size: 0.8em; margin: 0.4em 0 0.8em; }
 </style>
-<meta name="yayin" content="2026-11-27T07:35:11">
+<meta name="yayin" content="2026-11-29T12:54:58">
 </head>
 <body>
 <div class="ders-ust"><a href="index.html">← Ders ana sayfası</a></div>
@@ -410,6 +435,16 @@
   <div class="ard" data-tur="risc-izle" data-surum="1"></div>
 </section>
 
+<section>
+  <div class="head"><h2>45 · Boru hattı: zaman–aşama tablosu</h2><span class="ctx">14. hafta · RISC işlemci</span></div>
+  <div class="ard" data-tur="boru" data-surum="1"></div>
+</section>
+
+<section>
+  <div class="head"><h2>46 · Skor tablosu izleme</h2><span class="ctx">14. hafta · RISC işlemci</span></div>
+  <div class="ard" data-tur="skor" data-surum="1"></div>
+</section>
+
 </div>
 </div>
 
@@ -432,5 +467,6 @@
 <script src="assets/js/ard-asm.js"></script>
 <script src="assets/js/ard-bellek.js"></script>
 <script src="assets/js/ard-risc.js"></script>
+<script src="assets/js/ard-boru.js"></script>
 </body>
 </html>

@@ -16,6 +16,11 @@
 <link rel="stylesheet" href="assets/css/ders.css">
 <link rel="stylesheet" href="assets/css/ardisil.css">
 <style>
+  .ard-genis svg.devre.genis { max-height: 66vh; }
+  .ard-yanyana svg.devre.genis { max-height: 60vh; }
+  /* geniş ekranda sığsın: iki eski slaytta devre görünümü biraz kısa */
+  [data-ifade="analiz"] svg.devre { max-height: 24vh; }
+  [data-ifade="bcdc"] svg.devre { max-height: 28vh; }
   ol.calisma { font-size: 0.82em; line-height: 1.5; margin: 0; padding-left: 1.5em; columns: 2; column-gap: 2.5em; }
   ol.calisma li { margin-bottom: 0.7em; break-inside: avoid; }
   ol.calisma details { margin-top: 0.25em; color: var(--ok); }
@@ -27,7 +32,7 @@
   [data-vk="vk_karsi2"] .h-grid { gap: 0.6em 0.6em; flex-wrap: nowrap; }
   .konu:has([data-vk="vk_karsi2"]) { grid-template-columns: minmax(0, 0.75fr) minmax(0, 1.25fr); }
 </style>
-<meta name="yayin" content="2026-11-27T07:35:11">
+<meta name="yayin" content="2026-11-29T12:54:58">
 </head>
 <body>
 <div class="ders-ust"><a href="index.html">← Ders ana sayfası</a></div>
@@ -322,6 +327,13 @@
     </div>
   </div>
 </section>
+<section>
+  <div class="head"><h2>Elde öngörü üreteci: devre</h2><span class="ctx">Toplayıcılar · şema</span></div>
+  <div class="ard-genis">
+    <svg class="devre genis" data-ard-devre="claUretec" aria-label="Elde öngörü üreteci: C0, P ve G hatlarından C1, C2, C3; her elde iki seviyede"></svg>
+    <p class="not">Her elde, $P$, $G$ ve $C_0$ hatlarından iki seviyede (VE sonra VEYA) hesaplanır; hiçbiri öncekini beklemez. Hatların altında $A = 0110$, $B = 0111$ örneğinin değerleri: $C_2 = G_1 = 1$, $C_3 = G_2 = 1$.</p>
+  </div>
+</section>
 
 <section>
   <div class="head"><h2>Gecikme hesabı: dalgalı ve elde öngörülü</h2><span class="ctx">Toplayıcılar</span></div>
@@ -344,6 +356,13 @@
       </table>
       <p class="not">Birim: bir kapı gecikmesi. $P_i$ ve $G_i$ 1. birimde; dalgalıda $C_i$, $2i + 1$. birimde hazırdır.</p>
     </div>
+  </div>
+</section>
+<section>
+  <div class="head"><h2>Gecikme: şema</h2><span class="ctx">Toplayıcılar · şema</span></div>
+  <div class="ard-genis">
+    <svg class="devre genis" data-ard-devre="claGecikme" aria-label="Dalgalı zincirde eldelerin 3, 5, 7, 9. birimde; elde öngörülü yapıda hepsinin 3. birimde hazır olması"></svg>
+    <p class="not">Üstte elde, tam toplayıcıdan tam toplayıcıya geçerken her basamakta 2 birim ekler: $C_4$ 9. birimde. Altta bütün eldeler aynı anda, 3. birimde; toplamlar 4. birimde hazırdır.</p>
   </div>
 </section>
 
@@ -511,6 +530,13 @@
     </div>
   </div>
 </section>
+<section>
+  <div class="head"><h2>3 × 2 bitlik çarpıcı: devre</h2><span class="ctx">Aritmetik devreler · şema</span></div>
+  <div class="ard-genis">
+    <svg class="devre genis" data-ard-devre="carpici3x2" aria-label="3×2 çarpıcı: altı VE kapısı ve bir 3 bitlik toplayıcı"></svg>
+    <p class="not">Altı VE kapısı kısmi çarpımları üretir. $A_0B_0$ doğrudan $C_0$'dır; $B_0$ satırının kalan iki biti ($a$) ile $B_1$ satırı ($b$, bir basamak sola kaymış) 3 bitlik toplayıcıya girer. Kapı çıkışlarındaki değerler $A = 101$, $B = 11$ içindir.</p>
+  </div>
+</section>
 
 <section>
   <div class="head"><h2>Çalışma soruları</h2><span class="ctx">Cevaplar tıklayınca açılır</span></div>
@@ -548,5 +574,7 @@
 <script src="assets/js/ders.js"></script>
 <script src="assets/js/ardisil.js"></script>
 <script src="assets/js/vo-komb.js"></script>
+<script src="assets/js/ard-devre.js"></script>
+<script src="assets/js/ard-hafta-sema.js"></script>
 </body>
 </html>
